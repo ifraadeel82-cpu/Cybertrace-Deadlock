@@ -10,7 +10,7 @@ namespace Cybertrace.EditorTools
 {
     /// <summary>
     /// Adds the investigation systems to the open scene:
-    /// EvidenceManager + the HUD (prompt, objective, notifications, inspect view, journal,
+    /// EvidenceManager + UIAudio + the HUD (prompt, objective, notifications, inspect view, journal,
     /// dialogue, computer screen, fader, cinematic text) + an EventSystem.
     /// Each UI script builds its own layout when the game starts.
     /// </summary>
@@ -29,6 +29,7 @@ namespace Cybertrace.EditorTools
             EvidenceManager manager = Object.FindAnyObjectByType<EvidenceManager>();
             if (manager == null) manager = new GameObject("GameSystems").AddComponent<EvidenceManager>();
             EditorUtil.SetRefArray(manager, "allEvidence", EditorUtil.FindAllAssets<EvidenceData>());
+            if (manager.GetComponent<UIAudio>() == null) manager.gameObject.AddComponent<UIAudio>(); // UI click sounds
 
             if (Object.FindAnyObjectByType<JournalUI>() == null)
             {
@@ -51,12 +52,18 @@ namespace Cybertrace.EditorTools
                 Layer<ObjectiveUI>(canvasGO.transform, "Objective");
                 Layer<InteractionPromptUI>(canvasGO.transform, "InteractionPrompt");
                 Layer<NotificationUI>(canvasGO.transform, "Notifications");
-                Layer<DialogueUI>(canvasGO.transform, "Dialogue");
                 Layer<EvidenceInspectUI>(canvasGO.transform, "EvidenceInspect");
                 Layer<JournalUI>(canvasGO.transform, "Journal");
                 Layer<ComputerUI>(canvasGO.transform, "Computer");
+                Layer<CipherPuzzleUI>(canvasGO.transform, "CipherPuzzle");
+                Layer<LogPuzzleUI>(canvasGO.transform, "LogPuzzle");
+                Layer<DialogueUI>(canvasGO.transform, "Dialogue"); // above computer + puzzles (Ethan/Alex talk over them)
                 Layer<ScreenFader>(canvasGO.transform, "Fader");
                 Layer<CinematicTextUI>(canvasGO.transform, "CinematicText");
+            }
+            else
+            {
+                UpgradeExistingHud(Object.FindAnyObjectByType<JournalUI>().transform.parent);
             }
 
             if (Object.FindAnyObjectByType<EventSystem>() == null)
@@ -67,6 +74,30 @@ namespace Cybertrace.EditorTools
             }
 
             return manager;
+        }
+
+        /// <summary>
+        /// HUDs made before Chapter 2: add the puzzle screens and move dialogue above the computer.
+        /// </summary>
+        private static void UpgradeExistingHud(Transform canvas)
+        {
+            if (Object.FindAnyObjectByType<CipherPuzzleUI>(FindObjectsInactive.Include) == null)
+                Layer<CipherPuzzleUI>(canvas, "CipherPuzzle");
+            if (Object.FindAnyObjectByType<LogPuzzleUI>(FindObjectsInactive.Include) == null)
+                Layer<LogPuzzleUI>(canvas, "LogPuzzle");
+
+            // Draw order = child order. Move these to the end, in this order: puzzles, dialogue, fader, cinematic text.
+            MoveToEnd<CipherPuzzleUI>(canvas);
+            MoveToEnd<LogPuzzleUI>(canvas);
+            MoveToEnd<DialogueUI>(canvas);
+            MoveToEnd<ScreenFader>(canvas);
+            MoveToEnd<CinematicTextUI>(canvas);
+        }
+
+        private static void MoveToEnd<T>(Transform canvas) where T : Component
+        {
+            T component = canvas.GetComponentInChildren<T>(true);
+            if (component != null && component.transform.parent == canvas) component.transform.SetAsLastSibling();
         }
 
         private static T Layer<T>(Transform parent, string name) where T : Component

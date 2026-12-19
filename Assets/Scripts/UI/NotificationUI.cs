@@ -16,6 +16,7 @@ namespace Cybertrace.UI
 
         [SerializeField] private float showSeconds = 3f;
         [SerializeField] private AudioClip sound;
+        [SerializeField, Range(0f, 1f)] private float volume = 0.6f;
 
         private readonly Queue<(string title, string body)> queue = new Queue<(string, string)>();
         private CanvasGroup group;
@@ -48,6 +49,7 @@ namespace Cybertrace.UI
             audioSource = gameObject.AddComponent<AudioSource>();
             audioSource.playOnAwake = false;
             audioSource.ignoreListenerPause = true;
+            audioSource.volume = volume;
         }
 
         private void Start()

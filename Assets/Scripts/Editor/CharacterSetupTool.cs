@@ -103,6 +103,9 @@ namespace Cybertrace.EditorTools
         [MenuItem("CYBERTRACE/Characters/4. Set Up Security Guard From Selected Model", priority = 43)]
         public static void SetUpGuard() => SetUpNpc("SecurityGuard", (p, prefab) => p.securityGuard = prefab);
 
+        [MenuItem("CYBERTRACE/Characters/6. Set Up Ethan Cole From Selected Model", priority = 45)]
+        public static void SetUpEthan() => SetUpNpc("EthanCole", (p, prefab) => p.ethan = prefab);
+
         [MenuItem("CYBERTRACE/Characters/5. Set Up Adrian Cross (Body) From Selected Model", priority = 44)]
         public static void SetUpAdrianBody()
         {
@@ -265,6 +268,16 @@ namespace Cybertrace.EditorTools
                 importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
                 importer.SaveAndReimport();
                 selected = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+
+                // Another import script (e.g. a FixRocketboxMaxImport that sets Generic) can switch it back.
+                if (AssetImporter.GetAtPath(path) is ModelImporter after && after.animationType != ModelImporterAnimationType.Human)
+                {
+                    EditorUtility.DisplayDialog("CYBERTRACE",
+                        "This model is still imported as Generic, so Mixamo animations can't play on it.\n\n" +
+                        "An import script in your project is forcing Generic (check FixRocketboxMaxImport.cs: " +
+                        "animationType should be ModelImporterAnimationType.Human). Fix it, then run this menu again.", "OK");
+                    return null;
+                }
             }
             return selected;
         }

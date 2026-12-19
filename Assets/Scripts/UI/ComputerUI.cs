@@ -1,3 +1,6 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using Cybertrace.Controls;
@@ -14,15 +17,25 @@ namespace Cybertrace.UI
     {
         public static ComputerUI Instance { get; private set; }
 
-        [SerializeField] private AudioClip clickSound;
+        /// <summary>
+        /// Raised when the player opens an entry with a puzzleId that isn't solved yet.
+        /// The chapter script listens, runs the puzzle, then calls ShowEntry() again.
+        /// </summary>
+        public static event Action<string, TerminalEntry> PuzzleRequested;
+
+        /// <summary>Story flag that marks a puzzle as solved, e.g. "puzzle_ch2_caesar_solved".</summary>
+        public static string SolvedFlag(string puzzleId) => "puzzle_" + puzzleId + "_solved";
 
         private GameObject root;
         private Text headerText, contentTitle, contentText;
         private RectTransform listArea;
         private ComputerTerminal terminal;
         private PlayerInputHandler input;
-        private AudioSource audioSource;
         private int openedFrame;
+        private GameObject intrusionPanel;
+        private Text intrusionText;
+        private bool intrusionShowing;
+        private readonly HashSet<TerminalEntry> intrusionsShown = new HashSet<TerminalEntry>();
 
         public bool IsOpen => root.activeSelf;
 
@@ -32,8 +45,6 @@ namespace Cybertrace.UI
             UIFactory.Stretch((RectTransform)transform);
             BuildLayout();
             root.SetActive(false);
-            audioSource = gameObject.AddComponent<AudioSource>();
-            audioSource.playOnAwake = false;
         }
 
         private void Start()
@@ -49,7 +60,14 @@ namespace Cybertrace.UI
 
         private void Update()
         {
-            if (IsOpen && input != null && Time.frameCount != openedFrame && input.UIBackPressedThisFrame) Close();
+            if (!IsOpen || input == null || Time.frameCount == openedFrame) return;
+            if (!UIFocus.IsTop(this) || UIFocus.LastChangedFrame == Time.frameCount) return; // a puzzle/dialogue is on top
+            if (intrusionShowing)
+            {
+                if (input.UISubmitPressedThisFrame || input.UIBackPressedThisFrame) HideIntrusion();
+                return;
+            }
+            if (input.UIBackPressedThisFrame) Close();
         }
 
         public void Open(ComputerTerminal target)
@@ -66,6 +84,7 @@ namespace Cybertrace.UI
 
         public void Close()
         {
+            HideIntrusion();
             root.SetActive(false);
             terminal = null;
             UIFocus.Close(this);
@@ -89,13 +108,19 @@ namespace Cybertrace.UI
 
         private static bool IsLocked(TerminalEntry entry)
         {
+            if (!string.IsNullOrEmpty(entry.requiresFlag) && !StoryFlags.Has(entry.requiresFlag)) return true;
             if (string.IsNullOrEmpty(entry.requiresEvidenceId)) return false;
             return EvidenceManager.Instance == null || !EvidenceManager.Instance.Has(entry.requiresEvidenceId);
         }
 
+        /// <summary>Re-opens an entry (used after its puzzle is solved).</summary>
+        public void ShowEntry(TerminalEntry entry)
+        {
+            if (IsOpen && entry != null) OpenEntry(entry);
+        }
+
         private void OpenEntry(TerminalEntry entry)
         {
-            if (clickSound != null) audioSource.PlayOneShot(clickSound);
             contentTitle.text = entry.title.ToUpper();
 
             if (IsLocked(entry))
@@ -104,11 +129,57 @@ namespace Cybertrace.UI
                 return;
             }
 
+            // Puzzle first: the chapter script runs it, then calls ShowEntry() to reveal the content.
+            if (!string.IsNullOrEmpty(entry.puzzleId) && !StoryFlags.Has(SolvedFlag(entry.puzzleId)))
+            {
+                contentText.text = "<color=#9AA8B5>[ ENCRYPTED ]  Decryption required...</color>";
+                if (PuzzleRequested != null) PuzzleRequested(entry.puzzleId, entry);
+                else contentText.text = "<color=#DB3845>Decryption tool unavailable.</color>";
+                return;
+            }
+
             contentText.text = entry.content;
             if (entry.grantsEvidence != null && EvidenceManager.Instance != null)
                 EvidenceManager.Instance.Collect(entry.grantsEvidence);
             StoryFlags.Set(entry.setsFlag);
             RebuildList(); // locked/unlocked state may have changed
+
+            if (!string.IsNullOrEmpty(entry.intrusionText) && !intrusionsShown.Contains(entry))
+                StartCoroutine(Intrusion(entry));
+        }
+
+        // ------------------------------------------------------------------ Hacker takeover
+
+        private IEnumerator Intrusion(TerminalEntry entry)
+        {
+            string message = entry.intrusionText;
+            yield return new WaitForSecondsRealtime(1.5f);
+            if (!IsOpen) yield break;
+            // Counts as "seen" once it appears (if the player leaves before that, it shows next time).
+            intrusionsShown.Add(entry);
+            StoryFlags.Set(entry.intrusionSetsFlag);
+            intrusionShowing = true;
+            intrusionPanel.SetActive(true);
+            // Flicker in, then type the message out.
+            for (int i = 0; i < 6; i++)
+            {
+                intrusionPanel.SetActive(i % 2 == 0);
+                yield return new WaitForSecondsRealtime(0.06f);
+            }
+            intrusionPanel.SetActive(true);
+            for (int i = 0; i <= message.Length; i++)
+            {
+                intrusionText.text = message.Substring(0, i);
+                yield return new WaitForSecondsRealtime(0.03f);
+            }
+            intrusionText.text = message + "\n\n<size=20><color=#9AA8B5>[E] dismiss</color></size>";
+        }
+
+        private void HideIntrusion()
+        {
+            StopAllCoroutines();
+            intrusionShowing = false;
+            if (intrusionPanel != null) intrusionPanel.SetActive(false);
         }
 
         private void BuildLayout()
@@ -157,6 +228,15 @@ namespace Cybertrace.UI
             UIFactory.Area(contentText.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0.9f));
             contentText.rectTransform.offsetMin = new Vector2(28f, 20f);
             contentText.rectTransform.offsetMax = new Vector2(-28f, 0f);
+
+            // Red hacker takeover panel (hidden until an entry with intrusionText is opened)
+            Image takeover = UIFactory.CreatePanel("Intrusion", bg.transform, new Color(0.25f, 0.02f, 0.04f, 0.94f));
+            UIFactory.Stretch(takeover.rectTransform);
+            takeover.gameObject.AddComponent<Button>().onClick.AddListener(HideIntrusion);
+            intrusionText = UIFactory.CreateText("Message", takeover.transform, "", 44, TextAnchor.MiddleCenter, new Color(1f, 0.35f, 0.38f), FontStyle.Bold);
+            UIFactory.Stretch(intrusionText.rectTransform, 160f, 120f);
+            intrusionPanel = takeover.gameObject;
+            intrusionPanel.SetActive(false);
         }
     }
 }

@@ -63,7 +63,7 @@ namespace Cybertrace.UI
 
         private void Update()
         {
-            if (!IsOpen || input == null || Time.frameCount == openedFrame) return;
+            if (!IsOpen || input == null || Time.frameCount == openedFrame || !UIFocus.IsTop(this)) return;
             if (input.UISubmitPressedThisFrame) Collect();
             else if (input.UIBackPressedThisFrame) Close();
         }

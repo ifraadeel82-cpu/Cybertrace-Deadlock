@@ -5,7 +5,7 @@ using Cybertrace.Gameplay;
 namespace Cybertrace.EditorTools
 {
     /// <summary>
-    /// Creates the Chapter 1 story assets (evidence E01–E05 and conversations) from the story document.
+    /// Creates the story assets (Chapter 1: E01–E05, Chapter 2: E06, plus conversations) from the story document.
     /// Existing assets are left alone, so text you edited in the Inspector isn't overwritten.
     /// </summary>
     public static class StoryDataCreator
@@ -74,6 +74,57 @@ namespace Cybertrace.EditorTools
             Debug.Log("CYBERTRACE: Chapter 1 story data ready in Assets/Data.");
         }
 
+        [MenuItem("CYBERTRACE/Create Chapter 2 Story Data")]
+        public static void CreateChapterTwo()
+        {
+            EditorUtil.EnsureFolder(EvidenceFolder);
+            EditorUtil.EnsureFolder(DialogueFolder);
+
+            Evidence("E06", "Encrypted email", "Encrypted USB, decoded on Ethan's workstation",
+                "An email recovered from Adrian's USB once the Caesar cipher was broken. The sender is hidden.",
+                "FROM: [unknown]\nTO: [senior staff list]\nSUBJECT: RE: DL-config\n\n" +
+                "\"The modifications must remain confidential. The original configuration cannot be restored until the external transfer is complete.\"\n\n" +
+                "Decoded header on the drive: THE ENEMY IS INSIDE");
+
+            Dialogue("DLG_Ch2_EthanRefuses",
+                ("Ethan Cole", "IT is off limits. I don't care who sent you."),
+                ("Alex", "Someone altered last night's access records. I need to see your systems."),
+                ("Ethan Cole", "Internal security data stays internal. Bring me something real, or let me work."));
+
+            Dialogue("DLG_Ch2_EthanWrongEvidence",
+                ("Ethan Cole", "That doesn't prove anything. I've got actual problems to deal with."));
+
+            Dialogue("DLG_Ch2_EthanAgrees",
+                ("Ethan Cole", "...Where did you get this?"),
+                ("Alex", "Adrian hid it in his desk."),
+                ("Ethan Cole", "I know that file structure. It's protected by our internal encryption system."),
+                ("Ethan Cole", "Fine. Plug it into my workstation. I'll help, but this stays between us."));
+
+            Dialogue("DLG_Ch2_EthanHint",
+                ("Ethan Cole", "The drive is on my workstation. Adrian liked old-school codes. Start there."));
+
+            Dialogue("DLG_Ch2_AfterCipher",
+                ("Alex", "\"The enemy is inside.\" The threat came from someone within NEXUS."),
+                ("Alex", "There's an email on the drive too. And the admin login records are on this machine."));
+
+            Dialogue("DLG_Ch2_AfterLogs",
+                ("Alex", "ADMIN-ECOLE, logged in from an outside address at 22:58. The same account from the access records."),
+                ("Alex", "E. Cole. Ethan's account. The research office should have the project files."));
+
+            Dialogue("DLG_Ch2_EthanNervous",
+                ("Alex", "Someone just warned me off the DEADLOCK files. Do you know anything about the modifications?"),
+                ("Ethan Cole", "I... I noticed something wrong weeks ago."),
+                ("Ethan Cole", "I thought I could investigate it myself. I should have reported it."));
+
+            Dialogue("DLG_Ch2_Ending",
+                ("Alex", "Repeated connections to the restricted server facility. Someone is still inside the system."),
+                ("Alex", "And Ethan knew more than he said."));
+
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            Debug.Log("CYBERTRACE: Chapter 2 story data ready in Assets/Data.");
+        }
+
         private static void Evidence(string id, string title, string foundIn, string summary, string readable)
         {
             string path = $"{EvidenceFolder}/{id}_{title.Replace(" ", "")}.asset";
@@ -82,11 +133,23 @@ namespace Cybertrace.EditorTools
             EvidenceData data = ScriptableObject.CreateInstance<EvidenceData>();
             data.id = id;
             data.title = title;
-            data.chapter = 1;
+            data.chapter = ChapterOf(id);
             data.foundIn = foundIn;
             data.summary = summary;
             data.readableText = readable;
             AssetDatabase.CreateAsset(data, path);
+        }
+
+        // Evidence register: E01-E05 ch1, E06 ch2, E07-E08 ch3, E09-E10 ch4, E11-E14 ch5.
+        private static int ChapterOf(string id)
+        {
+            int n;
+            if (!int.TryParse(id.Substring(1), out n)) return 1;
+            if (n <= 5) return 1;
+            if (n == 6) return 2;
+            if (n <= 8) return 3;
+            if (n <= 10) return 4;
+            return 5;
         }
 
         private static void Dialogue(string name, params (string speaker, string text)[] lines)

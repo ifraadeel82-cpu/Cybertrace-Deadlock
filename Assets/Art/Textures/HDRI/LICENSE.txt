@@ -1,0 +1,8 @@
+Canary Wharf by Andreas Mischok
+HDRI (2K .hdr)
+Source: https://polyhaven.com/a/canary_wharf
+Downloaded: 2026-12-19 from dl.polyhaven.org (Poly Haven API)
+Licence: CC0 1.0 Universal (public domain). Free for any use, including commercial; no credit required.
+https://polyhaven.com/license  |  https://creativecommons.org/publicdomain/zero/1.0/
+Files:
+  canary_wharf_2k.hdr  (6595538 bytes, md5 071c7e1b84ce2cea10173f12571cf1b9)

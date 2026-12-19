@@ -1,0 +1,12 @@
+White Stucco by Amal Kumar
+Texture set (2K JPG)
+Real-world size: 1998 x 1998 mm
+Source: https://polyhaven.com/a/white_stucco
+Downloaded: 2026-12-19 from dl.polyhaven.org (Poly Haven API)
+Licence: CC0 1.0 Universal (public domain). Free for any use, including commercial; no credit required.
+https://polyhaven.com/license  |  https://creativecommons.org/publicdomain/zero/1.0/
+Files:
+  white_stucco_diff_2k.jpg  (2326889 bytes, md5 9f8369b068a4fee870f4f2f19a6cb66f)
+  white_stucco_nor_gl_2k.jpg  (4025312 bytes, md5 aded1a765eca8ced74d4b8d1b6367818)
+  white_stucco_rough_2k.jpg  (1348405 bytes, md5 bc891db382a77a74c17d81dfa6c9af73)
+  white_stucco_ao_2k.jpg  (1821323 bytes, md5 6590aefa738a0e40efc3ad53598fd402)

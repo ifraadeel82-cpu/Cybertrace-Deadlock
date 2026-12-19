@@ -1,0 +1,12 @@
+Marble 01 by Rob Tuytel
+Texture set (2K JPG)
+Real-world size: 1500 x 1500 mm
+Source: https://polyhaven.com/a/marble_01
+Downloaded: 2026-12-19 from dl.polyhaven.org (Poly Haven API)
+Licence: CC0 1.0 Universal (public domain). Free for any use, including commercial; no credit required.
+https://polyhaven.com/license  |  https://creativecommons.org/publicdomain/zero/1.0/
+Files:
+  marble_01_diff_2k.jpg  (1269188 bytes, md5 4eeefea16242cecb3b429ac0c8f88740)
+  marble_01_nor_gl_2k.jpg  (409581 bytes, md5 f25efb0b61ec7ac183b3b0f4d032ed17)
+  marble_01_rough_2k.jpg  (281388 bytes, md5 c4cf0375d84277c6020bf230823efdcc)
+  marble_01_ao_2k.jpg  (999921 bytes, md5 1de878f3c292637e3a101d81bfbfca69)

@@ -24,7 +24,7 @@ namespace Cybertrace.Controls
                             attack, block, dodge, inventory, pause, switchView;
 
         // UI actions stay on while menus/dialogue are open (gameplay actions are off then).
-        private InputAction uiSubmit, uiBack;
+        private InputAction uiSubmit, uiBack, uiLeft, uiRight;
 
         private InputAction[] gameplayActions;
 
@@ -42,6 +42,9 @@ namespace Cybertrace.Controls
         public bool UISubmitPressedThisFrame => uiSubmit.WasPressedThisFrame();
         /// <summary>Tab / Esc: close journal, computer, inspect view.</summary>
         public bool UIBackPressedThisFrame => uiBack.WasPressedThisFrame();
+        /// <summary>Left/right arrows or A/D: turn dials in puzzles.</summary>
+        public bool UILeftPressedThisFrame => uiLeft.WasPressedThisFrame();
+        public bool UIRightPressedThisFrame => uiRight.WasPressedThisFrame();
 
         /// <summary>How many degrees to turn this frame (x = left/right, y = up/down).</summary>
         public Vector2 LookDelta
@@ -83,6 +86,10 @@ namespace Cybertrace.Controls
             uiSubmit.AddBinding("<Keyboard>/space");
             uiBack = MakeButton("UIBack", "<Keyboard>/tab", "<Gamepad>/buttonEast");
             uiBack.AddBinding("<Keyboard>/escape");
+            uiLeft = MakeButton("UILeft", "<Keyboard>/leftArrow", "<Gamepad>/dpad/left");
+            uiLeft.AddBinding("<Keyboard>/a");
+            uiRight = MakeButton("UIRight", "<Keyboard>/rightArrow", "<Gamepad>/dpad/right");
+            uiRight.AddBinding("<Keyboard>/d");
 
             gameplayActions = new[] { move, lookMouse, lookStick, run, jump, interact,
                                       attack, block, dodge, inventory, switchView };
@@ -101,6 +108,8 @@ namespace Cybertrace.Controls
             pause.Enable();
             uiSubmit.Enable();
             uiBack.Enable();
+            uiLeft.Enable();
+            uiRight.Enable();
         }
 
         private void OnDisable()
@@ -109,6 +118,8 @@ namespace Cybertrace.Controls
             pause.Disable();
             uiSubmit.Disable();
             uiBack.Disable();
+            uiLeft.Disable();
+            uiRight.Disable();
         }
 
         private void OnDestroy()
@@ -117,6 +128,8 @@ namespace Cybertrace.Controls
             pause.Dispose();
             uiSubmit.Dispose();
             uiBack.Dispose();
+            uiLeft.Dispose();
+            uiRight.Dispose();
         }
 
         /// <summary>

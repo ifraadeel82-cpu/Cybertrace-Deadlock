@@ -17,6 +17,16 @@ namespace Cybertrace.Gameplay
         public EvidenceData grantsEvidence;
         [Tooltip("Story flag set when opened (e.g. ch1_usb_email_read).")]
         public string setsFlag = "";
+
+        [Header("Chapter 2+ options")]
+        [Tooltip("If set, the entry is locked until this story flag is set.")]
+        public string requiresFlag = "";
+        [Tooltip("If set, opening the entry first asks the chapter script to run this puzzle (e.g. ch2_caesar).")]
+        public string puzzleId = "";
+        [Tooltip("If set, a hacker message takes over the screen a moment after opening this entry (once).")]
+        [TextArea(2, 4)] public string intrusionText = "";
+        [Tooltip("Story flag set when the hacker message appears (e.g. ch2_intrusion_seen).")]
+        public string intrusionSetsFlag = "";
     }
 
     /// <summary>
