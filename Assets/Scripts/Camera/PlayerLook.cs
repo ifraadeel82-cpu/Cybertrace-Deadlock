@@ -23,6 +23,15 @@ namespace Cybertrace.Cameras
         /// <summary>Left/right look angle in degrees. PlayerMovement uses it to move relative to the camera.</summary>
         public float Yaw => yaw;
 
+        /// <summary>Cutscenes/combat: turn the view to look at a point (e.g. the attacker).</summary>
+        public void LookAtPoint(Vector3 point)
+        {
+            Vector3 dir = point - cameraTarget.position;
+            if (dir.sqrMagnitude < 0.0001f) return;
+            yaw = Quaternion.LookRotation(dir).eulerAngles.y;
+            pitch = Mathf.Clamp(-Mathf.Asin(dir.normalized.y) * Mathf.Rad2Deg, minPitch, maxPitch);
+        }
+
         private void Start()
         {
             yaw = transform.eulerAngles.y;

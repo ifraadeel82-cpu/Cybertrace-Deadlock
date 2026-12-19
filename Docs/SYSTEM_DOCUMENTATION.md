@@ -90,3 +90,13 @@ Order (bottom to top): Objective, Prompt, Notifications, Inspect, Journal, Compu
 - **TerminalEntry extras:** `requiresFlag`, `puzzleId` (raises `ComputerUI.PuzzleRequested`; solved flag = `puzzle_<id>_solved`), `intrusionText` + `intrusionSetsFlag` (red takeover message).
 - **Puzzles:** `CipherPuzzleUI.Open(encrypted, answer, hint, onSolved)`: typed answer (case/spaces ignored), letter wheel helper. `LogPuzzleUI.Open(title, question, rows, correctRow, wrongHint, onSolved)`.
 - **Chapter 2 flags:** `ch2_ethan_refused`, `ch2_ethan_agreed`, `puzzle_ch2_caesar_solved`, `puzzle_ch2_logs_solved`, `ch2_research_unlocked`, `ch2_intrusion_seen`, `ch2_ethan_confronted`, `ch2_complete`. Save: chapter 3.
+
+## Chapter 3 systems (Step 4)
+- **Health:** `maxHealth`, `TakeDamage()`, `ResetHealth()`, events `Changed(0..1)`, `Damaged(amount)`, `Died`.
+- **PlayerCombat** (on Player, inactive until `BeginCombat(enemy)`): punch 14 dmg / 1.35 m reach, block = 20% damage when facing, dodge 2.6 m in 0.3 s (no damage), stun 0.35 s. Animator: `Punch`, `Dodge`, `Hit` triggers, `Block`, `KnockedOut` bools.
+- **EnemyAI:** detect 8 m, speed 2.4, punch 12 dmg after 0.55 s wind-up, retreats after 3 hits in a row. `Engage()`, `WalkTo()`, `ResetTo()`. Animator: `Speed`, `Punch`, `Hit`, `KnockedOut`.
+- **CombatHUD:** `Show(playerHealth, enemy, name)`, `Hide()`.
+- **FacilityAlarm:** `Flicker(seconds)`, `SetAlarm(on)`, `SetSirenVolume()`, `RestoreLights()`.
+- **StoryDoor:** `Open()`, `CloseAndLock()`, `startOpen`.
+- **ChapterSequencer:** `nextSceneName` (Headquarters → ServerRoom). Play in a scene starts its first chapter.
+- **Chapter 3 flags:** `ch3_access_records_read`, `ch3_devices_seen`, `ch3_recovery_started`, `ch3_attacker_down`, `ch3_recording_heard`, `ch3_exit_reached`, `ch3_complete`. Save: chapter 4.

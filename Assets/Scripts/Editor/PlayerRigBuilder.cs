@@ -5,6 +5,7 @@ using Unity.Cinemachine;
 using Cybertrace.Cameras;
 using Cybertrace.Controls;
 using Cybertrace.Core;
+using Cybertrace.Gameplay;
 using Cybertrace.Player;
 using Cybertrace.UI;
 
@@ -69,6 +70,8 @@ namespace Cybertrace.EditorTools
             PlayerControlGate gate = player.AddComponent<PlayerControlGate>();
             PlayerInteractor interactor = player.AddComponent<PlayerInteractor>();
             PlayerAnimator animator = player.AddComponent<PlayerAnimator>();
+            player.AddComponent<Health>();                        // used in fights (Chapter 3)
+            PlayerCombat combat = player.AddComponent<PlayerCombat>(); // inactive until a story script starts a fight
 
             // Main Camera + Brain
             GameObject mainCamera = new GameObject("Main Camera");
@@ -125,6 +128,9 @@ namespace Cybertrace.EditorTools
             EditorUtil.SetRef(gate, "input", rig.Input);
             EditorUtil.SetRef(interactor, "input", rig.Input);
             EditorUtil.SetRef(animator, "movement", rig.Movement);
+            EditorUtil.SetRef(combat, "input", rig.Input);
+            EditorUtil.SetRef(combat, "movement", rig.Movement);
+            EditorUtil.SetRef(combat, "playerAnimator", animator);
 
             CreatePauseMenu(rig.Input);
             return rig;

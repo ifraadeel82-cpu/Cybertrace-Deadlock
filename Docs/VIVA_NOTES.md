@@ -106,3 +106,37 @@ A: Menus can open on top of each other (computer → cipher → dialogue). Only 
 A: A computer entry has a `puzzleId`. Opening it raises a static event; the chapter director listens, opens the puzzle, and when solved sets a flag and shows the entry. The computer doesn't need to know any puzzle.
 
 **Key methods:** `event Action<…>`, `yield return` (nested coroutines), `InputField`, `Keyboard.current`, `Transform.localPosition` (door slide), `[DefaultExecutionOrder]`.
+
+## Step 4: Chapter 3
+
+**Q: How does the enemy AI work?**
+A: A finite state machine. The enemy is always in one state (Idle, Approach, Attack, Stagger, Retreat, Down), and an `enum` + `switch` in `Update()` decides what it does. Events (seeing the player, getting hit, health 0) move it to another state.
+
+**Q: How does the player know when to block?**
+A: Every enemy punch has a wind-up (0.55 s). During it, `EnemyAI.IsWindingUp` is true and the HUD shows "INCOMING". Hitting the enemy during the wind-up interrupts it.
+
+**Q: How do punches hit?**
+A: At the moment the fist lands, `Physics.OverlapSphere` checks a small sphere in front of the attacker. Anything with an `IHittable` component gets `ReceiveHit()`.
+
+**Q: Why an interface (IHittable)?**
+A: The player and the enemy react to hits differently (block, dodge, stagger), but the puncher treats them the same. An interface is a contract: "I can be hit", without sharing a base class.
+
+**Q: How do block and dodge work?**
+A: Block: while held, damage is multiplied by 0.2 if Alex faces the attacker. Dodge: a 0.3 s dash with `CharacterController.Move`; during it, hits are ignored (invulnerability frames).
+
+**Q: How do the health bars update?**
+A: `Health` raises a `Changed` event; `CombatHUD` listens and resizes the bar. Observer pattern, no checking every frame.
+
+**Q: How is the camera switched for the fight?**
+A: `CameraManager.SetView(ThirdPerson)` turns on the third-person Cinemachine camera; the Brain blends from first person. After the fight it switches back.
+
+**Q: Where do the alarm and punch sounds come from?**
+A: They are generated in code: `AudioClip.Create` + `SetData` with a sine/square wave (siren) or filtered noise (punch). No file needed.
+
+**Q: Why can't the flickering lights be baked?**
+A: Baked light is stored in textures and can't change while playing. The server-room lights are **Mixed**, so their direct light is real-time and can flicker.
+
+**Q: How do chapters move between scenes?**
+A: The sequencer saves, sets `ContinueFromSave`, and calls `SceneManager.LoadScene("ServerRoom")`. The new scene's sequencer reads the save and restores evidence and flags.
+
+**Key methods:** `Physics.OverlapSphere`, `CharacterController.Move`, `Animator.SetTrigger/SetBool`, `SceneManager.LoadScene`, `AudioClip.Create`, `Light.intensity`, `Quaternion.RotateTowards`.

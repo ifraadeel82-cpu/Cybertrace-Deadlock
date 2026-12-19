@@ -1,5 +1,6 @@
 using System.Collections;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using Cybertrace.Core;
 using Cybertrace.Gameplay;
 using Cybertrace.UI;
@@ -17,36 +18,35 @@ namespace Cybertrace.Story
         public static bool ContinueFromSave;
 
         [SerializeField] private ChapterDirector[] chapters = new ChapterDirector[0];
-        [Tooltip("Testing: start at this chapter number (0 = normal: chapter 1, or the save when continuing).")]
+        [Tooltip("Testing: start at this chapter number (0 = normal: first chapter in this scene, or the save when continuing).")]
         [SerializeField] private int testStartChapter = 0;
         [SerializeField] private Transform player;
+        [Tooltip("Scene loaded after the last chapter here (must be in Build Settings). Empty = stay.")]
+        [SerializeField] private string nextSceneName = "";
 
         private int startIndex;
         private bool fromSave;
 
         private void Awake()
         {
-            int startChapter = 1;
+            if (chapters.Length == 0 || chapters[0] == null) return;
             SaveData save = SaveSystem.Load();
 
-            if (testStartChapter > 1)
-            {
-                startChapter = testStartChapter;
-            }
-            else if (ContinueFromSave && save != null)
-            {
-                startChapter = save.chapter;
-            }
+            // Default: the first chapter in this scene (1 in Headquarters, 3 in ServerRoom...).
+            int startChapter = chapters[0].ChapterNumber;
+            if (testStartChapter > 0) startChapter = testStartChapter;
+            else if (ContinueFromSave && save != null) startChapter = save.chapter;
             ContinueFromSave = false;
 
             startIndex = 0;
             for (int i = 0; i < chapters.Length; i++)
                 if (chapters[i] != null && chapters[i].ChapterNumber == startChapter) startIndex = i;
-            fromSave = startIndex > 0;
+            startChapter = chapters[startIndex].ChapterNumber;
+            fromSave = startChapter > 1;
 
             if (fromSave)
             {
-                // Same save chapter as the test? Use the real save; otherwise fake earlier progress.
+                // A save for this chapter? Use it. Otherwise fake the earlier chapters (testing).
                 if (save != null && save.chapter == startChapter)
                 {
                     if (EvidenceManager.Instance != null) EvidenceManager.Instance.LoadCollected(save.evidenceIds);
@@ -67,7 +67,15 @@ namespace Cybertrace.Story
                 yield return chapters[i].Run(fromSave && i == startIndex);
             }
 
-            // Nothing left in this scene yet.
+            // Next scene (e.g. Headquarters -> ServerRoom): it continues from the save we just made.
+            if (!string.IsNullOrEmpty(nextSceneName) && Application.CanStreamedLevelBeLoaded(nextSceneName))
+            {
+                ContinueFromSave = true;
+                SceneManager.LoadScene(nextSceneName);
+                yield break;
+            }
+
+            // Nothing left yet.
             if (CinematicTextUI.Instance != null) CinematicTextUI.Instance.Hide();
             if (ScreenFader.Instance != null) yield return ScreenFader.Instance.FadeIn(1f);
             Objectives.Set("To be continued. Feel free to look around.");

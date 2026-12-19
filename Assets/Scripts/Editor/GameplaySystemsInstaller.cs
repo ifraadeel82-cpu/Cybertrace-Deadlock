@@ -55,6 +55,7 @@ namespace Cybertrace.EditorTools
                 Layer<EvidenceInspectUI>(canvasGO.transform, "EvidenceInspect");
                 Layer<JournalUI>(canvasGO.transform, "Journal");
                 Layer<ComputerUI>(canvasGO.transform, "Computer");
+                Layer<CombatHUD>(canvasGO.transform, "CombatHUD");
                 Layer<CipherPuzzleUI>(canvasGO.transform, "CipherPuzzle");
                 Layer<LogPuzzleUI>(canvasGO.transform, "LogPuzzle");
                 Layer<DialogueUI>(canvasGO.transform, "Dialogue"); // above computer + puzzles (Ethan/Alex talk over them)
@@ -81,12 +82,15 @@ namespace Cybertrace.EditorTools
         /// </summary>
         private static void UpgradeExistingHud(Transform canvas)
         {
+            if (Object.FindAnyObjectByType<CombatHUD>(FindObjectsInactive.Include) == null)
+                Layer<CombatHUD>(canvas, "CombatHUD");
             if (Object.FindAnyObjectByType<CipherPuzzleUI>(FindObjectsInactive.Include) == null)
                 Layer<CipherPuzzleUI>(canvas, "CipherPuzzle");
             if (Object.FindAnyObjectByType<LogPuzzleUI>(FindObjectsInactive.Include) == null)
                 Layer<LogPuzzleUI>(canvas, "LogPuzzle");
 
-            // Draw order = child order. Move these to the end, in this order: puzzles, dialogue, fader, cinematic text.
+            // Draw order = child order. Move these to the end, in this order: combat HUD, puzzles, dialogue, fader, cinematic text.
+            MoveToEnd<CombatHUD>(canvas);
             MoveToEnd<CipherPuzzleUI>(canvas);
             MoveToEnd<LogPuzzleUI>(canvas);
             MoveToEnd<DialogueUI>(canvas);

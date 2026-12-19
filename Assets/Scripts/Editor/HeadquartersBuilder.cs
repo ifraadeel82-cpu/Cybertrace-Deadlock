@@ -492,7 +492,7 @@ namespace Cybertrace.EditorTools
             if (uiAudio != null && p.computerClick != null) EditorUtil.SetRef(uiAudio, "clickSound", p.computerClick);
 
             // Buttons built in the Editor (pause menu) need the click component too.
-            foreach (Button button in Object.FindObjectsByType<Button>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            foreach (Button button in Object.FindObjectsByType<Button>(FindObjectsInactive.Include))
                 if (button.GetComponent<Cybertrace.UI.UIClickSound>() == null && button.transition != Selectable.Transition.None)
                     button.gameObject.AddComponent<Cybertrace.UI.UIClickSound>();
         }
@@ -721,6 +721,10 @@ namespace Cybertrace.EditorTools
 
         public static void ApplyDressing(HQDressingProfile p)
         {
+            // Alex: re-attach the model saved by Characters > 2, so a rebuilt player is never a capsule.
+            GameObject player = GameObject.FindWithTag("Player");
+            if (player != null && p.alexModel != null) CharacterSetupTool.AttachAlex(player, p.alexModel);
+
             GameObject rootGO = GameObject.Find("Dressing");
             if (rootGO == null) rootGO = new GameObject("Dressing");
             Transform root = rootGO.transform;
@@ -821,7 +825,7 @@ namespace Cybertrace.EditorTools
 
         internal static void SetActiveIfFound(string name, bool active)
         {
-            foreach (Transform t in Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            foreach (Transform t in Object.FindObjectsByType<Transform>(FindObjectsInactive.Include))
                 if (t.name == name) t.gameObject.SetActive(active);
         }
 

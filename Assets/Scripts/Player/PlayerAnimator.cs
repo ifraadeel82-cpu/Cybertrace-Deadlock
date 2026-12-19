@@ -27,6 +27,24 @@ namespace Cybertrace.Player
             animator.SetBool(GroundedHash, movement.IsGrounded);
         }
 
+        /// <summary>Combat animations (Punch, Dodge, Hit triggers; Block, KnockedOut bools). Safe if missing.</summary>
+        public void Trigger(string name)
+        {
+            if (animator != null && HasParameter(name)) animator.SetTrigger(name);
+        }
+
+        public void SetBool(string name, bool value)
+        {
+            if (animator != null && HasParameter(name)) animator.SetBool(name, value);
+        }
+
+        private bool HasParameter(string name)
+        {
+            foreach (AnimatorControllerParameter p in animator.parameters)
+                if (p.name == name) return true;
+            return false;
+        }
+
         public void PlayInteract()
         {
             if (animator != null) animator.SetTrigger(InteractHash);

@@ -68,3 +68,27 @@
 - `CharacterSetupTool` warns if an import script keeps a model Generic
 
 **Status:** written, syntax-checked. Not yet run inside Unity.
+
+## Step 4: Chapter 3, The Network Ghost (2026-12-19)
+**Added**
+- Combat: `Health`, `IHittable` (interface), `PlayerCombat` (punch, block, dodge, stun), `EnemyAI` (state machine: Idle, Approach, Attack with wind-up, Stagger, Retreat, Down), `CombatHUD`
+- `FacilityAlarm` (light flicker, red beacons, siren), `TriggerZone`, `ProceduralAudio` (siren, impact, block, whoosh made in code)
+- `ChapterThreeDirector` (investigate, recover file, lockdown, ambush, fight with retry, E08, recording, emergency exit, save)
+- Editor: **Build Server Room (Chapter 3)**, **Apply Server Room Characters**, **Create Chapter 3 Story Data** (E07, E08, dialogue), **Characters > 7. Set Up Attacker**
+- Docs: `CHAPTER3_SETUP_GUIDE.md`
+
+**Changed**
+- `ChapterSequencer`: starts at the scene's first chapter, loads the next scene (Headquarters then ServerRoom)
+- `StoryDoor`: can close and lock (`CloseAndLock`) and can start open
+- `PlayerMovement`: face a target in fights, speed multiplier. `PlayerLook.LookAtPoint`. `PlayerAnimator`: combat triggers/bools
+- `CharacterSetupTool`: combat states on Alex's Animator, Alex model remembered in the profile, exact-name clip search (Idle vs FightIdle)
+- `PlayerRigBuilder`: player gets `Health` + `PlayerCombat`
+
+**Status:** written, syntax-checked. Not yet run inside Unity.
+
+## Step 4c: Alex fix + warning cleanup (2026-12-19)
+
+**Changed**
+- `HeadquartersBuilder.ApplyDressing`: re-attaches Alex from the profile (saved by Characters > 2), so Build Headquarters / Apply HQ Dressing no longer leave a capsule player
+- Obsolete Unity 6.7 APIs replaced: `BakedEmissive` → `BakedEmission`, `FindObjectsByType(inactive, sortMode)` → `FindObjectsByType(inactive)`
+- `Assets/csc.rsp`: hides the Unity 6.7 UAL0010/UAL0013 static-cleanup warnings (informational only)
