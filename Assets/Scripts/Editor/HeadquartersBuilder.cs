@@ -53,6 +53,7 @@ namespace Cybertrace.EditorTools
             BuildCheckpoint(architecture);
             BuildCorridor(architecture);
             BuildCeoOffice(architecture);
+            BoxUVMapper.Apply(architecture, TexturedMaterials(architecture)); // real-world texture scale
 
             BuildLighting();
             BuildProbes();
@@ -68,7 +69,7 @@ namespace Cybertrace.EditorTools
             Transform gameplay = new GameObject("Gameplay").transform;
             DialogueTrigger receptionist = BuildGameplay(gameplay, profile);
             BuildDirector(gameplay, rig, receptionist, profile);
-            BuildAmbience(profile);
+            WireAudio(profile);
 
             new GameObject("Dressing");
             ApplyDressing(profile);
@@ -115,7 +116,13 @@ namespace Cybertrace.EditorTools
             mMarker     = EditorUtil.Lit("HQ_EvidenceMarker", new Color(0.98f, 0.8f, 0.05f), 0.5f);
         }
 
-        private static void SetupSkyAndAmbient(HQDressingProfile p)
+        // Sky look. Exposure and rotation are on M_HQ_Sky if you want to tweak them by eye.
+        public const float SkyExposure = 1.0f;
+        public const float SkyRotation = 0f;
+        public const float AmbientIntensity = 1.15f;
+
+        /// <summary>HDRI sky (Skybox/Panoramic, works in URP) + image-based ambient light and reflections.</summary>
+        public static void SetupSkyAndAmbient(HQDressingProfile p)
         {
             if (p.skyHdri != null)
             {
@@ -124,18 +131,45 @@ namespace Cybertrace.EditorTools
                 {
                     string path = $"{EditorUtil.GeneratedMaterials}/M_HQ_Sky.mat";
                     Material sky = AssetDatabase.LoadAssetAtPath<Material>(path);
-                    if (sky == null)
+                    bool isNew = sky == null;
+                    if (isNew)
                     {
+                        EditorUtil.EnsureFolder(EditorUtil.GeneratedMaterials);
                         sky = new Material(panoramic);
+                        sky.SetFloat("_Exposure", SkyExposure);
+                        sky.SetFloat("_Rotation", SkyRotation);
                         AssetDatabase.CreateAsset(sky, path);
                     }
                     sky.SetTexture("_MainTex", p.skyHdri);
+                    // One 360° latitude-longitude image (not 6 frames), mono.
+                    sky.SetFloat("_Mapping", 1f);
+                    sky.EnableKeyword("_MAPPING_LATITUDE_LONGITUDE_LAYOUT");
+                    sky.DisableKeyword("_MAPPING_6_FRAMES_LAYOUT");
+                    sky.SetFloat("_ImageType", 0f);
+                    sky.SetFloat("_Layout", 0f);
+                    EditorUtility.SetDirty(sky);
                     RenderSettings.skybox = sky;
                 }
+                else Debug.LogWarning("CYBERTRACE: Skybox/Panoramic shader not found; sky left unchanged.");
             }
             RenderSettings.ambientMode = AmbientMode.Skybox;
-            RenderSettings.ambientIntensity = 1f;
+            RenderSettings.ambientIntensity = AmbientIntensity;
+            RenderSettings.defaultReflectionMode = DefaultReflectionMode.Skybox;
+            RenderSettings.reflectionIntensity = 1f;
             RenderSettings.fog = false;
+            DynamicGI.UpdateEnvironment(); // refresh ambient light from the new sky right away
+        }
+
+        /// <summary>Every material under root that has a colour texture (these need metre-based UVs).</summary>
+        public static HashSet<Material> TexturedMaterials(Transform root)
+        {
+            var set = new HashSet<Material>();
+            foreach (Renderer r in root.GetComponentsInChildren<Renderer>(true))
+            {
+                Material m = r.sharedMaterial;
+                if (m != null && m.HasProperty("_BaseMap") && m.GetTexture("_BaseMap") != null) set.Add(m);
+            }
+            return set;
         }
 
         // ================================================================== Architecture
@@ -402,20 +436,56 @@ namespace Cybertrace.EditorTools
             volume.sharedProfile = profile;
         }
 
-        private static void BuildAmbience(HQDressingProfile p)
+        /// <summary>
+        /// Connects the profile's sounds to the open scene: office ambience loop, notification
+        /// sound (director + notification pop-ups) and the UI click. Safe to run again.
+        /// </summary>
+        public static void WireAudio(HQDressingProfile p)
         {
-            if (p.officeAmbience == null) return;
-            foreach (Vector3 position in new[] { new Vector3(0f, 2f, 6f), new Vector3(0f, 2f, 28f), new Vector3(0f, 2f, 42f) })
+            // Office ambience: one 2D looping source (several copies of one clip would phase).
+            GameObject old = GameObject.Find("Ambience");
+            while (old != null && old.GetComponent<AudioSource>() != null && old.transform.parent == null)
             {
-                AudioSource source = new GameObject("Ambience").AddComponent<AudioSource>();
-                source.transform.position = position;
+                Object.DestroyImmediate(old); // remove the 3 sources older builds made
+                old = GameObject.Find("Ambience");
+            }
+            if (p.officeAmbience != null)
+            {
+                GameObject go = GameObject.Find("Audio_OfficeAmbience");
+                if (go == null) go = new GameObject("Audio_OfficeAmbience");
+                AudioSource source = go.GetComponent<AudioSource>();
+                if (source == null) source = go.AddComponent<AudioSource>();
                 source.clip = p.officeAmbience;
                 source.loop = true;
                 source.playOnAwake = true;
-                source.volume = 0.35f;
-                source.spatialBlend = 0.6f;
-                source.maxDistance = 25f;
+                source.volume = 0.25f;     // background bed: under dialogue and SFX
+                source.spatialBlend = 0f;
+                source.priority = 200;     // first to drop if too many sounds play
             }
+
+            var director = Object.FindAnyObjectByType<ChapterOneDirector>();
+            if (director != null)
+            {
+                if (p.notificationSound != null) EditorUtil.SetRef(director, "notificationSound", p.notificationSound);
+                AudioSource sfx = director.GetComponent<AudioSource>();
+                if (sfx != null) sfx.volume = 0.7f;
+            }
+
+            var notification = Object.FindAnyObjectByType<Cybertrace.UI.NotificationUI>();
+            if (notification != null && p.notificationSound != null) EditorUtil.SetRef(notification, "sound", p.notificationSound);
+
+            var uiAudio = Object.FindAnyObjectByType<Cybertrace.UI.UIAudio>();
+            if (uiAudio == null)
+            {
+                var systems = Object.FindAnyObjectByType<EvidenceManager>();
+                if (systems != null) uiAudio = systems.gameObject.AddComponent<Cybertrace.UI.UIAudio>();
+            }
+            if (uiAudio != null && p.computerClick != null) EditorUtil.SetRef(uiAudio, "clickSound", p.computerClick);
+
+            // Buttons built in the Editor (pause menu) need the click component too.
+            foreach (Button button in Object.FindObjectsByType<Button>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (button.GetComponent<Cybertrace.UI.UIClickSound>() == null && button.transition != Selectable.Transition.None)
+                    button.gameObject.AddComponent<Cybertrace.UI.UIClickSound>();
         }
 
         // ================================================================== Gameplay
@@ -547,15 +617,11 @@ namespace Cybertrace.EditorTools
             EditorUtil.SetRef(director, "receptionist", receptionist);
             EditorUtil.SetRef(director, "endingDialogue", StoryDataCreator.LoadDialogue("DLG_Ch1_Ending"));
             EditorUtil.SetRef(director, "sfxSource", sfx);
-            if (profile.notificationSound != null) EditorUtil.SetRef(director, "notificationSound", profile.notificationSound);
 
             var fader = Object.FindAnyObjectByType<Cybertrace.UI.ScreenFader>();
             if (fader != null) EditorUtil.SetBool(fader, "startBlack", true); // no flash of the scene before the opening
 
-            var notification = Object.FindAnyObjectByType<Cybertrace.UI.NotificationUI>();
-            if (notification != null && profile.notificationSound != null) EditorUtil.SetRef(notification, "sound", profile.notificationSound);
-            var computer = Object.FindAnyObjectByType<Cybertrace.UI.ComputerUI>();
-            if (computer != null && profile.computerClick != null) EditorUtil.SetRef(computer, "clickSound", profile.computerClick);
+            // Sounds are connected by WireAudio().
         }
 
         private static DialogueTrigger NpcSpot(Transform parent, string name, Vector3 position, float yaw, string displayName,

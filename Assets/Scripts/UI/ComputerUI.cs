@@ -14,14 +14,11 @@ namespace Cybertrace.UI
     {
         public static ComputerUI Instance { get; private set; }
 
-        [SerializeField] private AudioClip clickSound;
-
         private GameObject root;
         private Text headerText, contentTitle, contentText;
         private RectTransform listArea;
         private ComputerTerminal terminal;
         private PlayerInputHandler input;
-        private AudioSource audioSource;
         private int openedFrame;
 
         public bool IsOpen => root.activeSelf;
@@ -32,8 +29,6 @@ namespace Cybertrace.UI
             UIFactory.Stretch((RectTransform)transform);
             BuildLayout();
             root.SetActive(false);
-            audioSource = gameObject.AddComponent<AudioSource>();
-            audioSource.playOnAwake = false;
         }
 
         private void Start()
@@ -95,7 +90,6 @@ namespace Cybertrace.UI
 
         private void OpenEntry(TerminalEntry entry)
         {
-            if (clickSound != null) audioSource.PlayOneShot(clickSound);
             contentTitle.text = entry.title.ToUpper();
 
             if (IsLocked(entry))

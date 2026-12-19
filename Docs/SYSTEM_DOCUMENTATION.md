@@ -73,3 +73,10 @@ Order (bottom to top): Objective, Prompt, Notifications, Dialogue, Inspect, Jour
 - `AC_Alex` controller: Locomotion blend tree on **Speed** (0 idle, 2.5 walk, 5 run), Any State → Interact on the **Interact** trigger.
 - `PlayerAnimator` sends `PlayerMovement.CurrentSpeed` to the Animator. Root motion is off; the script moves the character.
 - In first person the body renders **shadows only** (`CameraManager`), so you see your shadow but not the inside of your head.
+
+## Environment assets (Step 2)
+- **Import rules** (`AssetImportRules`, an AssetPostprocessor): `_nor_gl` = normal map, `_rough/_ao` = linear, `.hdr` = no mipmaps + clamp V, `Audio/Ambience` = streamed Vorbis, `Audio/UI|SFX` = decompress on load.
+- **Materials**: `EditorUtil.CreateMaterialFromTextureFolder(folder, name, SurfaceSettings, updateExisting)` builds URP Lit (base, normal, AO, smoothness, tint, tiling). The menu item and the installer both use it.
+- **Real-world tiling**: `BoxUVMapper` swaps the cube mesh of textured boxes for a cached box mesh (`Assets/Art/Generated/Meshes`) with UVs in metres + lightmap UVs. Tiling 1 = 1 repeat per metre.
+- **Sky**: `M_HQ_Sky` (Skybox/Panoramic, latitude-longitude) with the HDRI; ambient light and reflections come from the sky.
+- **Audio**: `Audio_OfficeAmbience` (2D loop, volume 0.25) · `NotificationUI.sound` (evidence pop-ups) · `ChapterOneDirector.notificationSound` (story messages) · `UIAudio.clickSound` (every button with `UIClickSound`).

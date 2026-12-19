@@ -67,3 +67,20 @@ A: It mixes animations using a parameter. Our "Speed" goes from 0 (idle) to 2.5 
 A: Baking calculates light and shadows once into textures, so it looks realistic and runs fast (important for Android). Light probes light moving characters; reflection probes give floors and glass correct reflections.
 
 **Key methods:** `Physics.Raycast`, `GetComponentInParent`, `StartCoroutine`, `WaitForSecondsRealtime`, `JsonUtility.ToJson/FromJson`, `Animator.SetFloat`, `ScriptableObject.CreateInstance`, `[MenuItem]`, `SerializedObject`.
+
+## Step 2: Environment assets
+
+**Q: What is PBR and which maps do we use?**
+A: Physically Based Rendering: the material describes the real surface and the light does the rest. Base colour (diff), normal map (small bumps), ambient occlusion (dark cracks), smoothness (how shiny).
+
+**Q: Why do the textures not stretch on big floors?**
+A: A scaled cube stretches one texture over each face. `BoxUVMapper` gives every face UVs measured in metres, so one tile of marble is always 1.5 m, like the real scan.
+
+**Q: What is an HDRI and why use it?**
+A: A 360° photo that stores real light brightness. As the skybox it shows the city through the windows, and Unity also uses it for ambient light and reflections (image-based lighting).
+
+**Q: Why stream the ambience but decompress the click?**
+A: Long loops would waste memory if fully loaded, so they stream from disk. Short UI sounds must play instantly, so they are decompressed when the scene loads.
+
+**Q: What is an AssetPostprocessor?**
+A: An editor callback that runs when Unity imports a file. We use it to set import settings automatically (normal map, sRGB off, no mipmaps for the sky).

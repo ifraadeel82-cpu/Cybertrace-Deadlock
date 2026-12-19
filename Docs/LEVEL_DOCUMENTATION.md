@@ -17,5 +17,7 @@
 | Executive corridor | 3 x 20 | Navy carpet, teal floor strips, glass meeting rooms, DEADLOCK screens |
 | CEO office | 10 x 8 | Window wall, desk, **computer (E04 + USB)**, **drawer (E01)**, **note (E02)**, **broken glass (E05)**, Adrian's body, crime tape, evidence markers |
 
+**Surfaces (Step 2):** marble (reception, checkpoint), navy carpet (corridor, meeting rooms), wood planks (CEO office), concrete pavers (plaza), white plaster walls/ceilings, navy plaster accent walls. Sky: Canary Wharf HDRI.
+**Audio:** office ambience loop (2D), notification beep, UI clicks.
 **Lighting:** sun (mixed) + baked point lights, reflection probe per room, light probes for characters, global post-processing (`PP_Headquarters`).
 **Completion:** E01–E05 collected and the USB email read, then the ending plays.
