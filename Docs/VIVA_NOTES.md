@@ -150,3 +150,17 @@ A: The sequencer saves, sets `ContinueFromSave`, and calls `SceneManager.LoadSce
 - **Streaming audio**: long music files use Load Type = Streaming (read from disk while playing), which keeps memory low on Android.
 - **Data-driven scene flow**: each chapter names the scene that follows it (`sceneAfter`), so the order Headquarters -> ServerRoom -> Headquarters is set in data, not hard-coded.
 - **Evidence presentation**: the same "show evidence" journal mode from Chapter 2 is reused for Victoria (E09) and Marcus (E08). Reuse instead of new code.
+
+## Step 6: Polish (voices, seated staff, mood, performance)
+- **AudioSource + ducking**: `DialogueUI` has a 2D AudioSource (spatialBlend 0) for voice lines. While it plays,
+  `MusicManager.Duck` lowers the music (a "ducking" set of owners, volume eased in LateUpdate so fades and ducking don't fight).
+- **Data-driven linking**: each voice file is named by a hash (FNV-1a) of speaker + text, so the Editor tool can match clips to
+  ScriptableObject dialogue lines automatically. Edit the text and the old clip no longer matches (no wrong audio).
+- **Animator reuse**: one seated controller (Mixamo "Typing", Humanoid retargeting) drives several different Rocketbox people.
+  `AnimatorRandomStart` calls `animator.Play(state, layer, randomTime)` so they don't move in sync.
+- **Local post-processing volumes**: a Volume with a trigger BoxCollider and `isGlobal = false` only affects the camera inside it;
+  `blendDistance` fades it in over 1.5 m. This is how rooms get darker without changing the whole game.
+- **Baked vs realtime lights**: "Baked" lights cost nothing after Generate Lighting, but before the bake Unity draws them in
+  realtime; with soft shadows each point light needs 6 shadow maps (cube map). 38 lights x 6 = 228 maps = lag.
+  `PerformanceGuard` checks `light.bakingOutput` at runtime and drops shadows on un-baked lights.
+- **Raycasts in Editor tools**: props are placed with `Physics.RaycastAll` down onto desk colliders, so they sit on any desk model.

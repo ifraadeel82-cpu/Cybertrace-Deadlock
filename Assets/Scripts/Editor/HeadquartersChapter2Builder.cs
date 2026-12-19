@@ -28,7 +28,7 @@ namespace Cybertrace.EditorTools
         private const float ItDoorZ0 = 23.2f, ItDoorZ1 = 24.6f;
         private const float ReDoorZ0 = 33.0f, ReDoorZ1 = 34.4f;
 
-        private const string WingName = "Chapter2Wing";
+        public const string WingName = "Chapter2Wing";
         private const string GameplayName = "Chapter2";
 
         // Desk centres. Everyone sits on the south (-Z) side, facing north (+Z).

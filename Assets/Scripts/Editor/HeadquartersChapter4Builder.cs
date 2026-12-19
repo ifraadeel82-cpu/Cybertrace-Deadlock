@@ -32,7 +32,7 @@ namespace Cybertrace.EditorTools
         private const float ArchDoorZ0 = 34.2f, ArchDoorZ1 = 35.6f;
         private const float ArchiveX1 = 11.5f, ArchiveZ0 = 28f, ArchiveZ1 = 36f;
 
-        private const string WingName = "Chapter4Wing";
+        public const string WingName = "Chapter4Wing";
         private const string GameplayName = "Chapter4";
 
         public static readonly Vector3 VictoriaSpot = new Vector3(5.4f, 0f, 21.3f);

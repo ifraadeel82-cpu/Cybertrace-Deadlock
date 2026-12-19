@@ -20,6 +20,14 @@
 | Music: interrogation | Gerent, freesound.org/s/558256 | CC0 |
 | Victoria, Olivia, Marcus characters | Microsoft Rocketbox | MIT |
 | Attacker character (SWAT) | Mixamo (Adobe), mixamo.com | Free for games |
+| Tea set (cups, teapot) | James Ray Cock, Rico Cilliers, Jurita Burger, polyhaven.com/a/tea_set_01 | CC0 |
+| Office notepads | Ulan Cabanilla, polyhaven.com/a/office_notepads | CC0 |
+| Stationery supplies | Mateusz Sadek, polyhaven.com/a/stationery_supplies | CC0 |
+| Binder notebook | DaDrood, polyhaven.com/a/binder_notebook | CC0 |
+| Wall clock | PierreB3D, polyhaven.com/a/wall_clock | CC0 |
+| Coffee cart | Joe Seabuhr, polyhaven.com/a/CoffeeCart_01 | CC0 |
+| Character voices (69 lines) | Made by us with Piper TTS (MIT, github.com/rhasspy/piper), voice model en_US-libritts_r-medium trained on LibriTTS-R (Koizumi et al., Google) | CC BY 4.0: credit required (this line) |
+| Typing / Sitting Idle animations | Mixamo (Adobe), mixamo.com | Free for games |
 | Alarm siren, punch, block, whoosh | Generated in code (`ProceduralAudio.cs`) | Our own |
 
 Details and checksums: the `LICENSE.txt` in each asset folder.

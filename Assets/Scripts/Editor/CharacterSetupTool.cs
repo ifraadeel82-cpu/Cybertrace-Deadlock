@@ -18,7 +18,7 @@ namespace Cybertrace.EditorTools
     public static class CharacterSetupTool
     {
         private const string MixamoFolder = "Assets/Animations/Mixamo";
-        private const string ControllerFolder = "Assets/Animations/Controllers";
+        internal const string ControllerFolder = "Assets/Animations/Controllers";
         private const string PrefabFolder = "Assets/Prefabs/Characters";
 
         // ------------------------------------------------------------------ Menu items
@@ -34,7 +34,7 @@ namespace Cybertrace.EditorTools
                 if (!(AssetImporter.GetAtPath(path) is ModelImporter importer)) continue;
 
                 string file = Path.GetFileNameWithoutExtension(path).ToLower();
-                bool loop = file.Contains("idle") || file.Contains("walk") || file.Contains("run") || file.Contains("talk") || file.Contains("typing") || file.Contains("block");
+                bool loop = file.Contains("idle") || file.Contains("walk") || file.Contains("run") || file.Contains("talk") || file.Contains("typing") || file.Contains("sitting") || file.Contains("block");
 
                 importer.animationType = ModelImporterAnimationType.Human;
                 importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
@@ -195,7 +195,7 @@ namespace Cybertrace.EditorTools
             AssignToProfile(assign, prefab);
         }
 
-        private static GameObject SaveCharacterPrefab(GameObject model, string name, RuntimeAnimatorController controller,
+        internal static GameObject SaveCharacterPrefab(GameObject model, string name, RuntimeAnimatorController controller,
                                                       System.Action<GameObject> extra)
         {
             EditorUtil.EnsureFolder(PrefabFolder);
@@ -357,7 +357,7 @@ namespace Cybertrace.EditorTools
         }
 
         /// <summary>Finds the first animation clip in the Mixamo folder whose FILE name contains any keyword.</summary>
-        private static AnimationClip FindClip(params string[] keywords)
+        internal static AnimationClip FindClip(params string[] keywords)
         {
             // Pass 1: exact file name ("idle" finds Idle.fbx, not FightIdle.fbx). Pass 2: name contains the keyword.
             for (int pass = 0; pass < 2; pass++)

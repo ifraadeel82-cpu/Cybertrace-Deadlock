@@ -47,6 +47,8 @@ namespace Cybertrace.Core
 
         [SerializeField] private MoodTrack[] tracks = new MoodTrack[0];
         [SerializeField, Range(0f, 1f)] private float masterVolume = 0.8f;
+        [Tooltip("Music volume (x) while a character is speaking.")]
+        [SerializeField, Range(0f, 1f)] private float duckVolume = 0.4f;
         [SerializeField] private float fadeSeconds = 2f;
         [Tooltip("Mood used when the scene starts, until a chapter script sets one.")]
         [SerializeField] private MusicMood startMood = MusicMood.Calm;
@@ -56,6 +58,9 @@ namespace Cybertrace.Core
         // Static so chapter scripts can call SetBase before this object's Awake.
         private static MusicMood baseMood = MusicMood.None;
         private static bool baseSet;
+        private static readonly HashSet<object> duckers = new HashSet<object>();
+        private float[] level;
+        private float duck = 1f;
         private static readonly List<KeyValuePair<object, MusicMood>> overlays = new List<KeyValuePair<object, MusicMood>>();
 
         private AudioSource[] sources;
@@ -106,6 +111,7 @@ namespace Cybertrace.Core
             Instance = this;
 
             sources = new AudioSource[2];
+            level = new float[2];
             for (int i = 0; i < 2; i++)
             {
                 AudioSource s = gameObject.AddComponent<AudioSource>();
@@ -172,24 +178,43 @@ namespace Cybertrace.Core
             else to = null; // fade to silence
 
             if (fade != null) StopCoroutine(fade);
-            fade = StartCoroutine(Fade(from, to, track != null ? track.volume * masterVolume : 0f));
+            int fromIndex = System.Array.IndexOf(sources, from);
+            int toIndex = to != null ? System.Array.IndexOf(sources, to) : -1;
+            fade = StartCoroutine(Fade(fromIndex, toIndex, track != null ? track.volume * masterVolume : 0f));
         }
 
-        private IEnumerator Fade(AudioSource from, AudioSource to, float targetVolume)
+        // Fades work on level[] (the volume without ducking); LateUpdate applies the duck on top.
+        private IEnumerator Fade(int from, int to, float targetVolume)
         {
-            float fromStart = from != null ? from.volume : 0f;
-            float toStart = to != null ? to.volume : 0f;
+            float fromStart = from >= 0 ? level[from] : 0f;
+            float toStart = to >= 0 ? level[to] : 0f;
             float t = 0f;
             while (t < fadeSeconds)
             {
                 t += Time.unscaledDeltaTime;
                 float k = Mathf.Clamp01(t / fadeSeconds);
-                if (from != null && from != to) from.volume = Mathf.Lerp(fromStart, 0f, k);
-                if (to != null) to.volume = Mathf.Lerp(toStart, targetVolume, k);
+                if (from >= 0 && from != to) level[from] = Mathf.Lerp(fromStart, 0f, k);
+                if (to >= 0) level[to] = Mathf.Lerp(toStart, targetVolume, k);
                 yield return null;
             }
-            if (from != null && from != to) { from.volume = 0f; from.Stop(); }
+            if (from >= 0 && from != to) { level[from] = 0f; sources[from].Stop(); }
             fade = null;
+        }
+
+        // ------------------------------------------------------------------ Ducking (music dips while someone speaks)
+
+        /// <summary>Lowers the music while a voice line plays. DialogueUI calls Duck(this, true/false).</summary>
+        public static void Duck(object owner, bool on)
+        {
+            if (on) duckers.Add(owner); else duckers.Remove(owner);
+        }
+
+        private void LateUpdate()
+        {
+            if (sources == null) return;
+            float target = duckers.Count > 0 ? duckVolume : 1f;
+            duck = Mathf.MoveTowards(duck, target, Time.unscaledDeltaTime * 3f);
+            for (int i = 0; i < sources.Length; i++) sources[i].volume = level[i] * duck;
         }
 
         // Clears leftovers between Play sessions (needed if "Enter Play Mode Options" skip domain reload).
@@ -200,6 +225,7 @@ namespace Cybertrace.Core
             baseMood = MusicMood.None;
             baseSet = false;
             overlays.Clear();
+            duckers.Clear();
         }
     }
 }

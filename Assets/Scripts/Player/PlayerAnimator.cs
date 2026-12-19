@@ -23,8 +23,18 @@ namespace Cybertrace.Player
         private void Update()
         {
             if (animator == null || movement == null) return;
-            animator.SetFloat(SpeedHash, movement.CurrentSpeed, speedDampTime, Time.deltaTime);
+            animator.SetFloat(SpeedHash, BlendSpeed(movement.CurrentSpeed), speedDampTime, Time.deltaTime);
             animator.SetBool(GroundedHash, movement.IsGrounded);
+        }
+
+        // The blend tree expects 2.5 = walk and 5 = run. Map the real speeds onto that, so changing
+        // walk/run speed in PlayerMovement never makes the feet slide or switches walk to jog.
+        private float BlendSpeed(float speed)
+        {
+            float walk = Mathf.Max(0.1f, movement.WalkSpeed);
+            float run = Mathf.Max(walk + 0.1f, movement.RunSpeed);
+            if (speed <= walk) return speed / walk * 2.5f;
+            return 2.5f + Mathf.Clamp01((speed - walk) / (run - walk)) * 2.5f;
         }
 
         /// <summary>Combat animations (Punch, Dodge, Hit triggers; Block, KnockedOut bools). Safe if missing.</summary>

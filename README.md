@@ -12,6 +12,7 @@
 8. Chapter 2: `Docs/CHAPTER2_SETUP_GUIDE.md`.
 9. Chapter 3: `Docs/CHAPTER3_SETUP_GUIDE.md`.
 10. Chapter 4 + music: `Docs/CHAPTER4_SETUP_GUIDE.md`.
+11. Polish (voices, seated staff, desk props, darker mood, smoother movement): `Docs/POLISH_SETUP_GUIDE.md`.
 
 Images and sounds are stored with **Git LFS**: after cloning, run `git lfs pull` (GitHub's "Download ZIP" gives only pointer files).
 

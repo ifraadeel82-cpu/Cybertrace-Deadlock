@@ -17,6 +17,9 @@ namespace Cybertrace.UI
         public static DialogueUI Instance { get; private set; }
 
         [SerializeField] private float charactersPerSecond = 45f;
+        [SerializeField, Range(0f, 1f)] private float voiceVolume = 1f;
+
+        private AudioSource voiceSource;
 
         private GameObject root;
         private Text speakerText, lineText;
@@ -31,6 +34,12 @@ namespace Cybertrace.UI
             UIFactory.Stretch((RectTransform)transform);
             BuildLayout();
             root.SetActive(false);
+
+            // 2D source for voice lines (not in the world, so it's never too quiet or too far).
+            voiceSource = gameObject.AddComponent<AudioSource>();
+            voiceSource.playOnAwake = false;
+            voiceSource.spatialBlend = 0f;
+            voiceSource.priority = 16;
         }
 
         private void Start()
@@ -42,6 +51,7 @@ namespace Cybertrace.UI
         {
             if (Instance == this) Instance = null;
             UIFocus.Close(this);
+            MusicManager.Duck(this, false);
         }
 
         public void Play(DialogueData dialogue, Action onComplete = null)
@@ -69,6 +79,7 @@ namespace Cybertrace.UI
             {
                 speakerText.text = line.speaker.ToUpper();
                 advanceRequested = false;
+                PlayVoice(line.voice);
 
                 // Typewriter: show one more character each step. A press shows the whole line.
                 float shown = 0f;
@@ -82,14 +93,36 @@ namespace Cybertrace.UI
                 lineText.text = line.text;
                 yield return null;
 
-                while (!AdvancePressed()) yield return null;
+                while (!AdvancePressed())
+                {
+                    if (!voiceSource.isPlaying) MusicManager.Duck(this, false);
+                    yield return null;
+                }
                 yield return null;
             }
 
+            StopVoice();
             root.SetActive(false);
             UIFocus.Close(this);
             IsPlaying = false;
             onComplete?.Invoke();
+        }
+
+        // Skipping a line cuts its voice; the next line starts its own clip.
+        private void PlayVoice(AudioClip clip)
+        {
+            voiceSource.Stop();
+            if (clip == null) { MusicManager.Duck(this, false); return; }
+            voiceSource.clip = clip;
+            voiceSource.volume = voiceVolume;
+            voiceSource.Play();
+            MusicManager.Duck(this, true);
+        }
+
+        private void StopVoice()
+        {
+            if (voiceSource != null) voiceSource.Stop();
+            MusicManager.Duck(this, false);
         }
 
         private bool AdvancePressed()

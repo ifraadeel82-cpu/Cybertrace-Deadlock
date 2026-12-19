@@ -114,3 +114,14 @@ Order (bottom to top): Objective, Prompt, Notifications, Inspect, Journal, Compu
 - **ChapterDirector.sceneAfter**: the scene to load when a chapter ends (Chapter 2 -> ServerRoom, Chapter 3 -> Headquarters,
   Chapter 4 -> AILab later). `ChapterSequencer` runs the scene's chapters in number order and follows `sceneAfter`.
 - **Editor**: `HeadquartersChapter4Builder` (menu Add Chapter 4 To Open Headquarters), Characters menus 8 to 10, Create Chapter 4 Story Data.
+
+## Polish systems (Step 6)
+- `DialogueLine.voice` (AudioClip) -> `DialogueUI.PlayVoice` (2D AudioSource, skipped lines stop their clip) -> `MusicManager.Duck(owner, on)`.
+- `VoiceLinker` (Editor): **CYBERTRACE > Link Voice Lines**; also run by every Create Story Data menu and by Apply Polish.
+  Clips: `Assets/Audio/Voice/VO_<Speaker>_<fnv1a8>.ogg`, made by `Tools/VoiceGen/generate_voices.py` (Piper TTS, cast in `voices.json`).
+- `PolishTool` (Editor): **Apply Polish (All Scenes)**. `ApplyPolishDressing` runs at the end of `ApplyDressing` (props, office workers,
+  seated Olivia/Victoria/Marcus by moving their NPC spot to a seat); `TuneOpenScene` (mood light intensities by light name, `DarkZones`
+  local volumes using `PP_DarkZone`, PlayerMovement speeds, TP camera damping, PerformanceGuard) runs from ApplyDressing and the ServerRoom builder.
+- HQ_Dressing profile: new slots `officeWorkers[]`, `oliviaSeated`, `victoriaSeated`, `marcusSeated`, `coffeeCup`, `teaSet`, `notepads`,
+  `stationery`, `binder`, `coffeeCart`, `wallClock`.
+- `PerformanceGuard` (GameSystems): mobile 60 fps cap; shadows off on un-baked point/spot lights (keeps 2).

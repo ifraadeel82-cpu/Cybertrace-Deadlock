@@ -18,10 +18,10 @@ namespace Cybertrace.Player
         [SerializeField] private CameraManager cameraManager;
 
         [Header("Speeds")]
-        [SerializeField] private float walkSpeed = 2.5f;
-        [SerializeField] private float runSpeed = 5f;
+        [SerializeField] private float walkSpeed = 3.2f;
+        [SerializeField] private float runSpeed = 6f;
         [Tooltip("How fast we speed up / slow down (metres per second, per second).")]
-        [SerializeField] private float acceleration = 15f;
+        [SerializeField] private float acceleration = 20f;
         [Tooltip("Third person only: degrees per second the body turns.")]
         [SerializeField] private float turnSpeed = 720f;
 
@@ -42,6 +42,8 @@ namespace Cybertrace.Player
 
         /// <summary>Current walking speed. Will drive the walk/run animation later.</summary>
         public float CurrentSpeed => horizontalVelocity.magnitude;
+        public float WalkSpeed => walkSpeed;
+        public float RunSpeed => runSpeed;
 
         public bool IsGrounded => controller != null && controller.isGrounded;
 

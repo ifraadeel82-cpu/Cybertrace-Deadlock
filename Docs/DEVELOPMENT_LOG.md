@@ -114,3 +114,26 @@
   `isGrounded` flicker, gravity kept building while walking and the body jittered.
 - Approach uses hysteresis (start chasing beyond attack range, stop at 80% of it) and slows down near the player: no start/stop flicker.
 - Retreat is a short knock-back under the hit reaction (no backwards "moonwalk"); turning 360°/s; root motion forced off on the model.
+
+## Step 6: polish pass (2026-12-19)
+Asked for: characters less scattered (some sitting at computers), characters speaking, tea/coffee on tables,
+darker mystery areas, player movement felt laggy.
+
+**Added**
+- AI voices: 69 dialogue lines spoken (Piper TTS, offline, one voice per character). `DialogueLine.voice`, `DialogueUI` plays it
+  and `MusicManager.Duck` lowers the music while someone speaks. `VoiceLinker` (**Link Voice Lines**) matches clips by a hash of
+  speaker + text. Generator: `Tools/VoiceGen/generate_voices.py` + `voices.json`.
+- **Apply Polish (All Scenes)** (`PolishTool`): Poly Haven props -> prefabs (cups, tea sets, notepads, stationery, binders,
+  coffee carts, wall clock) placed on desks/tables by raycast; seated staff and suspects; dark zones (local post-processing
+  volumes) + dimmer lights in the corridor, CEO office, research office, archive and server hall.
+- **Characters > 11. Add Selected Models As Office Workers**: typing staff (Mixamo "Typing"). Olivia types at her desk, Victoria
+  and Marcus sit at the meeting tables (Mixamo "Sitting Idle"). `AnimatorRandomStart` keeps them out of sync.
+- `PerformanceGuard` on GameSystems.
+
+**Changed / fixed**
+- Lag: un-baked "Baked" lights were drawn in realtime with soft shadows (228 shadow maps). `PerformanceGuard` turns their
+  shadows off at runtime until lighting is baked. Also: walk 3.2, run 6, acceleration 20; third-person camera damping halved;
+  `PlayerAnimator` maps real speed onto the 2.5/5 blend tree (no foot sliding).
+- Global vignette 0.18 -> 0.28, contrast 8 -> 10.
+
+**Status:** written, syntax-checked. Not yet run inside Unity.

@@ -71,6 +71,7 @@ namespace Cybertrace.EditorTools
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
+            VoiceLinker.LinkAll();
             Debug.Log("CYBERTRACE: Chapter 1 story data ready in Assets/Data.");
         }
 
@@ -122,6 +123,7 @@ namespace Cybertrace.EditorTools
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
+            VoiceLinker.LinkAll();
             Debug.Log("CYBERTRACE: Chapter 2 story data ready in Assets/Data.");
         }
 
@@ -164,6 +166,7 @@ namespace Cybertrace.EditorTools
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
+            VoiceLinker.LinkAll();
             Debug.Log("CYBERTRACE: Chapter 3 story data ready in Assets/Data.");
         }
 
@@ -246,6 +249,7 @@ namespace Cybertrace.EditorTools
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
+            VoiceLinker.LinkAll();
             Debug.Log("CYBERTRACE: Chapter 4 story data ready in Assets/Data.");
         }
 

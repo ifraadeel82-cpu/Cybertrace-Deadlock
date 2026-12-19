@@ -73,6 +73,7 @@ namespace Cybertrace.EditorTools
             new GameObject("Dressing");
             ApplyCharacters(profile);
 
+            PolishTool.TuneOpenScene(); // darker mood lighting, dark zone, smooth movement
             EditorSceneManager.SaveScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene(), ScenePath);
             EditorUtil.AddSceneToBuild(ScenePath);
             Debug.Log("CYBERTRACE: ServerRoom built. Set up the attacker (Characters > 7), save, then Generate Lighting.");

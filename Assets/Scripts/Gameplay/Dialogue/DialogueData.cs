@@ -8,6 +8,8 @@ namespace Cybertrace.Gameplay
     {
         public string speaker = "";
         [TextArea(2, 5)] public string text = "";
+        [Tooltip("Spoken line (filled by CYBERTRACE > Link Voice Lines). Empty = text only.")]
+        public AudioClip voice;
     }
 
     /// <summary>

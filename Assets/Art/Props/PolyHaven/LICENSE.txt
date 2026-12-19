@@ -1,0 +1,11 @@
+Poly Haven models (CC0 1.0, public domain: free for any use, credit not required)
+https://polyhaven.com/license
+
+Downloaded 2026-12-19 at 1k resolution (FBX + JPG colour / OpenGL normal / roughness maps).
+  tea_set_01           https://polyhaven.com/a/tea_set_01   (James Ray Cock, Rico Cilliers, Jurita Burger)
+  office_notepads      https://polyhaven.com/a/office_notepads   (Ulan Cabanilla)
+  stationery_supplies  https://polyhaven.com/a/stationery_supplies   (Mateusz Sadek)
+  binder_notebook      https://polyhaven.com/a/binder_notebook   (DaDrood)
+  wall_clock           https://polyhaven.com/a/wall_clock   (PierreB3D)
+  CoffeeCart_01        https://polyhaven.com/a/CoffeeCart_01   (Joe Seabuhr; cart, coffee mugs, props)
+Materials (URP Lit) and prefabs are made by CYBERTRACE > Apply Polish (All Scenes).

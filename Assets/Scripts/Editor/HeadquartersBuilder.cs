@@ -426,7 +426,7 @@ namespace Cybertrace.EditorTools
                 balance.temperature.Override(-6f); // slightly cool, tech look
 
                 Vignette vignette = profile.Add<Vignette>(true);
-                vignette.intensity.Override(0.18f);
+                vignette.intensity.Override(0.28f);
                 vignette.smoothness.Override(0.4f);
 
                 foreach (VolumeComponent component in profile.components)
@@ -798,6 +798,10 @@ namespace Cybertrace.EditorTools
             // Chapter 2 and 4 rooms (only if they have been added)
             HeadquartersChapter2Builder.ApplyChapter2Dressing(root, p);
             HeadquartersChapter4Builder.ApplyChapter4Dressing(root, p);
+
+            // Polish: seated staff, cups/tea/notepads on tables, darker mood lighting (needs the rooms above)
+            PolishTool.ApplyPolishDressing(root, p);
+            PolishTool.TuneOpenScene();
         }
 
         internal static GameObject Place(Transform root, GameObject prefab, Vector3 position, float yaw)
