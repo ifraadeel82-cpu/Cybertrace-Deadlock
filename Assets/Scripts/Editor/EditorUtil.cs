@@ -143,7 +143,7 @@ namespace Cybertrace.EditorTools
             SetColor(material, Color.black);
             material.EnableKeyword("_EMISSION");
             material.SetColor("_EmissionColor", color * intensity);
-            material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.BakedEmissive;
+            material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.BakedEmission;
             AssetDatabase.CreateAsset(material, path);
             return material;
         }

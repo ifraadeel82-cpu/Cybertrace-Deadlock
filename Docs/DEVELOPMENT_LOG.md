@@ -85,3 +85,10 @@
 - `PlayerRigBuilder`: player gets `Health` + `PlayerCombat`
 
 **Status:** written, syntax-checked. Not yet run inside Unity.
+
+## Step 4c: Alex fix + warning cleanup (2026-12-19)
+
+**Changed**
+- `HeadquartersBuilder.ApplyDressing`: re-attaches Alex from the profile (saved by Characters > 2), so Build Headquarters / Apply HQ Dressing no longer leave a capsule player
+- Obsolete Unity 6.7 APIs replaced: `BakedEmissive` → `BakedEmission`, `FindObjectsByType(inactive, sortMode)` → `FindObjectsByType(inactive)`
+- `Assets/csc.rsp`: hides the Unity 6.7 UAL0010/UAL0013 static-cleanup warnings (informational only)
