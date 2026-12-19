@@ -1,0 +1,117 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace Cybertrace.Controls
+{
+    /// <summary>
+    /// The ONLY script that reads keyboard, mouse or gamepad.
+    /// Every other script asks this one ("is Jump pressed?") instead of reading keys itself.
+    /// That way, adding Android touch buttons later only touches this one place.
+    /// </summary>
+    public class PlayerInputHandler : MonoBehaviour
+    {
+        [Header("Look sensitivity")]
+        [Tooltip("Degrees turned per pixel of mouse movement.")]
+        [SerializeField] private float mouseSensitivity = 0.12f;
+        [Tooltip("Degrees per second at full stick (gamepad / on-screen stick).")]
+        [SerializeField] private float stickSensitivity = 160f;
+        [SerializeField] private bool invertY = false;
+
+        // One InputAction per player action. Each has a keyboard/mouse binding
+        // AND a gamepad binding. Unity's On-Screen Stick/Button (for Android) pretend
+        // to be a gamepad, so touch controls will work without changing this code.
+        private InputAction move, lookMouse, lookStick, run, jump, interact,
+                            attack, block, dodge, inventory, pause, switchView;
+
+        private InputAction[] gameplayActions;
+
+        public Vector2 MoveInput => move.ReadValue<Vector2>();
+        public bool RunHeld => run.IsPressed();
+        public bool BlockHeld => block.IsPressed();
+        public bool JumpPressedThisFrame => jump.WasPressedThisFrame();
+        public bool InteractPressedThisFrame => interact.WasPressedThisFrame();
+        public bool AttackPressedThisFrame => attack.WasPressedThisFrame();
+        public bool DodgePressedThisFrame => dodge.WasPressedThisFrame();
+        public bool InventoryPressedThisFrame => inventory.WasPressedThisFrame();
+        public bool PausePressedThisFrame => pause.WasPressedThisFrame();
+        public bool SwitchViewPressedThisFrame => switchView.WasPressedThisFrame();
+
+        /// <summary>How many degrees to turn this frame (x = left/right, y = up/down).</summary>
+        public Vector2 LookDelta
+        {
+            get
+            {
+                Vector2 delta = lookMouse.ReadValue<Vector2>() * mouseSensitivity
+                              + lookStick.ReadValue<Vector2>() * stickSensitivity * Time.unscaledDeltaTime;
+                if (invertY) delta.y = -delta.y;
+                return delta;
+            }
+        }
+
+        private void Awake()
+        {
+            move = new InputAction("Move", InputActionType.Value);
+            move.AddCompositeBinding("2DVector")
+                .With("Up", "<Keyboard>/w")
+                .With("Down", "<Keyboard>/s")
+                .With("Left", "<Keyboard>/a")
+                .With("Right", "<Keyboard>/d");
+            move.AddBinding("<Gamepad>/leftStick");
+
+            lookMouse  = new InputAction("LookMouse", InputActionType.Value, "<Mouse>/delta");
+            lookStick  = new InputAction("LookStick", InputActionType.Value, "<Gamepad>/rightStick");
+
+            run        = MakeButton("Run",        "<Keyboard>/leftShift",   "<Gamepad>/leftStickPress");
+            jump       = MakeButton("Jump",       "<Keyboard>/space",       "<Gamepad>/buttonSouth");
+            interact   = MakeButton("Interact",   "<Keyboard>/e",           "<Gamepad>/buttonWest");
+            attack     = MakeButton("Attack",     "<Mouse>/leftButton",     "<Gamepad>/rightTrigger");
+            block      = MakeButton("Block",      "<Mouse>/rightButton",    "<Gamepad>/leftTrigger");
+            dodge      = MakeButton("Dodge",      "<Keyboard>/q",           "<Gamepad>/buttonEast");
+            inventory  = MakeButton("Inventory",  "<Keyboard>/tab",         "<Gamepad>/select");
+            pause      = MakeButton("Pause",      "<Keyboard>/escape",      "<Gamepad>/start");
+            switchView = MakeButton("SwitchView", "<Keyboard>/v",           "<Gamepad>/dpad/up"); // test key only
+
+            gameplayActions = new[] { move, lookMouse, lookStick, run, jump, interact,
+                                      attack, block, dodge, inventory, switchView };
+        }
+
+        private static InputAction MakeButton(string name, string keyboardOrMouse, string gamepad)
+        {
+            var action = new InputAction(name, InputActionType.Button, keyboardOrMouse);
+            action.AddBinding(gamepad);
+            return action;
+        }
+
+        private void OnEnable()
+        {
+            SetGameplayEnabled(true);
+            pause.Enable();
+        }
+
+        private void OnDisable()
+        {
+            SetGameplayEnabled(false);
+            pause.Disable();
+        }
+
+        private void OnDestroy()
+        {
+            foreach (var action in gameplayActions) action.Dispose();
+            pause.Dispose();
+        }
+
+        /// <summary>
+        /// Turns all gameplay controls on/off (used by the pause menu, and later by
+        /// computer screens and dialogue). Pause (Esc) always stays on.
+        /// </summary>
+        public void SetGameplayEnabled(bool enabled)
+        {
+            if (gameplayActions == null) return;
+            foreach (var action in gameplayActions)
+            {
+                if (enabled) action.Enable();
+                else action.Disable();
+            }
+        }
+    }
+}
