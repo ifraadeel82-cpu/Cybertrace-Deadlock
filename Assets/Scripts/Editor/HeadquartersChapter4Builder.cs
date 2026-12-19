@@ -398,7 +398,17 @@ namespace Cybertrace.EditorTools
         /// </summary>
         public static void RebuildSequencer(Transform gameplayRoot)
         {
-            ChapterSequencer sequencer = Object.FindAnyObjectByType<ChapterSequencer>();
+            // Exactly one sequencer: keep the "ChapterSequencer" object, remove any extra copy (two would run the story twice).
+            ChapterSequencer sequencer = null;
+            ChapterSequencer[] all = Object.FindObjectsByType<ChapterSequencer>(FindObjectsInactive.Include);
+            foreach (ChapterSequencer s in all) if (s.gameObject.name == "ChapterSequencer") { sequencer = s; break; }
+            if (sequencer == null && all.Length > 0) sequencer = all[0];
+            foreach (ChapterSequencer s in all)
+            {
+                if (s == sequencer) continue;
+                if (s.gameObject.name == "ChapterSequencer" && s.GetComponents<Component>().Length <= 2) Object.DestroyImmediate(s.gameObject);
+                else Object.DestroyImmediate(s);
+            }
             if (sequencer == null)
             {
                 GameObject go = new GameObject("ChapterSequencer");
