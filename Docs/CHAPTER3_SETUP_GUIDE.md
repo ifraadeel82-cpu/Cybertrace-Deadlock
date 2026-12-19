@@ -12,7 +12,7 @@
 3. Sounds: none needed. The alarm, punches and whoosh are generated in code.
 
 ## B. Build
-1. Run **CYBERTRACE > Characters > 2. Set Up Alex** again (in Headquarters) so Alex gets the fight animations. The ServerRoom scene picks Alex up automatically.
+1. In Headquarters, select Alex's `.fbx` and run **CYBERTRACE > Characters > 2. Set Up Alex** again so Alex gets the fight animations. The ServerRoom scene picks Alex up automatically.
 2. **CYBERTRACE > Build Server Room (Chapter 3)**. This makes `Assets/Scenes/Levels/ServerRoom.unity` and adds it to Build Settings.
 3. Select the SWAT `.fbx`, then **CYBERTRACE > Characters > 7. Set Up Attacker**.
 4. **Install Environment Assets** (textures, sky, sounds in this scene too), save (Ctrl+S), then **Generate Lighting**.
