@@ -23,6 +23,9 @@ namespace Cybertrace.Controls
         private InputAction move, lookMouse, lookStick, run, jump, interact,
                             attack, block, dodge, inventory, pause, switchView;
 
+        // UI actions stay on while menus/dialogue are open (gameplay actions are off then).
+        private InputAction uiSubmit, uiBack;
+
         private InputAction[] gameplayActions;
 
         public Vector2 MoveInput => move.ReadValue<Vector2>();
@@ -35,6 +38,10 @@ namespace Cybertrace.Controls
         public bool InventoryPressedThisFrame => inventory.WasPressedThisFrame();
         public bool PausePressedThisFrame => pause.WasPressedThisFrame();
         public bool SwitchViewPressedThisFrame => switchView.WasPressedThisFrame();
+        /// <summary>E / Enter / Space: continue dialogue, collect evidence.</summary>
+        public bool UISubmitPressedThisFrame => uiSubmit.WasPressedThisFrame();
+        /// <summary>Tab / Esc: close journal, computer, inspect view.</summary>
+        public bool UIBackPressedThisFrame => uiBack.WasPressedThisFrame();
 
         /// <summary>How many degrees to turn this frame (x = left/right, y = up/down).</summary>
         public Vector2 LookDelta
@@ -71,6 +78,12 @@ namespace Cybertrace.Controls
             pause      = MakeButton("Pause",      "<Keyboard>/escape",      "<Gamepad>/start");
             switchView = MakeButton("SwitchView", "<Keyboard>/v",           "<Gamepad>/dpad/up"); // test key only
 
+            uiSubmit = MakeButton("UISubmit", "<Keyboard>/e", "<Gamepad>/buttonSouth");
+            uiSubmit.AddBinding("<Keyboard>/enter");
+            uiSubmit.AddBinding("<Keyboard>/space");
+            uiBack = MakeButton("UIBack", "<Keyboard>/tab", "<Gamepad>/buttonEast");
+            uiBack.AddBinding("<Keyboard>/escape");
+
             gameplayActions = new[] { move, lookMouse, lookStick, run, jump, interact,
                                       attack, block, dodge, inventory, switchView };
         }
@@ -86,18 +99,24 @@ namespace Cybertrace.Controls
         {
             SetGameplayEnabled(true);
             pause.Enable();
+            uiSubmit.Enable();
+            uiBack.Enable();
         }
 
         private void OnDisable()
         {
             SetGameplayEnabled(false);
             pause.Disable();
+            uiSubmit.Disable();
+            uiBack.Disable();
         }
 
         private void OnDestroy()
         {
             foreach (var action in gameplayActions) action.Dispose();
             pause.Dispose();
+            uiSubmit.Dispose();
+            uiBack.Dispose();
         }
 
         /// <summary>

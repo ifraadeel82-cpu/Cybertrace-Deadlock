@@ -38,3 +38,38 @@ EventSystem              Input System UI Input Module
 | Evidence | Tab | Select |
 | Pause | Esc | Start |
 | Switch view (test) | V | D-pad up |
+
+## Chapter 1 systems
+
+### Menus and control (Core)
+- `UIFocus`: static list of open menus. Any open means `PlayerControlGate` turns off gameplay controls and shows the cursor.
+- `Objectives`: current objective text. `ObjectiveUI` displays it.
+- `StoryFlags`: named story facts (e.g. `ch1_usb_email_read`).
+- `SaveSystem`: `SaveData {chapter, evidenceIds, flags}` saved as JSON in `Application.persistentDataPath`.
+
+### Interaction
+- `PlayerInteractor` (on Player): raycast from the camera, 2.2 m reach. Finds an `Interactable`, shows the prompt, and E calls `Interact()`.
+- `Interactable` (abstract): `actionLabel` + `displayName` form the prompt text. Subclasses: `EvidenceItem`, `DialogueTrigger`, `ComputerTerminal`.
+- The Player is on the **Ignore Raycast** layer, so the ray never hits the player.
+
+### Evidence
+- `EvidenceData` assets in `Assets/Data/Evidence` (id, title, foundIn, summary, readableText, photo).
+- `EvidenceManager` (GameSystems object): collected list, `EvidenceCollected` event, save/load by ID.
+- `EvidenceItem`: E → `EvidenceInspectUI` → Collect → manager → notification + journal.
+
+### Dialogue and computers
+- `DialogueData` assets in `Assets/Data/Dialogue`. `DialogueUI.Play()` / `PlayAndWait()`.
+- `ComputerTerminal` holds `TerminalEntry` items: content, optional lock (`requiresEvidenceId`), optional evidence (`grantsEvidence`), optional flag (`setsFlag`).
+
+### UI (HUD_Canvas)
+Each UI script builds its own layout in `Awake()` with `UIFactory`, so there are no references to forget.
+Order (bottom to top): Objective, Prompt, Notifications, Dialogue, Inspect, Journal, Computer, Fader, CinematicText.
+
+### Chapter flow (`ChapterOneDirector`)
+1. Opening message (decrypt + glitch) → 2. Arrival (third-person `Cam_Arrival`, scripted walk) → 3. Receptionist dialogue
+→ 4. Wait for E01–E05 → 5. Wait for USB flag → 6. Ending lines, fade, save (chapter 2).
+
+### Character animation
+- `AC_Alex` controller: Locomotion blend tree on **Speed** (0 idle, 2.5 walk, 5 run), Any State → Interact on the **Interact** trigger.
+- `PlayerAnimator` sends `PlayerMovement.CurrentSpeed` to the Animator. Root motion is off; the script moves the character.
+- In first person the body renders **shadows only** (`CameraManager`), so you see your shadow but not the inside of your head.

@@ -1,0 +1,66 @@
+using UnityEngine;
+
+namespace Cybertrace.EditorTools
+{
+    /// <summary>
+    /// The "shopping list" for the Headquarters scene. Drag prefabs/materials from your
+    /// imported asset packs into these slots, then run CYBERTRACE > Apply HQ Dressing.
+    /// Empty slots are skipped (no placeholder cubes).
+    /// Rule for furniture: the prefab's blue Z arrow should point the way a person using it faces
+    /// (chair: the way you face when seated; desk: toward the person sitting at it).
+    /// </summary>
+    [CreateAssetMenu(fileName = "HQ_Dressing", menuName = "CYBERTRACE/HQ Dressing Profile")]
+    public class HQDressingProfile : ScriptableObject
+    {
+        [Header("Sky / city view through windows (Poly Haven HDRI)")]
+        public Texture skyHdri;
+
+        [Header("Surface materials (optional: tuned colours are used if empty)")]
+        public Material plazaFloor;
+        public Material receptionFloor;
+        public Material corridorFloor;
+        public Material officeFloor;
+        public Material walls;
+        public Material accentWall;
+        public Material ceiling;
+        public Material wood;
+
+        [Header("Characters (Rocketbox prefabs prepared with Set Up NPC / Set Up Dead Body)")]
+        public GameObject receptionist;
+        public GameObject securityGuard;
+        public GameObject adrianBody;
+
+        [Header("Reception")]
+        public GameObject receptionDesk;
+        public GameObject sofa;
+        public GameObject coffeeTable;
+        public GameObject plant;
+        public GameObject wallScreen;
+
+        [Header("Security checkpoint")]
+        public GameObject securityDesk;
+        public GameObject turnstile;
+
+        [Header("Offices")]
+        public GameObject executiveDesk;
+        public GameObject executiveChair;
+        public GameObject officeChair;
+        public GameObject meetingTable;
+        public GameObject monitor;
+        public GameObject keyboard;
+        public GameObject deskLamp;
+        public GameObject bookshelf;
+        public GameObject cabinet;
+        public GameObject drinksCart;
+
+        [Header("Evidence props")]
+        public GameObject usbDrive;
+        public GameObject tumbler;
+        public GameObject paperStack;
+
+        [Header("Audio")]
+        public AudioClip officeAmbience;
+        public AudioClip notificationSound;
+        public AudioClip computerClick;
+    }
+}

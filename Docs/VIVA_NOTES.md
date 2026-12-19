@@ -30,3 +30,40 @@ A: `[MenuItem]` adds a menu in Unity. It builds the scene and uses `SerializedOb
 A: Objects closer than the near clip plane are cut off. In first person you stand close to desks and screens, so it needs to be small.
 
 **Key methods:** `Awake`, `Start`, `Update`, `LateUpdate`, `CharacterController.Move`, `Mathf.Clamp`, `Vector3.MoveTowards`, `Quaternion.RotateTowards`, `Quaternion.Euler`.
+
+## Step 1: Chapter 1
+
+**Q: How does interaction work?**
+A: Every frame a ray (`Physics.Raycast`) goes from the camera centre. If it hits something with an `Interactable` script within 2.2 m, we show "[E] Inspect…". Pressing E calls its `Interact()` method.
+
+**Q: Why an abstract Interactable class?**
+A: Evidence, people and computers all react to E differently, but the player script treats them the same. Each subclass overrides `Interact()`. This is inheritance and polymorphism.
+
+**Q: What is a ScriptableObject and why use it for evidence and dialogue?**
+A: A data file stored as an asset. Story text lives in the Inspector, not in code, so anyone can edit it, and many objects can share it.
+
+**Q: How do scripts know evidence was collected?**
+A: `EvidenceManager` has an event, `EvidenceCollected`. The journal and notifications subscribe to it. This is the observer pattern: the manager doesn't need to know who's listening.
+
+**Q: What's a Singleton here?**
+A: `EvidenceManager.Instance`, `DialogueUI.Instance`, etc. There's one per scene, reachable from anywhere without dragging references.
+
+**Q: How is the opening cinematic made?**
+A: A coroutine in `ChapterOneDirector`. `yield return` waits (for seconds, for a fade, for dialogue to finish) without freezing the game, so each story step runs in order.
+
+**Q: How does the camera switch to the arrival shot?**
+A: Enabling a third Cinemachine camera (`Cam_Arrival`) makes it the live one; disabling it returns to first person, and the Brain blends smoothly.
+
+**Q: How is progress saved?**
+A: `JsonUtility.ToJson` turns a `SaveData` object into text, written to `Application.persistentDataPath`, which works on PC and Android.
+
+**Q: How do Mixamo animations work on Rocketbox characters?**
+A: Both are imported as **Humanoid** rigs. Unity maps bones to a standard humanoid, so any humanoid animation plays on any humanoid character (retargeting).
+
+**Q: What is a Blend Tree?**
+A: It mixes animations using a parameter. Our "Speed" goes from 0 (idle) to 2.5 (walk) to 5 (run), so the walk smoothly becomes a run.
+
+**Q: Why baked lighting and probes?**
+A: Baking calculates light and shadows once into textures, so it looks realistic and runs fast (important for Android). Light probes light moving characters; reflection probes give floors and glass correct reflections.
+
+**Key methods:** `Physics.Raycast`, `GetComponentInParent`, `StartCoroutine`, `WaitForSecondsRealtime`, `JsonUtility.ToJson/FromJson`, `Animator.SetFloat`, `ScriptableObject.CreateInstance`, `[MenuItem]`, `SerializedObject`.

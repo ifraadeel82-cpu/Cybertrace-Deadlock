@@ -1,5 +1,6 @@
 using UnityEngine;
 using Cybertrace.Controls;
+using Cybertrace.Core;
 
 namespace Cybertrace.UI
 {
@@ -24,6 +25,9 @@ namespace Cybertrace.UI
         {
             if (input.PausePressedThisFrame)
             {
+                // Esc also closes the journal/computer. Don't pause on that same press.
+                if (!IsPaused && (UIFocus.IsAnyOpen || UIFocus.LastChangedFrame == Time.frameCount)) return;
+
                 if (IsPaused) Resume();
                 else Pause();
             }
@@ -34,9 +38,7 @@ namespace Cybertrace.UI
             IsPaused = true;
             Time.timeScale = 0f;
             pausePanel.SetActive(true);
-            input.SetGameplayEnabled(false);
-            Cursor.lockState = CursorLockMode.None;
-            Cursor.visible = true;
+            UIFocus.Open(this); // PlayerControlGate turns off controls and shows the cursor
         }
 
         public void Resume()
@@ -44,9 +46,7 @@ namespace Cybertrace.UI
             IsPaused = false;
             Time.timeScale = 1f;
             pausePanel.SetActive(false);
-            input.SetGameplayEnabled(true);
-            Cursor.lockState = CursorLockMode.Locked;
-            Cursor.visible = false;
+            UIFocus.Close(this);
         }
 
         public void QuitGame()
@@ -62,6 +62,7 @@ namespace Cybertrace.UI
         {
             // Safety: never leave the game frozen when this scene unloads.
             Time.timeScale = 1f;
+            UIFocus.Close(this);
         }
     }
 }

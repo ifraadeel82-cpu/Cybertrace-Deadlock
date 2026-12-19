@@ -26,8 +26,7 @@ namespace Cybertrace.Cameras
         private void Start()
         {
             yaw = transform.eulerAngles.y;
-            Cursor.lockState = CursorLockMode.Locked;
-            Cursor.visible = false;
+            // Cursor locking is handled by PlayerControlGate.
         }
 
         private void Update()

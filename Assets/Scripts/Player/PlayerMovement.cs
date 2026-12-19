@@ -33,12 +33,25 @@ namespace Cybertrace.Player
         private Vector3 horizontalVelocity;
         private float verticalVelocity;
         private bool canMove = true;
+        private bool hasScriptedMove;
+        private Vector2 scriptedMove;
 
         /// <summary>Current walking speed. Will drive the walk/run animation later.</summary>
         public float CurrentSpeed => horizontalVelocity.magnitude;
 
+        public bool IsGrounded => controller != null && controller.isGrounded;
+
         /// <summary>Freeze the player (computer screens, dialogue, cutscenes).</summary>
         public void SetCanMove(bool value) => canMove = value;
+
+        /// <summary>Cutscenes: walk as if this stick/WASD input was held (y = forward).</summary>
+        public void SetScriptedMove(Vector2 move)
+        {
+            hasScriptedMove = true;
+            scriptedMove = move;
+        }
+
+        public void ClearScriptedMove() => hasScriptedMove = false;
 
         private void Awake()
         {
@@ -48,7 +61,7 @@ namespace Cybertrace.Player
         private void Update()
         {
             // 1. Read input and make it camera-relative.
-            Vector2 moveInput = canMove ? input.MoveInput : Vector2.zero;
+            Vector2 moveInput = hasScriptedMove ? scriptedMove : (canMove ? input.MoveInput : Vector2.zero);
             Vector3 inputDir = new Vector3(moveInput.x, 0f, moveInput.y);
             if (inputDir.sqrMagnitude > 1f) inputDir.Normalize(); // diagonals aren't faster
 
@@ -56,12 +69,12 @@ namespace Cybertrace.Player
             Vector3 moveDir = lookYaw * inputDir;
 
             // 2. Accelerate smoothly toward the target speed.
-            float targetSpeed = canMove && input.RunHeld ? runSpeed : walkSpeed;
+            float targetSpeed = !hasScriptedMove && canMove && input.RunHeld ? runSpeed : walkSpeed;
             horizontalVelocity = Vector3.MoveTowards(horizontalVelocity, moveDir * targetSpeed,
                                                      acceleration * Time.deltaTime);
 
             // 3. Turn the body.
-            bool firstPerson = cameraManager == null || cameraManager.CurrentView == ViewMode.FirstPerson;
+            bool firstPerson = (cameraManager == null || cameraManager.CurrentView == ViewMode.FirstPerson) && !hasScriptedMove;
             if (firstPerson)
             {
                 transform.rotation = lookYaw;

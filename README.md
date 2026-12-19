@@ -7,7 +7,7 @@
 3. In Unity: **Window > Package Manager > Unity Registry**, then install **Cinemachine** and **Input System** (Input System is usually already there).
 4. **Edit > Project Settings > Player > Active Input Handling** must be **Input System Package (New)** or **Both**. Unity restarts if you change it.
 5. Wait for scripts to compile (no red errors in Console).
-6. Menu bar: **CYBERTRACE > Build Test Scene**. Press **Play**.
+6. Chapter 1: follow `Docs/CHAPTER1_SETUP_GUIDE.md` (assets, then **CYBERTRACE > Build Headquarters (Chapter 1)**).
 
 ## Docs
 See `Docs/`: project context, development log, system docs, level docs, viva notes, full story.
