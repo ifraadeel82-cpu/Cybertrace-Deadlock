@@ -1,0 +1,12 @@
+Concrete Pavement by Charlotte Baglioni
+Texture set (2K JPG)
+Real-world size: 1800 x 1800 mm
+Source: https://polyhaven.com/a/concrete_pavement
+Downloaded: 2026-12-19 from dl.polyhaven.org (Poly Haven API)
+Licence: CC0 1.0 Universal (public domain). Free for any use, including commercial; no credit required.
+https://polyhaven.com/license  |  https://creativecommons.org/publicdomain/zero/1.0/
+Files:
+  concrete_pavement_diff_2k.jpg  (3817566 bytes, md5 f7cdc6f38538e2739d48fbb4f1507ddb)
+  concrete_pavement_nor_gl_2k.jpg  (5179971 bytes, md5 0b6ff8180e61242be0b89e8fe1d6fda7)
+  concrete_pavement_rough_2k.jpg  (2125646 bytes, md5 670223ce80309b606ceea892f47aa766)
+  concrete_pavement_ao_2k.jpg  (3576206 bytes, md5 62eaa09fdb32280a1f1f593cabd845a2)

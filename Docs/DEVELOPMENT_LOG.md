@@ -32,3 +32,20 @@
 - `PlayerLook`: cursor lock moved to `PlayerControlGate`
 
 **Status:** written; waiting for the group to import assets and test.
+
+## Step 2: Environment assets (2026-12-19)
+**Added**
+- Poly Haven CC0 2K textures: marble, carpet, wood floor, concrete, plaster (`Assets/Art/Textures/*`), Canary Wharf 2K HDRI
+- CC0 sounds: office ambience loop (Freesound), notification + UI click (Kenney) in `Assets/Audio/`
+- `Editor/EnvironmentAssetsInstaller.cs`: menu **Install Environment Assets** (materials, profile, scene update, sky, audio, check list, optional bake; downloads missing Poly Haven files)
+- `Editor/AssetImportRules.cs`: automatic import settings for textures, HDRI and audio
+- `Editor/BoxUVMapper.cs`: metre-based UVs so textures keep real-world size
+- `UI/UIAudio.cs`, `UI/UIClickSound.cs`: click sound on every UIFactory button
+
+**Changed**
+- `EditorUtil`: Make Material code is reusable (tiling, smoothness, AO, tint); asks before overwriting an existing material
+- `HeadquartersBuilder`: sky setup public and complete (lat-long mapping, ambient + reflections), `WireAudio` (one 2D ambience loop instead of three, notification, click)
+- `ComputerUI`: click sound now comes from `UIAudio` (no double click); `NotificationUI`: volume field
+- `GameplaySystemsInstaller`: adds `UIAudio`
+
+**Status:** written and assets checked (sizes, checksums, loop seam). Not yet run inside Unity.

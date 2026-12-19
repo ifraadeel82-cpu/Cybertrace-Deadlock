@@ -10,7 +10,7 @@ namespace Cybertrace.EditorTools
 {
     /// <summary>
     /// Adds the investigation systems to the open scene:
-    /// EvidenceManager + the HUD (prompt, objective, notifications, inspect view, journal,
+    /// EvidenceManager + UIAudio + the HUD (prompt, objective, notifications, inspect view, journal,
     /// dialogue, computer screen, fader, cinematic text) + an EventSystem.
     /// Each UI script builds its own layout when the game starts.
     /// </summary>
@@ -29,6 +29,7 @@ namespace Cybertrace.EditorTools
             EvidenceManager manager = Object.FindAnyObjectByType<EvidenceManager>();
             if (manager == null) manager = new GameObject("GameSystems").AddComponent<EvidenceManager>();
             EditorUtil.SetRefArray(manager, "allEvidence", EditorUtil.FindAllAssets<EvidenceData>());
+            if (manager.GetComponent<UIAudio>() == null) manager.gameObject.AddComponent<UIAudio>(); // UI click sounds
 
             if (Object.FindAnyObjectByType<JournalUI>() == null)
             {

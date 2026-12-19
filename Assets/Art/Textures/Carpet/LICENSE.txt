@@ -1,0 +1,12 @@
+Dirty Carpet by Rohit Seervi
+Texture set (2K JPG)
+Real-world size: 600 x 600 mm
+Source: https://polyhaven.com/a/dirty_carpet
+Downloaded: 2026-12-19 from dl.polyhaven.org (Poly Haven API)
+Licence: CC0 1.0 Universal (public domain). Free for any use, including commercial; no credit required.
+https://polyhaven.com/license  |  https://creativecommons.org/publicdomain/zero/1.0/
+Files:
+  dirty_carpet_diff_2k.jpg  (3818108 bytes, md5 d2f1c8d121996a8f46c8da89968ed95c)
+  dirty_carpet_nor_gl_2k.jpg  (4376244 bytes, md5 448812d2a7208e5f48282617561508a7)
+  dirty_carpet_rough_2k.jpg  (1856051 bytes, md5 5db82e0d4af1af941a7425690fd52729)
+  dirty_carpet_ao_2k.jpg  (4914366 bytes, md5 d549a6db82e84b62c69c16e6349cd135)

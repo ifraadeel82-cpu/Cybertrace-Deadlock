@@ -1,0 +1,16 @@
+CYBERTRACE: DEADLOCK - audio credits (all CC0 1.0, public domain: free for any use, credit not required)
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Ambience/office_ambience_loop.ogg
+  Source: "Office ambience.wav" by Chelly01, https://freesound.org/s/541117/ (CC0)
+  Downloaded 2026-12-19 (Freesound high-quality preview, 48 kHz stereo).
+  Edited for the game: kept 0:50-1:54 (the calm part), 40 Hz high-pass, +17.7 dB with a peak limiter
+  (about -27 LUFS), 3-second equal-power crossfade so it loops seamlessly (61 s), Ogg Vorbis q6.
+
+SFX/computer_notification.wav
+  Source: "confirmation_004.ogg" from "Interface Sounds" (1.0) by Kenney, https://kenney.nl/assets/interface-sounds (CC0)
+  Edited: peak normalised to -3 dBFS, 48 kHz 16-bit WAV.
+
+UI/ui_click_soft.wav
+  Source: "click_003.ogg" from "Interface Sounds" (1.0) by Kenney, https://kenney.nl/assets/interface-sounds (CC0)
+  Edited: peak normalised to -6 dBFS (softer), 48 kHz 16-bit WAV.

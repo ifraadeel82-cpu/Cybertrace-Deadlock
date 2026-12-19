@@ -1,0 +1,12 @@
+Wood Floor by Dimitrios Savva
+Texture set (2K JPG)
+Real-world size: 1700 x 1700 mm
+Source: https://polyhaven.com/a/wood_floor
+Downloaded: 2026-12-19 from dl.polyhaven.org (Poly Haven API)
+Licence: CC0 1.0 Universal (public domain). Free for any use, including commercial; no credit required.
+https://polyhaven.com/license  |  https://creativecommons.org/publicdomain/zero/1.0/
+Files:
+  wood_floor_diff_2k.jpg  (2983667 bytes, md5 d209b7416b022ed06093aef068c7fe23)
+  wood_floor_nor_gl_2k.jpg  (1863576 bytes, md5 e1d8a588c1fc3d62cc60da1e4cd1a689)
+  wood_floor_rough_2k.jpg  (2267559 bytes, md5 325868b3352d71059753498b1c94385b)
+  wood_floor_ao_2k.jpg  (2826020 bytes, md5 aa6a292f7a5dcc12ee33ff55ca3b8a70)

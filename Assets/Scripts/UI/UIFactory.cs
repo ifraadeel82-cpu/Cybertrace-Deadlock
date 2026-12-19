@@ -60,6 +60,7 @@ namespace Cybertrace.UI
             colors.highlightedColor = new Color(1.25f, 1.25f, 1.25f, 1f);
             colors.pressedColor = new Color(0.8f, 0.8f, 0.8f, 1f);
             button.colors = colors;
+            image.gameObject.AddComponent<UIClickSound>(); // soft click on press (UIAudio)
 
             Text text = CreateText("Label", image.transform, label, fontSize, TextAnchor.MiddleLeft, textColor);
             Stretch(text.rectTransform, 16f, 4f);

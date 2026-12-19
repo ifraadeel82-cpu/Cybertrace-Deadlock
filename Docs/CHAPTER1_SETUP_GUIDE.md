@@ -31,19 +31,13 @@ Follow in order. Total: about 1–2 hours, mostly downloads and the lighting bak
 - In Unity: Window > Package Manager > **My Assets** > Download > Import.
 - If materials look **pink**: Window > Rendering > Render Pipeline Converter > Built-in to URP > tick Material Upgrade > Initialize And Convert.
 
-**4. Poly Haven textures + city sky** (polyhaven.com, CC0)
-- Textures (2K, JPG): a polished **marble** floor, a dark **carpet/fabric**, a **wood floor**, **concrete** (outside), a smooth **plaster** wall.
-  - Put each in its own folder in `Assets/Art/Textures/` (e.g. `Assets/Art/Textures/Marble/`).
-  - Select the folder in Unity and click **CYBERTRACE > Make Material From Selected Texture Folder**.
-- HDRI (2K, .hdr): a city view (search "city" or "rooftop"). Put it in `Assets/Art/Textures/HDRI/`.
-
-**5. Sounds** (freesound.org or pixabay.com/sound-effects)
-- An office ambience loop, a notification beep and a soft UI click, in `Assets/Audio/`.
+**4. Textures, city sky and sounds**: already in the repo (`Assets/Art`, `Assets/Audio`).
+- After step C1, run **CYBERTRACE > Install Environment Assets (Textures, Sky, Audio)**. See `Docs/ENVIRONMENT_ASSETS.md`.
 
 ## C. Build the level
 1. **CYBERTRACE > Build Headquarters (Chapter 1)**. The **HQ_Dressing** profile gets selected in the Inspector.
-2. Fill the profile: drag in your materials, the HDRI, sounds and furniture prefabs (desk, chairs, sofa, plants, monitor, bookshelf...). Leave empty anything you don't have.
-3. Run **Build Headquarters** again, so it uses the materials, sky and sounds.
+2. Run **CYBERTRACE > Install Environment Assets** (fills materials, sky and sounds). Then fill the profile's furniture slots: drag in furniture prefabs (desk, chairs, sofa, plants, monitor, bookshelf...). Leave empty anything you don't have.
+3. Run **CYBERTRACE > Apply HQ Dressing** to place the furniture.
 4. Characters: select each Rocketbox model (the `.fbx` in its folder) in the Project window, then use:
    - **CYBERTRACE > Characters > 2. Set Up Alex (Player)**
    - **3. Set Up Receptionist**, **4. Set Up Security Guard**, **5. Set Up Adrian Cross (Body)**
