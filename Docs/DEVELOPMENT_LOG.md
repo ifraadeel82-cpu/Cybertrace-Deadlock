@@ -162,3 +162,9 @@ Asked for: the next (final) chapter. Gunshot shown as a cut-away to black, no gu
 
 **Status:** written, syntax-checked. Not yet run inside Unity.
 
+## Step 7b: seating fix (2026-12-19)
+Reported: seated people had no chair, new office workers did not appear.
+- Every seated person now gets a chair: if none is found at the seat, one is placed (office chair, or the Poly Haven armchair).
+- Characters > 11 imports the chairs and cups first if the profile has none (no need to run Apply Polish before it).
+- Characters > 11 and Apply Polish refuse to run in Play mode (Unity throws away scene changes made while playing).
+

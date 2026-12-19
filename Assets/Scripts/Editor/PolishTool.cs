@@ -49,6 +49,11 @@ namespace Cybertrace.EditorTools
         [MenuItem("CYBERTRACE/Apply Polish (All Scenes)", priority = 25)]
         public static void ApplyMenu()
         {
+            if (EditorApplication.isPlaying)
+            {
+                EditorUtility.DisplayDialog("CYBERTRACE", "Stop Play mode first (press the Play button again). Changes made while playing are thrown away.", "OK");
+                return;
+            }
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             string returnTo = UnityEngine.SceneManagement.SceneManager.GetActiveScene().path;
             var report = new StringBuilder("CYBERTRACE polish\n");
@@ -85,6 +90,11 @@ namespace Cybertrace.EditorTools
         [MenuItem("CYBERTRACE/Characters/11. Add Selected Models As Office Workers", priority = 51)]
         public static void AddOfficeWorkers()
         {
+            if (EditorApplication.isPlaying)
+            {
+                EditorUtility.DisplayDialog("CYBERTRACE", "Stop Play mode first (press the Play button again). Changes made while playing are thrown away.", "OK");
+                return;
+            }
             var models = new List<GameObject>();
             foreach (Object o in Selection.objects)
             {
@@ -136,6 +146,8 @@ namespace Cybertrace.EditorTools
             else Debug.LogWarning("CYBERTRACE: Drinking.fbx (Mixamo) not found, so nobody sips coffee yet. Add it and run Characters > 11 again.");
 
             HQDressingProfile p = HeadquartersBuilder.GetOrCreateProfile();
+            if (p.visitorChair == null || p.officeChair == null || p.handCup == null)
+                ImportProps(p, new StringBuilder()); // chairs + cups, so nobody sits on air or holds nothing
             p.officeWorkers = prefabs.ToArray();
             p.coffeeDrinkers = drinkers.ToArray();
             EditorUtility.SetDirty(p);
@@ -211,7 +223,7 @@ namespace Cybertrace.EditorTools
                     for (int i = 0; i < seats.Count; i++)
                     {
                         GameObject prefab = p.officeWorkers[i % p.officeWorkers.Length];
-                        if (prefab != null && PlaceSeated(staff, prefab, OnChair(root, p, Seat(seats[i])), 0f) != null) placed++;
+                        if (prefab != null && PlaceSeated(staff, prefab, OnChair(root, p, Seat(seats[i]), 0f), 0f) != null) placed++;
                     }
                 if (placed == 0) Object.DestroyImmediate(staff.gameObject);
             }
@@ -225,9 +237,9 @@ namespace Cybertrace.EditorTools
                 OnTable(root, p.coffeeCup, records + new Vector3(0.1f, 0f, -0.5f), 15f, 0.75f, false);
                 OnTable(root, p.stationery, records + new Vector3(0.15f, 0f, 0.05f), 90f, 0.75f, false);
 
-                if (itWing) SeatNpc("NPC_Olivia", p.oliviaSeated, OnChair(root, p, Seat(HeadquartersChapter2Builder.ItDesks[4])), 0f);
-                SeatNpc("NPC_Victoria", p.victoriaSeated, OnChair(root, p, VictoriaSeat), -90f);
-                SeatNpc("NPC_Marcus", p.marcusSeated, OnChair(root, p, MarcusSeat), -90f);
+                if (itWing) SeatNpc("NPC_Olivia", p.oliviaSeated, OnChair(root, p, Seat(HeadquartersChapter2Builder.ItDesks[4]), 0f), 0f);
+                SeatNpc("NPC_Victoria", p.victoriaSeated, OnChair(root, p, VictoriaSeat, -90f), -90f);
+                SeatNpc("NPC_Marcus", p.marcusSeated, OnChair(root, p, MarcusSeat, -90f), -90f);
             }
         }
 
@@ -275,22 +287,33 @@ namespace Cybertrace.EditorTools
         }
 
         /// <summary>
-        /// Snaps a seat to the real chair placed there (nearest office chair within 45 cm) and lifts/lowers the person
-        /// to that chair's seat height, so seated people always sit ON a chair.
+        /// Snaps a seat to the real chair placed there (nearest chair within 45 cm) and lifts/lowers the person
+        /// to that chair's seat height, so seated people always sit ON a chair. No chair there: one is placed.
         /// </summary>
-        private static Vector3 OnChair(Transform root, HQDressingProfile p, Vector3 seat)
+        private static Vector3 OnChair(Transform root, HQDressingProfile p, Vector3 seat, float yaw)
         {
-            if (p.officeChair == null) return seat;
+            GameObject chair = p.officeChair != null ? p.officeChair : p.visitorChair;
+            if (chair == null)
+            {
+                Debug.LogWarning("CYBERTRACE: no chair prefab in the HQ_Dressing profile. Run CYBERTRACE > Apply Polish (All Scenes).");
+                return seat;
+            }
             Transform best = null;
             float bestDistance = 0.45f;
-            foreach (Transform c in root)
+            foreach (Transform c in root.GetComponentsInChildren<Transform>())
             {
-                if (c.name != p.officeChair.name) continue;
+                if (c.parent == null || c == root) continue;
+                if (c.name != chair.name && (p.visitorChair == null || c.name != p.visitorChair.name)) continue;
                 Vector3 d = c.position - seat;
                 d.y = 0f;
                 if (d.magnitude < bestDistance) { bestDistance = d.magnitude; best = c; }
             }
-            if (best == null) return seat;
+            if (best == null)
+            {
+                GameObject placed = HeadquartersBuilder.Place(root, chair, new Vector3(seat.x, 0f, seat.z), yaw);
+                if (placed == null) return seat;
+                best = placed.transform;
+            }
 
             Vector3 result = new Vector3(best.position.x, seat.y, best.position.z);
             Physics.SyncTransforms();

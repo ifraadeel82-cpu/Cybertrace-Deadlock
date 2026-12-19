@@ -55,3 +55,9 @@ bottom right is gone, THEN press Play. Same for ServerRoom.
 - `Player/PlayerMovement.cs`, `Player/PlayerAnimator.cs`: faster, smoother movement
 - `Assets/Audio/Voice/`: 69 voice lines. `Assets/Art/Props/PolyHaven/`: 6 Poly Haven models (CC0)
 - `Tools/VoiceGen/`: the voice generator (not needed inside Unity)
+
+## If people have no chair or the new workers don't appear
+1. Stop Play mode (scene changes made while playing are lost when you stop).
+2. Project search `t:Model`, click the **'Workers'** scope (not "In Assets"), Ctrl+A, **Characters > 11**.
+3. **Ctrl+S**. The Console line "N office worker(s) and N coffee drinker(s) ... seated at the desks" confirms it.
+
