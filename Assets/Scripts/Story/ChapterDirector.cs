@@ -18,8 +18,11 @@ namespace Cybertrace.Story
         [SerializeField] protected string[] earlierEvidence = new string[0];
         [Tooltip("Testing only: story flags set when starting directly at this chapter without a save.")]
         [SerializeField] protected string[] earlierFlags = new string[0];
+        [Tooltip("Scene loaded when this chapter ends (e.g. Chapter 2 -> ServerRoom). Empty = the next chapter in this scene.")]
+        [SerializeField] protected string sceneAfter = "";
 
         public int ChapterNumber => chapterNumber;
+        public string SceneAfter => sceneAfter;
 
         /// <summary>The whole chapter, step by step.</summary>
         public abstract IEnumerator Run(bool startedFromSave);

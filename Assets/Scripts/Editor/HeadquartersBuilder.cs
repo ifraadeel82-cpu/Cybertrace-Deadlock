@@ -32,7 +32,7 @@ namespace Cybertrace.EditorTools
         internal static Material mPlaza, mMarble, mCarpet, mWoodFloor, mWall, mAccent, mCeiling, mWood,
                                 mMetal, mWhiteSolid, mGlass, mPanel, mTeal, mRed, mScreen, mPaper, mTape, mMarker;
 
-        [MenuItem("CYBERTRACE/Build Headquarters (Chapters 1-2)", priority = 20)]
+        [MenuItem("CYBERTRACE/Build Headquarters (Chapters 1, 2, 4)", priority = 20)]
         public static void Build()
         {
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
@@ -71,6 +71,7 @@ namespace Cybertrace.EditorTools
             DialogueTrigger receptionist = BuildGameplay(gameplay, profile);
             BuildDirector(gameplay, rig, receptionist, profile);
             HeadquartersChapter2Builder.AddRooms(profile); // IT department, research office, Chapter 2 + sequencer
+            HeadquartersChapter4Builder.AddRooms(profile); // conference room, boardroom, executive archive, Chapter 4
             WireAudio(profile);
 
             new GameObject("Dressing");
@@ -794,8 +795,9 @@ namespace Cybertrace.EditorTools
             PlaceCharacter("NPC_SecurityGuard", p.securityGuard);
             PlaceCharacter("AdrianCross_BodySpot", p.adrianBody);
 
-            // Chapter 2 wing (only if it has been added)
+            // Chapter 2 and 4 rooms (only if they have been added)
             HeadquartersChapter2Builder.ApplyChapter2Dressing(root, p);
+            HeadquartersChapter4Builder.ApplyChapter4Dressing(root, p);
         }
 
         internal static GameObject Place(Transform root, GameObject prefab, Vector3 position, float yaw)

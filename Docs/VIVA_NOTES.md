@@ -140,3 +140,13 @@ A: Baked light is stored in textures and can't change while playing. The server-
 A: The sequencer saves, sets `ContinueFromSave`, and calls `SceneManager.LoadScene("ServerRoom")`. The new scene's sequencer reads the save and restores evidence and flags.
 
 **Key methods:** `Physics.OverlapSphere`, `CharacterController.Move`, `Animator.SetTrigger/SetBool`, `SceneManager.LoadScene`, `AudioClip.Create`, `Light.intensity`, `Quaternion.RotateTowards`.
+
+## Step 5: Chapter 4 and situation-based music
+- **Adaptive audio**: music follows the game state. Two AudioSources crossfade (one fades out while the other fades in), so there is never a hard cut.
+- **Priority layers**: a base mood plus a stack of overlays. The newest overlay wins (a fight beats an alarm); when it ends, the music falls back to the one below. This is the same idea as the UIFocus menu stack.
+- **Interface (`IMusicMoodSource`)**: any menu can ask for a mood just by implementing one property. The MusicManager does not need to know the puzzle or computer classes (loose coupling).
+- **Observer pattern**: the MusicManager listens to `UIFocus.OwnersChanged` instead of every menu calling it.
+- **Unscaled time**: the fade uses `Time.unscaledDeltaTime`, so it still works when the pause menu sets `timeScale = 0`.
+- **Streaming audio**: long music files use Load Type = Streaming (read from disk while playing), which keeps memory low on Android.
+- **Data-driven scene flow**: each chapter names the scene that follows it (`sceneAfter`), so the order Headquarters -> ServerRoom -> Headquarters is set in data, not hard-coded.
+- **Evidence presentation**: the same "show evidence" journal mode from Chapter 2 is reused for Victoria (E09) and Marcus (E08). Reuse instead of new code.

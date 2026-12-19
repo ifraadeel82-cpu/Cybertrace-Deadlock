@@ -65,20 +65,26 @@ namespace Cybertrace.Story
             {
                 if (chapters[i] == null) continue;
                 yield return chapters[i].Run(fromSave && i == startIndex);
+
+                // This chapter continues in another scene (e.g. Chapter 2 -> ServerRoom)?
+                if (TryLoad(chapters[i].SceneAfter)) yield break;
             }
 
-            // Next scene (e.g. Headquarters -> ServerRoom): it continues from the save we just made.
-            if (!string.IsNullOrEmpty(nextSceneName) && Application.CanStreamedLevelBeLoaded(nextSceneName))
-            {
-                ContinueFromSave = true;
-                SceneManager.LoadScene(nextSceneName);
-                yield break;
-            }
+            // Next scene after the last chapter here: it continues from the save we just made.
+            if (TryLoad(nextSceneName)) yield break;
 
             // Nothing left yet.
             if (CinematicTextUI.Instance != null) CinematicTextUI.Instance.Hide();
             if (ScreenFader.Instance != null) yield return ScreenFader.Instance.FadeIn(1f);
             Objectives.Set("To be continued. Feel free to look around.");
+        }
+
+        private static bool TryLoad(string sceneName)
+        {
+            if (string.IsNullOrEmpty(sceneName) || !Application.CanStreamedLevelBeLoaded(sceneName)) return false;
+            ContinueFromSave = true;
+            SceneManager.LoadScene(sceneName);
+            return true;
         }
 
         private void MovePlayerTo(Transform point)

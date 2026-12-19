@@ -9,7 +9,7 @@ No new downloads are needed. Ethan uses a Rocketbox character, like the others.
 
 ## B. Add Chapter 2 to the level
 Pick one:
-- **Rebuild everything:** **CYBERTRACE > Build Headquarters (Chapters 1-2)**, then **Install Environment Assets**. Your HQ_Dressing profile is kept, so furniture and characters come back.
+- **Rebuild everything:** **CYBERTRACE > Build Headquarters (Chapters 1, 2, 4)**, then **Install Environment Assets**. Your HQ_Dressing profile is kept, so furniture and characters come back.
 - **Keep your scene:** open Headquarters, run **CYBERTRACE > Add Chapter 2 Rooms To Open Headquarters**.
 
 Then:

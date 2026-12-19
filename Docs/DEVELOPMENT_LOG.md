@@ -92,3 +92,19 @@
 - `HeadquartersBuilder.ApplyDressing`: re-attaches Alex from the profile (saved by Characters > 2), so Build Headquarters / Apply HQ Dressing no longer leave a capsule player
 - Obsolete Unity 6.7 APIs replaced: `BakedEmissive` → `BakedEmission`, `FindObjectsByType(inactive, sortMode)` → `FindObjectsByType(inactive)`
 - `Assets/csc.rsp`: hides the Unity 6.7 UAL0010/UAL0013 static-cleanup warnings (informational only)
+
+## Step 5: Chapter 4 (The Betrayal) + situation-based music (2026-12-19)
+
+**Added**
+- `MusicManager` (moods, crossfade, overlays), `IMusicMoodSource`; 6 CC0 music loops in `Assets/Audio/Music` (levelled, seamless loops)
+- Music cues in Chapters 1 to 3 (calm, investigation, tension, combat, reveal) and in all puzzle/computer screens
+- `ChapterFourDirector`: four interviews, evidence presentation (Victoria: E09, Marcus: E08), archive, E10, save chapter 5
+- Editor: **Add Chapter 4 To Open Headquarters**, **Install Music (All Scenes)**, **Create Chapter 4 Story Data** (E09, E10, dialogue), **Characters > 8, 9, 10**
+- Docs: `CHAPTER4_SETUP_GUIDE.md`
+
+**Changed**
+- `ChapterDirector.sceneAfter` + `ChapterSequencer`: Headquarters (1, 2) -> ServerRoom (3) -> Headquarters (4)
+- Build Headquarters is now "(Chapters 1, 2, 4)"; corridor glass wall gets doors to both meeting rooms
+- `UIFocus`: `OwnersChanged` event + `OpenOwners`
+
+**Status:** written, syntax-checked. Not yet run inside Unity. Story connecting lines and E09/E10 text written by Claude (editable assets).

@@ -13,6 +13,12 @@
 | Canary Wharf HDRI | Andreas Mischok, polyhaven.com/a/canary_wharf | CC0 |
 | Office ambience (edited loop) | Chelly01, freesound.org/s/541117 | CC0 |
 | Notification + UI click | Kenney, kenney.nl/assets/interface-sounds | CC0 |
+| Music: calm, reveal | szegvari, freesound.org/s/610640 and /s/610532 | CC0 |
+| Music: investigation | Darkash28, freesound.org/s/725393 | CC0 |
+| Music: tension | awrmacd, freesound.org/s/387223 | CC0 |
+| Music: combat | SnowFightStudios, freesound.org/s/676998 | CC0 |
+| Music: interrogation | Gerent, freesound.org/s/558256 | CC0 |
+| Victoria, Olivia, Marcus characters | Microsoft Rocketbox | MIT |
 | Attacker character (SWAT) | Mixamo (Adobe), mixamo.com | Free for games |
 | Alarm siren, punch, block, whoosh | Generated in code (`ProceduralAudio.cs`) | Our own |
 

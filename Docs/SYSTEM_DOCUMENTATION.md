@@ -100,3 +100,17 @@ Order (bottom to top): Objective, Prompt, Notifications, Inspect, Journal, Compu
 - **StoryDoor:** `Open()`, `CloseAndLock()`, `startOpen`.
 - **ChapterSequencer:** `nextSceneName` (Headquarters → ServerRoom). Play in a scene starts its first chapter.
 - **Chapter 3 flags:** `ch3_access_records_read`, `ch3_devices_seen`, `ch3_recovery_started`, `ch3_attacker_down`, `ch3_recording_heard`, `ch3_exit_reached`, `ch3_complete`. Save: chapter 4.
+
+## Chapter 4 + music systems (Step 5)
+- **MusicManager** (`Core/MusicManager.cs`, on GameSystems): one looping track per mood (Calm, Investigation, Tension, Combat,
+  Interrogation, Reveal), two AudioSources crossfading over 2 s (unscaled time, keeps playing in the pause menu).
+  - Base mood: set by the chapter scripts (`MusicManager.SetBase`).
+  - Overlays win while they last (`Push(owner, mood)` / `Pop(owner)`): PlayerCombat (Combat), FacilityAlarm (Tension),
+    Chapter 4 interviews (Interrogation), the Chapter 2 hacker message (Tension).
+  - Open menus that implement `IMusicMoodSource` are overlays automatically: puzzle screens = Tension, computers = Investigation.
+  - `UIFocus.OwnersChanged` tells the MusicManager when a menu opens or closes.
+- **Editor**: `MusicInstaller` (menu Install Music (All Scenes)); every scene builder adds the MusicManager too.
+- **ChapterFourDirector**: Ethan -> E09 -> Victoria (present E09) -> Olivia -> Marcus (present E08) -> archive -> E10 -> save chapter 5.
+- **ChapterDirector.sceneAfter**: the scene to load when a chapter ends (Chapter 2 -> ServerRoom, Chapter 3 -> Headquarters,
+  Chapter 4 -> AILab later). `ChapterSequencer` runs the scene's chapters in number order and follows `sceneAfter`.
+- **Editor**: `HeadquartersChapter4Builder` (menu Add Chapter 4 To Open Headquarters), Characters menus 8 to 10, Create Chapter 4 Story Data.

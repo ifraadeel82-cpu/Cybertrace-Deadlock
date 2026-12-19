@@ -426,6 +426,7 @@ namespace Cybertrace.EditorTools
             EditorUtil.SetRef(director, "ambushDialogue", StoryDataCreator.LoadDialogue("DLG_Ch3_Ambush"));
             EditorUtil.SetRef(director, "recordingDialogue", StoryDataCreator.LoadDialogue("DLG_Ch3_Recording"));
             EditorUtil.SetRef(director, "endingDialogue", StoryDataCreator.LoadDialogue("DLG_Ch3_Ending"));
+            EditorUtil.SetString(director, "sceneAfter", "Headquarters"); // Chapter 4 continues at HQ
             if (profile.alarmSound != null) EditorUtil.SetRef(alarm, "alarmClip", profile.alarmSound);
 
             ChapterSequencer sequencer = new GameObject("ChapterSequencer").AddComponent<ChapterSequencer>();

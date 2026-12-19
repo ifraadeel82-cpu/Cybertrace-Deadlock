@@ -135,6 +135,15 @@ namespace Cybertrace.EditorTools
         [MenuItem("CYBERTRACE/Characters/6. Set Up Ethan Cole From Selected Model", priority = 45)]
         public static void SetUpEthan() => SetUpNpc("EthanCole", (p, prefab) => p.ethan = prefab);
 
+        [MenuItem("CYBERTRACE/Characters/8. Set Up Victoria Hayes (Chapter 4) From Selected Model", priority = 47)]
+        public static void SetUpVictoria() => SetUpNpc("VictoriaHayes", (p, prefab) => p.victoria = prefab);
+
+        [MenuItem("CYBERTRACE/Characters/9. Set Up Olivia Park (Chapter 4) From Selected Model", priority = 48)]
+        public static void SetUpOlivia() => SetUpNpc("OliviaPark", (p, prefab) => p.olivia = prefab);
+
+        [MenuItem("CYBERTRACE/Characters/10. Set Up Marcus Reed (Chapter 4) From Selected Model", priority = 49)]
+        public static void SetUpMarcus() => SetUpNpc("MarcusReed", (p, prefab) => p.marcus = prefab);
+
         [MenuItem("CYBERTRACE/Characters/5. Set Up Adrian Cross (Body) From Selected Model", priority = 44)]
         public static void SetUpAdrianBody()
         {

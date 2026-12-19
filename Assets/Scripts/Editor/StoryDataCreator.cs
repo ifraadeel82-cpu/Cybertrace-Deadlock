@@ -167,6 +167,88 @@ namespace Cybertrace.EditorTools
             Debug.Log("CYBERTRACE: Chapter 3 story data ready in Assets/Data.");
         }
 
+        [MenuItem("CYBERTRACE/Create Chapter 4 Story Data")]
+        public static void CreateChapterFour()
+        {
+            EditorUtil.EnsureFolder(EvidenceFolder);
+            EditorUtil.EnsureFolder(DialogueFolder);
+
+            Evidence("E09", "Deleted project files", "Research office computer (recovered from the recycle store)",
+                "Deleted DEADLOCK project files. They show unauthorised changes to DEADLOCK, approved at executive level.",
+                "RECOVERED FILES \u2014 /projects/DEADLOCK/.dl_mod\n\n" +
+                "dl_mod_request_07.doc   change: enable external data transfer\n" +
+                "dl_mod_request_08.doc   change: hide transfer logs from IT security\n" +
+                "dl_mod_signoff.pdf      <color=#DB3845>APPROVED: V. HAYES, CTO</color>\n\n" +
+                "Deleted two days after Adrian Cross's death.");
+
+            Evidence("E10", "Financial records", "Executive archive, records terminal",
+                "Payments to a shell company tied to the external security contractor. Every payment was authorised by Marcus Reed.",
+                "NEXUS FINANCE \u2014 RESTRICTED LEDGER\n\n" +
+                "Payee: shell company (no staff, no office)\n" +
+                "Linked to: external security contractor (see access card)\n\n" +
+                "  12 payments, last one 3 days before Adrian's death\n" +
+                "  <color=#DB3845>AUTHORISED BY: M. REED, CFO</color>\n\n" +
+                "The same company funds the DEADLOCK modification project.");
+
+            Dialogue("DLG_Ch4_Intro",
+                ("Alex", "The access card, the network logs, the recording. Someone at the top of NEXUS is behind this."),
+                ("Alex", "Ethan Cole, Victoria Hayes, Marcus Reed. Time to compare their stories with the evidence."));
+
+            // Interview 1: Ethan (story text)
+            Dialogue("DLG_Ch4_Ethan",
+                ("Alex", "The suspicious administrator account was yours, Ethan. Explain."),
+                ("Ethan Cole", "I found a backdoor in DEADLOCK. Someone was using privileged access to transfer data outside the company."),
+                ("Alex", "Why didn't you report it?"),
+                ("Ethan Cole", "Because the access was coming from an executive-level account. I knew reporting it could put me in danger."),
+                ("Alex", "So you were investigating the compromise, not creating it."),
+                ("Alex", "The deleted project files should still be recoverable on the research computer."));
+
+            // Interview 2: Victoria (story text)
+            Dialogue("DLG_Ch4_VictoriaDenies",
+                ("Alex", "DEADLOCK project files were deleted after Adrian died. What do you know about that?"),
+                ("Victoria Hayes", "Nothing. I don't know anything about missing files."));
+            Dialogue("DLG_Ch4_VictoriaWrongEvidence",
+                ("Victoria Hayes", "That has nothing to do with me."));
+            Dialogue("DLG_Ch4_VictoriaAdmits",
+                ("Alex", "Your signature is on the deleted configuration records."),
+                ("Victoria Hayes", "Marcus told me the modifications were necessary for a private security project. I approved them. I didn't know he was using the system to sell information."),
+                ("Alex", "And Adrian found out?"),
+                ("Victoria Hayes", "..."),
+                ("Victoria Hayes", "I didn't kill Adrian."));
+
+            // Interview 3: Olivia (story text)
+            Dialogue("DLG_Ch4_Olivia",
+                ("Alex", "Olivia Park? I'm investigating Adrian's death."),
+                ("Olivia Park", "I saw data leaving the network through a connection that shouldn't have existed. I told Adrian. He said he would handle it."),
+                ("Olivia Park", "I copied the confidential files to a USB drive, to keep the original evidence safe."),
+                ("Olivia Park", "And I saw someone near the executive offices I didn't recognise. An external security contractor."),
+                ("Alex", "The same kind of contractor who attacked me. This goes all the way to senior leadership."));
+
+            // Interview 4: Marcus (story text)
+            Dialogue("DLG_Ch4_MarcusCalm",
+                ("Marcus Reed", "Adrian was a brilliant man. His death is a tragedy. I hope you find whoever did this."),
+                ("Marcus Reed", "I had nothing to do with any unauthorised project."));
+            Dialogue("DLG_Ch4_MarcusWrongEvidence",
+                ("Marcus Reed", "Is that all? I have a company to run."));
+            Dialogue("DLG_Ch4_MarcusPressed",
+                ("Alex", "Someone hired an external contractor to attack me. The payment came through a company connected to NEXUS."),
+                ("Marcus Reed", "I suggest you be careful about the conclusions you draw."),
+                ("Marcus Reed", "This interview is over."));
+
+            Dialogue("DLG_Ch4_Archive",
+                ("Alex", "Payments to a shell company tied to the contractor. Authorised by Marcus Reed."),
+                ("Alex", "Marcus, the illegal operation and the attack. It all connects."),
+                ("Alex", "But one piece is still missing: the original DEADLOCK records."));
+
+            Dialogue("DLG_Ch4_Ending",
+                ("Alex", "The access card data points to one more restricted room: the AI research laboratory."),
+                ("Alex", "That's where DEADLOCK began. That's where I'll find the original records."));
+
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            Debug.Log("CYBERTRACE: Chapter 4 story data ready in Assets/Data.");
+        }
+
         private static void Evidence(string id, string title, string foundIn, string summary, string readable)
         {
             string path = $"{EvidenceFolder}/{id}_{title.Replace(" ", "")}.asset";

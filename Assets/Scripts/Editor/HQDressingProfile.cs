@@ -35,6 +35,10 @@ namespace Cybertrace.EditorTools
         public GameObject ethan;
         [Tooltip("Chapter 3: masked attacker (Set Up Attacker).")]
         public GameObject attacker;
+        [Tooltip("Chapter 4 suspects")]
+        public GameObject victoria;
+        public GameObject olivia;
+        public GameObject marcus;
 
         [Header("Reception")]
         public GameObject receptionDesk;
