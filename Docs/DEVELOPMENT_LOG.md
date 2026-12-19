@@ -146,3 +146,19 @@ Asked for: seated people must sit on chairs, chairs for visitors, one or two peo
   beside Olivia's desk, beside Ethan's desk.
 - Coffee drinkers: Characters > 11 now makes people 6-7 `CoffeeDrinker_*` (Mixamo "Drinking"); `HeldProp` keeps a Poly Haven cup in
   the right hand and tips it at the mouth. Placed by the reception and IT coffee carts.
+
+## Step 7: Chapter 5 "DEADLOCK: The Final Truth" + epilogue (2026-12-19)
+Asked for: the next (final) chapter. Gunshot shown as a cut-away to black, no gun model (user's choice).
+
+**Added**
+- **Build AI Lab (Chapter 5)** (`AILabBuilder`): new `AILab` scene (corridor, laboratory with AI core, central terminal,
+  server archive racks, Adrian's cabinet, purge console, security locker), alarm lights, dark post-processing, Marcus as a fighter.
+  Also adds the epilogue to Headquarters. **Apply AI Lab Characters**, **Delete Save Game**.
+- Story data: E11 to E14, DLG_Ch5_* dialogues; 18 new voice lines (87 total). Gunshot SFX (Freesound CC0).
+- `ChapterFiveDirector`: evidence loop (E11 + E12 required), Marcus arrives, confrontation, timed purge puzzle (30 s),
+  fight, final cinematic (shove, locker, last lines, black + gunshot), terminal shot, 3 endings, epilogue cards, save chapter 6.
+- `EpilogueDirector` (Headquarters, chapter 6): police lights (`FlashingLight`), Alex walks out, unknown-sender message, THE END.
+- `EnemyAI.HoldStill / KnockDown / PlayTrigger`; `LogPuzzleUI.Open` overload (custom button and solved text) + `SetTitle`.
+
+**Status:** written, syntax-checked. Not yet run inside Unity.
+

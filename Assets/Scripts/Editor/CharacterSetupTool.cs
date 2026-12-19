@@ -333,7 +333,7 @@ namespace Cybertrace.EditorTools
         }
 
         /// <summary>The attacker: fight-idle/walk blend on Speed, plus the same combat states.</summary>
-        private static AnimatorController BuildFighterController()
+        internal static AnimatorController BuildFighterController()
         {
             AnimationClip idle = FindClip("fightidle", "fight idle", "boxing idle");
             if (idle == null) idle = FindClip("idle");

@@ -63,7 +63,7 @@ namespace Cybertrace.EditorTools
             VoiceLinker.LinkAll(out linked, out missing);
             report.AppendLine($"[OK]   voice lines linked: {linked} (lines without a clip: {missing})");
 
-            foreach (string path in new[] { HeadquartersBuilder.ScenePath, ServerRoomBuilder.ScenePath })
+            foreach (string path in new[] { HeadquartersBuilder.ScenePath, ServerRoomBuilder.ScenePath, AILabBuilder.ScenePath })
             {
                 if (!File.Exists(path)) { report.AppendLine($"[SKIP] {path} (not built yet)"); continue; }
                 EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
@@ -584,9 +584,10 @@ namespace Cybertrace.EditorTools
         {
             string scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
             bool serverRoom = scene == "ServerRoom";
+            bool lab = scene == "AILab";
 
-            MoodLighting(serverRoom);
-            DarkZones(serverRoom);
+            if (!lab) MoodLighting(serverRoom); // the lab is built dark already
+            DarkZones(serverRoom, lab);
             UpdateGlobalProfiles();
 
             foreach (PlayerMovement move in Object.FindObjectsByType<PlayerMovement>(FindObjectsInactive.Include))
@@ -647,13 +648,19 @@ namespace Cybertrace.EditorTools
         /// Local post-processing boxes: walking in, the picture gets darker, colder and more vignetted
         /// (blends over 1.5 m at the edges). This is the "dark theme" for the mystery rooms.
         /// </summary>
-        private static void DarkZones(bool serverRoom)
+        private static void DarkZones(bool serverRoom, bool lab)
         {
             GameObject old = GameObject.Find("DarkZones");
             if (old != null) Object.DestroyImmediate(old);
             Transform parent = new GameObject("DarkZones").transform;
             VolumeProfile profile = DarkProfile();
 
+            if (lab)
+            {
+                Zone(parent, profile, "Zone_Laboratory", new Vector3(0f, 2.1f, 9f), new Vector3(18f, 4.4f, 18f));
+                Zone(parent, profile, "Zone_Corridor", new Vector3(0f, 1.5f, -2.5f), new Vector3(3f, 3.2f, 5f));
+                return;
+            }
             if (serverRoom)
             {
                 Zone(parent, profile, "Zone_ServerHall", new Vector3(0f, 1.8f, 15f), new Vector3(18f, 3.8f, 18f));

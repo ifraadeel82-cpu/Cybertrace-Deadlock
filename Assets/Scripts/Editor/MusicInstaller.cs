@@ -29,7 +29,7 @@ namespace Cybertrace.EditorTools
             (MusicMood.Reveal,        "music_reveal.ogg",        0.50f),
         };
 
-        private static readonly string[] Scenes = { HeadquartersBuilder.ScenePath, ServerRoomBuilder.ScenePath };
+        private static readonly string[] Scenes = { HeadquartersBuilder.ScenePath, ServerRoomBuilder.ScenePath, AILabBuilder.ScenePath };
 
         [MenuItem("CYBERTRACE/Install Music (All Scenes)", priority = 23)]
         public static void InstallMenu()

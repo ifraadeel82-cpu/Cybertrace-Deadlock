@@ -25,7 +25,7 @@ Ogg Vorbis q5. "Seamless loop" = 3-second crossfade of the end into the start.
   music_interrogation.ogg "tention-mounts-ticking-clock-loop-dread" by Gerent, https://freesound.org/s/558256/
   music_reveal.ogg        "Dark Sad Mood Orchestra Strings Piano Choir Cinematic" by szegvari, https://freesound.org/s/610532/ (seamless loop)
 
-Voice/ (character dialogue, played by DialogueUI). Generated 2026-12-19 by us with Piper TTS
+Voice/ (character dialogue, played by DialogueUI). Generated 2026-12-19 by us (87 lines after Chapter 5) with Piper TTS
 (https://github.com/rhasspy/piper, MIT licence), voice model "en_US-libritts_r-medium"
 (https://huggingface.co/rhasspy/piper-voices), trained on the LibriTTS-R dataset
 (Y. Koizumi et al., 2023, https://www.openslr.org/141/), licence CC BY 4.0: attribution required.
@@ -33,3 +33,7 @@ Attribution: "Voices generated with Piper TTS using the LibriTTS-R based en_US-l
 Edited: high-pass 80 Hz, loudness -16 LUFS, Ogg Vorbis q5 mono 44.1 kHz. "Recorded message" has a phone filter.
 File name = VO_<speaker>_<hash>.ogg (hash of speaker + text; see Tools/VoiceGen/generate_voices.py).
 Speaker ids per character: Tools/VoiceGen/voices.json.
+
+SFX/sfx_gunshot.wav (Chapter 5 ending, heard over a black screen). CC0, downloaded 2026-12-19 as a Freesound
+high-quality preview: "Small pistol gunshot indoors" by acidsnowflake, https://freesound.org/s/402789/
+Edited: trimmed to one shot with its room tail, short fade-out, peak limiter, 44.1 kHz mono WAV.

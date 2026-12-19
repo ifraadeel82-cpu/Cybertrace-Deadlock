@@ -5,7 +5,7 @@ using Cybertrace.Gameplay;
 namespace Cybertrace.EditorTools
 {
     /// <summary>
-    /// Creates the story assets (Chapter 1: E01–E05, Chapter 2: E06, plus conversations) from the story document.
+    /// Creates the story assets (Chapters 1 to 5: E01–E14, plus conversations) from the story document.
     /// Existing assets are left alone, so text you edited in the Inspector isn't overwritten.
     /// </summary>
     public static class StoryDataCreator
@@ -251,6 +251,87 @@ namespace Cybertrace.EditorTools
             AssetDatabase.Refresh();
             VoiceLinker.LinkAll();
             Debug.Log("CYBERTRACE: Chapter 4 story data ready in Assets/Data.");
+        }
+
+        [MenuItem("CYBERTRACE/Create Chapter 5 Story Data")]
+        public static void CreateChapterFive()
+        {
+            EditorUtil.EnsureFolder(EvidenceFolder);
+            EditorUtil.EnsureFolder(DialogueFolder);
+
+            // Evidence text written by Claude from the story outline (editable in the Inspector).
+            Evidence("E11", "Contractor communication", "AI laboratory, server archive",
+                "Private messages between an executive and the external security contractor, kept in the lab's server archive.",
+                "SERVER ARCHIVE \u2014 PRIVATE RELAY (recovered)\n\n" +
+                "TO: contractor DEV-7F3A\n" +
+                "\"The investigator has the storage device. Recover it before it reaches the archive.\n" +
+                " Payment through the usual company.\"\n\n" +
+                "REPLY: \"Understood. Server facility B, tonight.\"\n\n" +
+                "<color=#DB3845>Relay account registered to: M. REED, CFO</color>");
+
+            Evidence("E12", "Original DEADLOCK configuration", "AI laboratory, central DEADLOCK terminal",
+                "Adrian's original DEADLOCK configuration, compared with the one running now. The system was changed to copy confidential data to an outside server.",
+                "CONFIGURATION COMPARISON\n\n" +
+                "                   ORIGINAL (A. Cross)    CURRENT\n" +
+                "mode               defensive monitor      defensive monitor\n" +
+                "client_data        encrypted, local       encrypted, local\n" +
+                "<color=#DB3845>export_target      disabled               185.220.101.7 (external)</color>\n\n" +
+                "The change has no NEXUS signature. It collects and transfers confidential information without authorisation.");
+
+            Evidence("E13", "Meeting record", "AI laboratory, Adrian's archive cabinet",
+                "Adrian's encrypted record, written on the night he died. It names the person controlling the operation.",
+                "PRIVATE RECORD \u2014 A. CROSS (decrypted)\n\n" +
+                "Calendar: 21:30 tonight \u2014 M. Reed, my office.\n\n" +
+                "I showed Marcus the export logs. He didn't deny them.\n" +
+                "He said DEADLOCK 'pays for everything' and told me to think about the company.\n\n" +
+                "<color=#DB3845>If anything happens to me: Marcus Reed controls the operation.</color>\n" +
+                "Copies are on Olivia's USB. The originals stay in the lab archive.");
+
+            Evidence("E14", "Forensic report", "AI laboratory, investigation archive terminal",
+                "The police lab report on the broken glass from Adrian's office (E05).",
+                "FORENSIC REPORT \u2014 CASE NX-0613\n\n" +
+                "Item: crystal tumbler shards, CEO office\n" +
+                "Residue: fast-acting poison\n" +
+                "Fingerprints: A. CROSS, <color=#DB3845>M. REED</color>\n\n" +
+                "Conclusion: Dr. Cross was poisoned shortly before 22:30.");
+
+            // Connecting lines (written by Claude, editable)
+            Dialogue("DLG_Ch5_Intro",
+                ("Alex", "The AI research laboratory. This is where Adrian built DEADLOCK."),
+                ("Alex", "If the original records still exist, they're here."));
+            Dialogue("DLG_Ch5_ContractorFound",
+                ("Alex", "Orders to the contractor, sent through a private relay. Registered to Marcus Reed."));
+            Dialogue("DLG_Ch5_ConfigFound",
+                ("Alex", "There it is. The original configuration never sent anything outside NEXUS."),
+                ("Alex", "Someone switched the export on and pointed it at an outside server."));
+            Dialogue("DLG_Ch5_MeetingFound",
+                ("Alex", "Adrian met Marcus the night he died. He knew exactly who was behind this."));
+            Dialogue("DLG_Ch5_ForensicFound",
+                ("Alex", "Poison in the glass. And Marcus Reed's fingerprints on it."));
+
+            // Final confrontation (story text)
+            Dialogue("DLG_Ch5_Confrontation",
+                ("Marcus Reed", "You think you've solved something? You have no idea how much is at stake."),
+                ("Alex", "Adrian knew. That's why you killed him."),
+                ("Marcus Reed", "He was going to ruin everything we built."),
+                ("Alex", "You used this company. You used everyone here."),
+                ("Marcus Reed", "I gave this company power. I made it valuable. Nobody was supposed to find out."));
+            Dialogue("DLG_Ch5_Purge",
+                ("Alex", "He's starting a data purge. I have to stop it!"));
+            Dialogue("DLG_Ch5_PurgeStopped",
+                ("Alex", "Purge aborted. The archive is safe."));
+            Dialogue("DLG_Ch5_PurgeFailed",
+                ("Alex", "No... the archive is corrupted."));
+            Dialogue("DLG_Ch5_Struggle",
+                ("Marcus Reed", "You should have left this alone!"));
+            Dialogue("DLG_Ch5_Final",
+                ("Marcus Reed", "You won't get away with this."),
+                ("Alex", "This ends now."));
+
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            VoiceLinker.LinkAll();
+            Debug.Log("CYBERTRACE: Chapter 5 story data ready in Assets/Data.");
         }
 
         private static void Evidence(string id, string title, string foundIn, string summary, string readable)

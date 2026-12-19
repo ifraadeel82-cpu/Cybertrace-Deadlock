@@ -21,7 +21,8 @@ namespace Cybertrace.UI
         public static LogPuzzleUI Instance { get; private set; }
 
         private GameObject root;
-        private Text titleText, questionText, feedbackText;
+        private Text titleText, questionText, feedbackText, submitLabel;
+        private string successText = "SUSPICIOUS ACTIVITY FLAGGED";
         private RectTransform rowArea;
         private readonly List<Image> rowImages = new List<Image>();
         private PlayerInputHandler input;
@@ -53,7 +54,14 @@ namespace Cybertrace.UI
         }
 
         public void Open(string title, string question, string[] rows, int correctRow, string wrongHint, Action solvedCallback)
+            => Open(title, question, rows, correctRow, wrongHint, solvedCallback, "Flag line  [E]", "SUSPICIOUS ACTIVITY FLAGGED");
+
+        /// <summary>Same puzzle with other wording (Chapter 5: "Kill process", "PURGE ABORTED").</summary>
+        public void Open(string title, string question, string[] rows, int correctRow, string wrongHint, Action solvedCallback,
+                         string buttonText, string solvedText)
         {
+            submitLabel.text = buttonText;
+            successText = solvedText;
             titleText.text = title;
             questionText.text = question;
             correctIndex = correctRow;
@@ -116,12 +124,15 @@ namespace Cybertrace.UI
         {
             solving = true;
             feedbackText.color = UITheme.Teal;
-            feedbackText.text = "SUSPICIOUS ACTIVITY FLAGGED";
+            feedbackText.text = successText;
             yield return new WaitForSecondsRealtime(1.4f);
             Action callback = onSolved;
             Close();
             callback?.Invoke();
         }
+
+        /// <summary>Changes the title while open (e.g. a countdown).</summary>
+        public void SetTitle(string title) => titleText.text = title;
 
         public void Close()
         {
@@ -165,6 +176,7 @@ namespace Cybertrace.UI
             Button flag = UIFactory.CreateButton("FlagButton", card.transform, "Flag line  [E]", 26, UITheme.TealDim, UITheme.Text);
             UIFactory.Place((RectTransform)flag.transform, new Vector2(1f, 0f), new Vector2(300f, 60f), new Vector2(-44f, 36f));
             flag.onClick.AddListener(Submit);
+            submitLabel = flag.GetComponentInChildren<Text>();
         }
     }
 }

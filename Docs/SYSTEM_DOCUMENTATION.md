@@ -125,3 +125,12 @@ Order (bottom to top): Objective, Prompt, Notifications, Inspect, Journal, Compu
 - HQ_Dressing profile: new slots `officeWorkers[]`, `oliviaSeated`, `victoriaSeated`, `marcusSeated`, `coffeeCup`, `teaSet`, `notepads`,
   `stationery`, `binder`, `coffeeCart`, `wallClock`.
 - `PerformanceGuard` (GameSystems): mobile 60 fps cap; shadows off on un-baked point/spot lights (keeps 2).
+## Chapter 5 systems (Step 7)
+- `ChapterFiveDirector` (AILab): coroutine stages Intro > Evidence loop (E11 + E12 required, E13/E14 optional) > MarcusArrives >
+  Purge (timed `LogPuzzleUI`, 30 s, sets `ch5_purge_failed` on timeout) > Fight (`PlayerCombat` / `EnemyAI`, ends at 35% health) >
+  FinalCinematic (cinematic camera, black screen + gunshot) > Ending (flag `ending_case_closed` / `ending_incomplete` /
+  `ending_deadlock_failure`) > Epilogue cards > save chapter 6 > load Headquarters.
+- `EpilogueDirector` (HQ, chapter 6): needs `ch5_complete`; police lights (`FlashingLight`), scripted walk, phone message, THE END, `game_complete`.
+- `EnemyAI`: `HoldStill()` (stop and freeze for cutscenes), `KnockDown()` (to Down state), `PlayTrigger(name)`.
+- `LogPuzzleUI.Open(title, question, rows, correct, wrongHint, solved, buttonText, solvedText)` + `SetTitle` (live countdown).
+- Editor: `AILabBuilder` (Build AI Lab, Apply AI Lab Characters, Delete Save Game, `AddEpilogue` for HQ). HQ_Dressing slot `marcusFighter`.

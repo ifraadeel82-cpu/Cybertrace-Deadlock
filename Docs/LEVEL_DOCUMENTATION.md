@@ -50,3 +50,16 @@ Built by **CYBERTRACE > Add Chapter 4 To Open Headquarters** (or the full Build 
 | IT department (Chapter 2 room) | Olivia at (-7.4, 24.9) | Olivia Park |
 | Research office (Chapter 2 room) | research computer | New entry: deleted project files (E09) |
 Chapter 4 start point: corridor (0, 19.6), facing north.
+## AILab (Chapter 5, built by CYBERTRACE > Build AI Lab (Chapter 5))
+| Area | Where (metres) | Contents |
+|---|---|---|
+| Entry corridor | x[-1.5,1.5] z[-5,0] | Lab door (locked after Marcus enters); Marcus waits at (0, -3.6) |
+| AI laboratory | x[-9,9] z[0,18], 4.2 m high | AI core (centre), central terminal + 3 monitors (E12 puzzle, purge abort), north wall screen |
+| Server archive (west) | racks along x -8 | Server archive console at (-7.4, 9.25): E11 |
+| Adrian's corner (east) | cabinet + investigation archive at (7.4, 4.6) | E13 (cabinet), E14 (archive console) |
+| Purge console / locker | (-4.5, 16.2) / (5.5, 16.5) | Marcus starts the purge / goes for the locker in the final scene |
+Chapter 5 start point: (0, 1.4), facing north. Light: one Mixed main light + emissive glows, ambient 0.35, alarm beacons.
+
+## Headquarters, Epilogue (chapter 6)
+Added by Build AI Lab (or Build Headquarters). Start (0, 4) facing south, 3 police lights outside the entrance,
+EpilogueCamera at (3.4, 1.7, -13.5). Plays only after Chapter 5 is complete (`ch5_complete`).

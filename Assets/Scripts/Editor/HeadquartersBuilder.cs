@@ -72,6 +72,7 @@ namespace Cybertrace.EditorTools
             BuildDirector(gameplay, rig, receptionist, profile);
             HeadquartersChapter2Builder.AddRooms(profile); // IT department, research office, Chapter 2 + sequencer
             HeadquartersChapter4Builder.AddRooms(profile); // conference room, boardroom, executive archive, Chapter 4
+            AILabBuilder.AddEpilogue(profile);               // the ending outside HQ (after Chapter 5 in the AI lab)
             WireAudio(profile);
 
             new GameObject("Dressing");

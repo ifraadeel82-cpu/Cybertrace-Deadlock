@@ -124,6 +124,24 @@ namespace Cybertrace.Gameplay
             SetState(State.Scripted);
         }
 
+        /// <summary>Cutscene: stop fighting and stand still (Scripted state).</summary>
+        public void HoldStill()
+        {
+            StopAction();
+            SetSpeed(0f);
+            pendingMove = Vector3.zero;
+            SetState(State.Scripted);
+        }
+
+        /// <summary>Cutscene: fall down (same as losing all health).</summary>
+        public void KnockDown()
+        {
+            if (!health.IsDead) health.TakeDamage(health.Current + 1f);
+        }
+
+        /// <summary>Cutscene: play an animation trigger such as "Punch" or "Hit".</summary>
+        public void PlayTrigger(string name) => Trigger(name);
+
         public void LookAtTarget()
         {
             if (player == null) return;

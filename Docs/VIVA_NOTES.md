@@ -166,3 +166,16 @@ A: The sequencer saves, sets `ContinueFromSave`, and calls `SceneManager.LoadSce
 - **Raycasts in Editor tools**: props are placed with `Physics.RaycastAll` down onto desk colliders, so they sit on any desk model.
 - **Bones from the avatar**: `HeldProp` uses `Animator.GetBoneTransform(HumanBodyBones.RightHand)` so the same script holds a cup for
   any Humanoid character, and it runs in `LateUpdate` (after the Animator poses the hand) so the cup never lags a frame behind.
+
+## Step 7: Chapter 5 and the ending
+- **Coroutines as a story script**: `ChapterFiveDirector.Run` is one long coroutine; each stage `yield return`s another coroutine,
+  a `WaitUntil` (e.g. evidence found, puzzle solved) or a timer. Easy to read top to bottom like the story.
+- **Timed puzzle**: the countdown is a loop that subtracts `Time.deltaTime`, updates the objective and puzzle title, and stops
+  when the puzzle's solved flag is set. Timeout = a story flag, which picks the ending later (branching by data, not by scene).
+- **Cinemachine priority**: the cutscene camera is a disabled CinemachineCamera; enabling it makes it the newest live camera, so
+  the Brain blends to it (EaseInOut 0.8 s). Disabling it blends back to the player camera.
+- **Cut-away**: the gunshot is shown by sound over a black screen (`ScreenFader`), a film technique; no gun model or VFX needed.
+- **Three endings**: chosen from flags (purge failed? E13/E14 found?), matching the story's ending table.
+- **Save between scenes**: the chapter number is saved to JSON (`Application.persistentDataPath`) before `SceneManager.LoadScene`,
+  so Headquarters knows to play the epilogue (chapter 6).
+
