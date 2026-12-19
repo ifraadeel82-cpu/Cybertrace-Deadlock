@@ -8,4 +8,5 @@ Downloaded 2026-12-19 at 1k resolution (FBX + JPG colour / OpenGL normal / rough
   binder_notebook      https://polyhaven.com/a/binder_notebook   (DaDrood)
   wall_clock           https://polyhaven.com/a/wall_clock   (PierreB3D)
   CoffeeCart_01        https://polyhaven.com/a/CoffeeCart_01   (Joe Seabuhr; cart, coffee mugs, props)
+  modern_arm_chair_01  https://polyhaven.com/a/modern_arm_chair_01   (Vibrant Nordic; PNG textures, legs + pillow)
 Materials (URP Lit) and prefabs are made by CYBERTRACE > Apply Polish (All Scenes).

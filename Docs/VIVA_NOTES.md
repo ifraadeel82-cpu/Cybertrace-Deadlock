@@ -164,3 +164,5 @@ A: The sequencer saves, sets `ContinueFromSave`, and calls `SceneManager.LoadSce
   realtime; with soft shadows each point light needs 6 shadow maps (cube map). 38 lights x 6 = 228 maps = lag.
   `PerformanceGuard` checks `light.bakingOutput` at runtime and drops shadows on un-baked lights.
 - **Raycasts in Editor tools**: props are placed with `Physics.RaycastAll` down onto desk colliders, so they sit on any desk model.
+- **Bones from the avatar**: `HeldProp` uses `Animator.GetBoneTransform(HumanBodyBones.RightHand)` so the same script holds a cup for
+  any Humanoid character, and it runs in `LateUpdate` (after the Animator poses the hand) so the cup never lags a frame behind.

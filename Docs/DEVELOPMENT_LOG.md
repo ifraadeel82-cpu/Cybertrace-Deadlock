@@ -137,3 +137,12 @@ darker mystery areas, player movement felt laggy.
 - Global vignette 0.18 -> 0.28, contrast 8 -> 10.
 
 **Status:** written, syntax-checked. Not yet run inside Unity.
+
+## Step 6b: chairs and coffee (2026-12-19)
+Asked for: seated people must sit on chairs, chairs for visitors, one or two people sipping coffee.
+- Seated people snap to the real chair at their seat (`PolishTool.OnChair`: nearest chair, seat height from its collider).
+  Empty "Office Chair" slot -> the new Poly Haven armchair is used, so nobody sits on air.
+- Visitor armchairs (Poly Haven `modern_arm_chair_01`, turned by its backrest so it faces the right way): reception waiting area,
+  beside Olivia's desk, beside Ethan's desk.
+- Coffee drinkers: Characters > 11 now makes people 6-7 `CoffeeDrinker_*` (Mixamo "Drinking"); `HeldProp` keeps a Poly Haven cup in
+  the right hand and tips it at the mouth. Placed by the reception and IT coffee carts.

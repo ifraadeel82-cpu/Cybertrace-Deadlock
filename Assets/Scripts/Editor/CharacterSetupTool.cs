@@ -34,7 +34,7 @@ namespace Cybertrace.EditorTools
                 if (!(AssetImporter.GetAtPath(path) is ModelImporter importer)) continue;
 
                 string file = Path.GetFileNameWithoutExtension(path).ToLower();
-                bool loop = file.Contains("idle") || file.Contains("walk") || file.Contains("run") || file.Contains("talk") || file.Contains("typing") || file.Contains("sitting") || file.Contains("block");
+                bool loop = file.Contains("idle") || file.Contains("walk") || file.Contains("run") || file.Contains("talk") || file.Contains("typing") || file.Contains("sitting") || file.Contains("drink") || file.Contains("block");
 
                 importer.animationType = ModelImporterAnimationType.Human;
                 importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;

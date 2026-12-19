@@ -43,6 +43,8 @@ namespace Cybertrace.EditorTools
         [Header("Seated people (Apply Polish / Characters > 11)")]
         [Tooltip("Background staff typing at the IT and research desks (Characters > 11).")]
         public GameObject[] officeWorkers = new GameObject[0];
+        [Tooltip("People standing by the coffee carts, sipping (Characters > 11, needs Drinking.fbx).")]
+        public GameObject[] coffeeDrinkers = new GameObject[0];
         [Tooltip("Filled by Apply Polish when Typing.fbx is in Assets/Animations/Mixamo.")]
         public GameObject oliviaSeated;
         [Tooltip("Filled by Apply Polish when Sitting Idle.fbx is in Assets/Animations/Mixamo.")]
@@ -85,6 +87,10 @@ namespace Cybertrace.EditorTools
         public GameObject binder;
         public GameObject coffeeCart;
         public GameObject wallClock;
+        [Tooltip("Cup held by the coffee drinkers.")]
+        public GameObject handCup;
+        [Tooltip("Armchair for visitors (reception, beside desks). Also used at desks if Office Chair is empty.")]
+        public GameObject visitorChair;
 
         [Header("Evidence props")]
         public GameObject usbDrive;
