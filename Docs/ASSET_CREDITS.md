@@ -13,5 +13,7 @@
 | Canary Wharf HDRI | Andreas Mischok, polyhaven.com/a/canary_wharf | CC0 |
 | Office ambience (edited loop) | Chelly01, freesound.org/s/541117 | CC0 |
 | Notification + UI click | Kenney, kenney.nl/assets/interface-sounds | CC0 |
+| Attacker character (SWAT) | Mixamo (Adobe), mixamo.com | Free for games |
+| Alarm siren, punch, block, whoosh | Generated in code (`ProceduralAudio.cs`) | Our own |
 
 Details and checksums: the `LICENSE.txt` in each asset folder.

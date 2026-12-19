@@ -10,6 +10,7 @@
 6. Chapter 1: follow `Docs/CHAPTER1_SETUP_GUIDE.md` (assets, then **CYBERTRACE > Build Headquarters (Chapters 1-2)**).
 7. Textures, city sky, sounds: **CYBERTRACE > Install Environment Assets** (`Docs/ENVIRONMENT_ASSETS.md`).
 8. Chapter 2: `Docs/CHAPTER2_SETUP_GUIDE.md`.
+9. Chapter 3: `Docs/CHAPTER3_SETUP_GUIDE.md`.
 
 Images and sounds are stored with **Git LFS**: after cloning, run `git lfs pull` (GitHub's "Download ZIP" gives only pointer files).
 

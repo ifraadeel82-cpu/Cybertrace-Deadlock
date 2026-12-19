@@ -5,7 +5,7 @@
 | TestScene (Scenes/Shared) | Test room: jump boxes, ramp, narrow corridor, desk | – | Built by menu tool |
 | MainMenu | Menu | – | Not started |
 | Headquarters | Plaza, reception, security checkpoint, executive corridor + 2 meeting rooms, CEO office, IT department, research office | 1, 2, 4 | Chapters 1-2 built by tool |
-| ServerRoom | Server room | 3 | Not started |
+| ServerRoom | Vestibule, server hall, maintenance room, emergency exit | 3 | Built by tool |
 | AILab | AI lab + ending | 5 | Not started |
 
 ## Headquarters, Chapter 1 area (built by CYBERTRACE > Build Headquarters)
@@ -29,3 +29,13 @@
 | Research office | 7.5 x 8 | Locked door (opens after the login puzzle), project board, server cabinet, **research terminal** (hidden folders, connections, mail, deleted DEADLOCK configs + hacker message) |
 
 **Flow:** IT door → Ethan refuses → show E01 → cipher (E06) → login records → research office → hacker message → Ethan's confession → security alert → save (chapter 3).
+
+## ServerRoom (Chapter 3, built by CYBERTRACE > Build Server Room)
+| Area | Size (m) | Key contents |
+|---|---|---|
+| Vestibule | 4 x 6 | Player start, security door (closes in the lockdown) |
+| Server hall | 18 x 18, 3.6 high | Rack walls, two island rows, open fight area, **network monitor (E07)**, **access terminal** (records, devices, deleted logs), **main console** (recover file → ambush), red alarm beacons |
+| Maintenance room | 3 x 4 | Where the attacker waits behind a locked door |
+| Emergency exit | 3 x 5 | Opens after the fight; walking in ends the chapter |
+
+**Lighting:** hall lights Mixed (they flicker), rack glow baked, red spot beacons realtime. **Flow:** investigate → recover file → lockdown → fight (third person) → E08 + recording → exit → save (chapter 4).

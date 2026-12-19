@@ -449,6 +449,7 @@ namespace Cybertrace.EditorTools
             EditorUtil.SetRefArray(sequencer, "chapters", new Object[] { chapterOne, chapterTwo });
             PlayerMovement player = Object.FindAnyObjectByType<PlayerMovement>();
             if (player != null) EditorUtil.SetRef(sequencer, "player", player.transform);
+            EditorUtil.SetString(sequencer, "nextSceneName", "ServerRoom"); // Chapter 3 (build it with Build Server Room)
         }
 
         // ================================================================== Dressing (called by Apply HQ Dressing)

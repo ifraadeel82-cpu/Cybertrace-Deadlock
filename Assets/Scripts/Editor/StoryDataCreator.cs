@@ -125,6 +125,48 @@ namespace Cybertrace.EditorTools
             Debug.Log("CYBERTRACE: Chapter 2 story data ready in Assets/Data.");
         }
 
+        [MenuItem("CYBERTRACE/Create Chapter 3 Story Data")]
+        public static void CreateChapterThree()
+        {
+            EditorUtil.EnsureFolder(EvidenceFolder);
+            EditorUtil.EnsureFolder(DialogueFolder);
+
+            Evidence("E07", "Network logs", "Server room, network monitor",
+                "Connection logs from the restricted server facility. One unknown device keeps reaching DEADLOCK's restricted services.",
+                "SRV-FACILITY-B \u2014 CONNECTION LOG\n" +
+                "01:12  DEV-7F3A  [unregistered]  \u2192  DEADLOCK/restricted-api   ALLOWED\n" +
+                "01:40  DEV-7F3A  [unregistered]  \u2192  DEADLOCK/config-store     ALLOWED\n" +
+                "02:05  DEV-7F3A  [unregistered]  \u2192  DEADLOCK/restricted-api   ALLOWED\n" +
+                "02:14  DEV-7F3A  \u2192  [external IP]   OUTBOUND   1.2 GB\n\n" +
+                "The same unknown device, again and again, with no registered owner.");
+
+            Evidence("E08", "Contractor access card", "Dropped by the attacker",
+                "An access card dropped by the masked attacker. It belongs to an external security contractor.",
+                "EXTERNAL SECURITY CONTRACTOR\nACCESS: RESTRICTED SERVER FACILITY\n\nName and photo scratched off.\n" +
+                "Someone gave an outsider access to the most restricted room in NEXUS.");
+
+            Dialogue("DLG_Ch3_Intro",
+                ("Alex", "The restricted server facility. Only a handful of people can get in here."),
+                ("Alex", "Whoever has been connecting to it left traces. Logs, records, devices. Let's find them."));
+
+            Dialogue("DLG_Ch3_Ambush",
+                ("Attacker", "You should have stopped looking."),
+                ("Alex", "Who sent you?"),
+                ("Attacker", "Give me the storage device."),
+                ("Alex", "No."));
+
+            Dialogue("DLG_Ch3_Recording",
+                ("Recorded message", "Target has recovered the evidence. Retrieve the storage device. Do not let them reach the archive."));
+
+            Dialogue("DLG_Ch3_Ending",
+                ("Alex", "He was hired to stop the investigation."),
+                ("Alex", "Someone inside NEXUS is paying outside security to hide this. I need to get out of here."));
+
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            Debug.Log("CYBERTRACE: Chapter 3 story data ready in Assets/Data.");
+        }
+
         private static void Evidence(string id, string title, string foundIn, string summary, string readable)
         {
             string path = $"{EvidenceFolder}/{id}_{title.Replace(" ", "")}.asset";

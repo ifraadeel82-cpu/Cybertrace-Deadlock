@@ -35,6 +35,10 @@ namespace Cybertrace.Player
         private bool canMove = true;
         private bool hasScriptedMove;
         private Vector2 scriptedMove;
+        private Transform faceTarget;
+
+        /// <summary>Combat: 1 = normal, lower while blocking or stunned.</summary>
+        public float SpeedMultiplier { get; set; } = 1f;
 
         /// <summary>Current walking speed. Will drive the walk/run animation later.</summary>
         public float CurrentSpeed => horizontalVelocity.magnitude;
@@ -53,6 +57,9 @@ namespace Cybertrace.Player
 
         public void ClearScriptedMove() => hasScriptedMove = false;
 
+        /// <summary>Combat: keep the body turned toward this target (null = normal turning).</summary>
+        public void SetFaceTarget(Transform target) => faceTarget = target;
+
         private void Awake()
         {
             controller = GetComponent<CharacterController>();
@@ -69,13 +76,21 @@ namespace Cybertrace.Player
             Vector3 moveDir = lookYaw * inputDir;
 
             // 2. Accelerate smoothly toward the target speed.
-            float targetSpeed = !hasScriptedMove && canMove && input.RunHeld ? runSpeed : walkSpeed;
+            float targetSpeed = (!hasScriptedMove && canMove && input.RunHeld ? runSpeed : walkSpeed) * SpeedMultiplier;
             horizontalVelocity = Vector3.MoveTowards(horizontalVelocity, moveDir * targetSpeed,
                                                      acceleration * Time.deltaTime);
 
             // 3. Turn the body.
             bool firstPerson = (cameraManager == null || cameraManager.CurrentView == ViewMode.FirstPerson) && !hasScriptedMove;
-            if (firstPerson)
+            if (faceTarget != null)
+            {
+                Vector3 toTarget = faceTarget.position - transform.position;
+                toTarget.y = 0f;
+                if (toTarget.sqrMagnitude > 0.01f)
+                    transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(toTarget),
+                                                                  turnSpeed * Time.deltaTime);
+            }
+            else if (firstPerson)
             {
                 transform.rotation = lookYaw;
             }

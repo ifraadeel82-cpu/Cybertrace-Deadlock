@@ -34,7 +34,7 @@ namespace Cybertrace.EditorTools
                 if (!(AssetImporter.GetAtPath(path) is ModelImporter importer)) continue;
 
                 string file = Path.GetFileNameWithoutExtension(path).ToLower();
-                bool loop = file.Contains("idle") || file.Contains("walk") || file.Contains("run") || file.Contains("talk") || file.Contains("typing");
+                bool loop = file.Contains("idle") || file.Contains("walk") || file.Contains("run") || file.Contains("talk") || file.Contains("typing") || file.Contains("block");
 
                 importer.animationType = ModelImporterAnimationType.Human;
                 importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
@@ -69,6 +69,21 @@ namespace Cybertrace.EditorTools
                 return;
             }
 
+            AttachAlex(player, model);
+
+            // Remember the model so other scenes (ServerRoom...) get Alex automatically.
+            HQDressingProfile profile = HeadquartersBuilder.GetOrCreateProfile();
+            profile.alexModel = model;
+            EditorUtility.SetDirty(profile);
+            AssetDatabase.SaveAssets();
+
+            EditorSceneManager.MarkSceneDirty(player.scene);
+            Debug.Log("CYBERTRACE: Alex is set up. Press Play and press V to see him in third person. Save the scene.");
+        }
+
+        /// <summary>Puts the Alex model on a Player (replacing the capsule) with the locomotion + combat Animator.</summary>
+        public static void AttachAlex(GameObject player, GameObject model)
+        {
             AnimatorController controller = BuildLocomotionController("AC_Alex");
 
             // Remove the old body (capsule or previous model)
@@ -92,9 +107,23 @@ namespace Cybertrace.EditorTools
             if (cameraManager != null) EditorUtil.SetRefArray(cameraManager, "bodyRenderers", renderers.Cast<Object>().ToArray());
             PlayerAnimator playerAnimator = player.GetComponent<PlayerAnimator>();
             if (playerAnimator != null) EditorUtil.SetRef(playerAnimator, "animator", animator);
+        }
 
-            EditorSceneManager.MarkSceneDirty(player.scene);
-            Debug.Log("CYBERTRACE: Alex is set up. Press Play and press V to see him in third person. Save the scene.");
+        [MenuItem("CYBERTRACE/Characters/7. Set Up Attacker (Chapter 3) From Selected Model", priority = 46)]
+        public static void SetUpAttacker()
+        {
+            GameObject model = SelectedModel();
+            if (model == null) return;
+            PrepareMixamo();
+            AnimatorController controller = BuildFighterController();
+            GameObject prefab = SaveCharacterPrefab(model, "Attacker", controller, null);
+
+            HQDressingProfile profile = HeadquartersBuilder.GetOrCreateProfile();
+            profile.attacker = prefab;
+            EditorUtility.SetDirty(profile);
+            AssetDatabase.SaveAssets();
+            if (GameObject.Find("Enemy_Attacker") != null) ServerRoomBuilder.ApplyCharacters(profile);
+            Debug.Log("CYBERTRACE: attacker prefab saved and added to the HQ_Dressing profile.");
         }
 
         [MenuItem("CYBERTRACE/Characters/3. Set Up Receptionist From Selected Model", priority = 42)]
@@ -220,6 +249,8 @@ namespace Cybertrace.EditorTools
             if (walk != null) tree.AddChild(walk, 2.5f);
             if (run != null) tree.AddChild(run, 5f);
 
+            AddCombatStates(controller, locomotion);
+
             if (interact != null)
             {
                 AnimatorStateMachine sm = controller.layers[0].stateMachine;
@@ -236,18 +267,103 @@ namespace Cybertrace.EditorTools
             return controller;
         }
 
+        /// <summary>
+        /// Combat animations (if the Mixamo files exist): Punch / Dodge / Hit triggers, Block and KnockedOut bools.
+        /// Any State transitions, so they can start from idle, walk or run.
+        /// </summary>
+        private static void AddCombatStates(AnimatorController controller, AnimatorState returnTo)
+        {
+            AnimationClip punch = FindClip("punch");
+            AnimationClip dodge = FindClip("dodge");
+            AnimationClip hit = FindClip("hitreaction", "head hit", "hit");
+            AnimationClip block = FindClip("block");
+            AnimationClip knockedOut = FindClip("knocked");
+            AnimatorStateMachine sm = controller.layers[0].stateMachine;
+
+            foreach (string trigger in new[] { "Punch", "Dodge", "Hit" })
+                if (!controller.parameters.Any(p => p.name == trigger)) controller.AddParameter(trigger, AnimatorControllerParameterType.Trigger);
+            foreach (string flag in new[] { "Block", "KnockedOut" })
+                if (!controller.parameters.Any(p => p.name == flag)) controller.AddParameter(flag, AnimatorControllerParameterType.Bool);
+
+            OneShot(sm, "Punch", punch, "Punch", returnTo, 0.1f);
+            OneShot(sm, "Dodge", dodge, "Dodge", returnTo, 0.05f);
+            OneShot(sm, "Hit", hit, "Hit", returnTo, 0.05f);
+            Held(sm, "Block", block, "Block", returnTo);
+            Held(sm, "KnockedOut", knockedOut, "KnockedOut", returnTo);
+        }
+
+        /// <summary>Any State --trigger--> state --(clip ends)--> returnTo.</summary>
+        private static void OneShot(AnimatorStateMachine sm, string name, AnimationClip clip, string trigger, AnimatorState returnTo, float blend)
+        {
+            if (clip == null) return;
+            AnimatorState state = sm.AddState(name);
+            state.motion = clip;
+            AnimatorStateTransition enter = sm.AddAnyStateTransition(state);
+            enter.AddCondition(AnimatorConditionMode.If, 0f, trigger);
+            enter.duration = blend;
+            enter.canTransitionToSelf = false;
+            AnimatorStateTransition back = state.AddTransition(returnTo);
+            back.hasExitTime = true;
+            back.exitTime = 0.85f;
+            back.duration = 0.15f;
+        }
+
+        /// <summary>Any State --bool true--> state, stays until the bool is false.</summary>
+        private static void Held(AnimatorStateMachine sm, string name, AnimationClip clip, string flag, AnimatorState returnTo)
+        {
+            if (clip == null) return;
+            AnimatorState state = sm.AddState(name);
+            state.motion = clip;
+            AnimatorStateTransition enter = sm.AddAnyStateTransition(state);
+            enter.AddCondition(AnimatorConditionMode.If, 0f, flag);
+            enter.duration = 0.12f;
+            enter.canTransitionToSelf = false;
+            AnimatorStateTransition back = state.AddTransition(returnTo);
+            back.AddCondition(AnimatorConditionMode.IfNot, 0f, flag);
+            back.duration = 0.2f;
+        }
+
+        /// <summary>The attacker: fight-idle/walk blend on Speed, plus the same combat states.</summary>
+        private static AnimatorController BuildFighterController()
+        {
+            AnimationClip idle = FindClip("fightidle", "fight idle", "boxing idle");
+            if (idle == null) idle = FindClip("idle");
+            AnimationClip walk = FindClip("walk");
+
+            EditorUtil.EnsureFolder(ControllerFolder);
+            string path = $"{ControllerFolder}/AC_Attacker.controller";
+            AssetDatabase.DeleteAsset(path);
+            AnimatorController controller = AnimatorController.CreateAnimatorControllerAtPath(path);
+            controller.AddParameter("Speed", AnimatorControllerParameterType.Float);
+            AnimatorState locomotion = controller.CreateBlendTreeInController("Locomotion", out BlendTree tree, 0);
+            tree.blendType = BlendTreeType.Simple1D;
+            tree.blendParameter = "Speed";
+            tree.useAutomaticThresholds = false;
+            if (idle != null) tree.AddChild(idle, 0f);
+            if (walk != null) tree.AddChild(walk, 2.4f);
+            AddCombatStates(controller, locomotion);
+            if (FindClip("punch") == null || FindClip("knocked") == null)
+                Debug.LogWarning("CYBERTRACE: fight animations missing in " + MixamoFolder + " (Punch, Block, Dodge, HitReaction, KnockedOut, FightIdle).");
+            return controller;
+        }
+
         /// <summary>Finds the first animation clip in the Mixamo folder whose FILE name contains any keyword.</summary>
         private static AnimationClip FindClip(params string[] keywords)
         {
-            foreach (string guid in AssetDatabase.FindAssets("t:Model", new[] { MixamoFolder }))
+            // Pass 1: exact file name ("idle" finds Idle.fbx, not FightIdle.fbx). Pass 2: name contains the keyword.
+            for (int pass = 0; pass < 2; pass++)
             {
-                string path = AssetDatabase.GUIDToAssetPath(guid);
-                string file = Path.GetFileNameWithoutExtension(path).ToLower();
-                if (!keywords.Any(k => file.Contains(k))) continue;
-                AnimationClip clip = AssetDatabase.LoadAllAssetsAtPath(path)
-                    .OfType<AnimationClip>()
-                    .FirstOrDefault(c => !c.name.StartsWith("__preview__"));
-                if (clip != null) return clip;
+                foreach (string guid in AssetDatabase.FindAssets("t:Model", new[] { MixamoFolder }))
+                {
+                    string path = AssetDatabase.GUIDToAssetPath(guid);
+                    string file = Path.GetFileNameWithoutExtension(path).ToLower();
+                    bool match = pass == 0 ? keywords.Any(k => file == k) : keywords.Any(k => file.Contains(k));
+                    if (!match) continue;
+                    AnimationClip clip = AssetDatabase.LoadAllAssetsAtPath(path)
+                        .OfType<AnimationClip>()
+                        .FirstOrDefault(c => !c.name.StartsWith("__preview__"));
+                    if (clip != null) return clip;
+                }
             }
             return null;
         }

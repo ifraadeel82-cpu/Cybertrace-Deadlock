@@ -26,11 +26,15 @@ namespace Cybertrace.EditorTools
         public Material wood;
 
         [Header("Characters (Rocketbox prefabs prepared with Set Up NPC / Set Up Dead Body)")]
+        [Tooltip("Alex's model (filled by Set Up Alex). New scenes such as ServerRoom use it automatically.")]
+        public GameObject alexModel;
         public GameObject receptionist;
         public GameObject securityGuard;
         public GameObject adrianBody;
         [Tooltip("Chapter 2: Ethan Cole, senior security engineer (Set Up Ethan Cole).")]
         public GameObject ethan;
+        [Tooltip("Chapter 3: masked attacker (Set Up Attacker).")]
+        public GameObject attacker;
 
         [Header("Reception")]
         public GameObject receptionDesk;
@@ -71,5 +75,7 @@ namespace Cybertrace.EditorTools
         public AudioClip computerClick;
         [Tooltip("Chapter 2 ending: security alert sound (optional, falls back to the notification sound).")]
         public AudioClip alertSound;
+        [Tooltip("Chapter 3 lockdown siren (optional, a siren made in code is used if empty).")]
+        public AudioClip alarmSound;
     }
 }

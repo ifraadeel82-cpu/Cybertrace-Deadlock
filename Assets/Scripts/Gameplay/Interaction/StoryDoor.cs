@@ -19,8 +19,11 @@ namespace Cybertrace.Gameplay
         [SerializeField] private Vector3 openOffset = new Vector3(0f, 0f, 1.4f);
         [SerializeField] private float openSeconds = 1.2f;
         [SerializeField] private AudioClip openSound;
+        [Tooltip("Open from the start (a story event can still close and lock it, e.g. the Chapter 3 lockdown).")]
+        [SerializeField] private bool startOpen = false;
 
         private bool open;
+        private Vector3? closedPosition;
 
         public override string PromptText => displayName + "  <color=#DB3845>(locked)</color>";
         public override bool CanInteract => base.CanInteract && !open;
@@ -35,9 +38,14 @@ namespace Cybertrace.Gameplay
             StoryFlags.FlagSet -= OnFlag;
         }
 
+        private void Awake()
+        {
+            if (panel != null) closedPosition = panel.localPosition;
+        }
+
         private void Start()
         {
-            if (StoryFlags.Has(unlockFlag)) Open(instant: true);
+            if (startOpen || StoryFlags.Has(unlockFlag)) Open(instant: true);
         }
 
         private void OnFlag(string flag)
@@ -51,20 +59,27 @@ namespace Cybertrace.Gameplay
                 NotificationUI.Instance.Show("ACCESS RESTRICTED", displayName + " is locked for now.");
         }
 
-        public void Open(bool instant)
+        public void Open(bool instant) => SetOpen(true, instant);
+
+        /// <summary>Story lockdown: slides the door shut and locks it (until Open is called again).</summary>
+        public void CloseAndLock(bool instant) => SetOpen(false, instant);
+
+        private void SetOpen(bool value, bool instant)
         {
-            if (open) return;
-            open = true;
+            if (open == value) return;
+            open = value;
             if (panel == null) return;
-            if (instant) panel.localPosition += openOffset;
-            else StartCoroutine(Slide());
+            StopAllCoroutines();
+            if (closedPosition == null) closedPosition = panel.localPosition;
+            Vector3 end = closedPosition.Value + (value ? openOffset : Vector3.zero);
+            if (instant) panel.localPosition = end;
+            else StartCoroutine(Slide(end));
         }
 
-        private IEnumerator Slide()
+        private IEnumerator Slide(Vector3 end)
         {
             if (openSound != null) AudioSource.PlayClipAtPoint(openSound, transform.position, 0.7f);
             Vector3 start = panel.localPosition;
-            Vector3 end = start + openOffset;
             for (float t = 0f; t < openSeconds; t += Time.deltaTime)
             {
                 panel.localPosition = Vector3.Lerp(start, end, Mathf.SmoothStep(0f, 1f, t / openSeconds));
