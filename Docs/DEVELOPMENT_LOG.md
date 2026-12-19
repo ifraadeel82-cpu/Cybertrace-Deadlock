@@ -108,3 +108,9 @@
 - `UIFocus`: `OwnersChanged` event + `OpenOwners`
 
 **Status:** written, syntax-checked. Not yet run inside Unity. Story connecting lines and E09/E10 text written by Claude (editable assets).
+
+## Step 5b: attacker jitter fix (2026-12-19)
+- `EnemyAI`: one CharacterController.Move per frame (gravity + walking together, in LateUpdate). Before, two moves per frame made
+  `isGrounded` flicker, gravity kept building while walking and the body jittered.
+- Approach uses hysteresis (start chasing beyond attack range, stop at 80% of it) and slows down near the player: no start/stop flicker.
+- Retreat is a short knock-back under the hit reaction (no backwards "moonwalk"); turning 360°/s; root motion forced off on the model.

@@ -22,7 +22,7 @@ namespace Cybertrace.Gameplay
 
         [Header("Movement")]
         [SerializeField] private float moveSpeed = 2.4f;
-        [SerializeField] private float turnSpeed = 540f;
+        [SerializeField] private float turnSpeed = 360f;
         [SerializeField] private float gravity = -20f;
 
         [Header("Attack")]
@@ -46,6 +46,8 @@ namespace Cybertrace.Gameplay
         private IHittable playerHittable;
         private Health playerHealth;
         private float verticalVelocity, nextAttackTime;
+        private Vector3 pendingMove;   // horizontal velocity for this frame (applied once, in LateUpdate)
+        private bool chasing;          // approach hysteresis: no start/stop flicker at the edge of attack range
         private int hitStreak;
         private float lastHitTime;
         private Coroutine action;
@@ -71,6 +73,11 @@ namespace Cybertrace.Gameplay
         private void Start()
         {
             animator = GetComponentInChildren<Animator>(); // the character model added by Apply Dressing
+            if (animator != null)
+            {
+                animator.applyRootMotion = false;                        // this script moves the body, not the clips
+                animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            }
         }
 
         /// <summary>Who to fight. In Idle the enemy waits until the target comes within detect range.</summary>
@@ -127,7 +134,6 @@ namespace Cybertrace.Gameplay
 
         private void Update()
         {
-            ApplyGravity();
             if (player == null) return;
 
             Vector3 toPlayer = player.position - transform.position;
@@ -149,9 +155,14 @@ namespace Cybertrace.Gameplay
                         SetSpeed(0f);
                         break; // player is down: stand over them
                     }
-                    if (distance > attackRange * 0.9f)
+                    // Start chasing when out of reach, stop a bit inside it (hysteresis = no jitter at the edge).
+                    if (distance > attackRange) chasing = true;
+                    else if (distance < attackRange * 0.8f) chasing = false;
+                    if (chasing)
                     {
-                        Move(toPlayer.normalized * moveSpeed, toPlayer);
+                        // Slow down near the player so he doesn't overshoot and turn back.
+                        float speed = moveSpeed * Mathf.Clamp01((distance - attackRange * 0.7f) / 1.0f + 0.35f);
+                        Move(toPlayer.normalized * speed, toPlayer);
                     }
                     else
                     {
@@ -222,7 +233,9 @@ namespace Cybertrace.Gameplay
             away.Normalize();
             for (float t = 0f; t < 0.5f; t += Time.deltaTime)
             {
-                Move(away * moveSpeed * 1.4f, -away); // back off while still facing the player
+                // Knocked back while facing the player. No walk cycle: the hit reaction plays instead.
+                Turn(-away);
+                pendingMove = away * moveSpeed * 1.4f * (1f - t / 0.5f);
                 yield return null;
             }
             SetSpeed(0f);
@@ -250,11 +263,23 @@ namespace Cybertrace.Gameplay
             IsWindingUp = false;
         }
 
+        /// <summary>Walk this frame (applied in LateUpdate together with gravity).</summary>
         private void Move(Vector3 velocity, Vector3 faceDirection)
         {
             Turn(faceDirection);
-            controller.Move(velocity * Time.deltaTime);
+            pendingMove = velocity;
             SetSpeed(velocity.magnitude);
+        }
+
+        // One CharacterController.Move per frame. Two moves (gravity, then walking) made isGrounded flicker,
+        // gravity built up while walking, and the body jittered.
+        private void LateUpdate()
+        {
+            if (!controller.enabled) { pendingMove = Vector3.zero; return; }
+            if (controller.isGrounded && verticalVelocity < 0f) verticalVelocity = -2f;
+            verticalVelocity += gravity * Time.deltaTime;
+            controller.Move((pendingMove + Vector3.up * verticalVelocity) * Time.deltaTime);
+            pendingMove = Vector3.zero;
         }
 
         private void Turn(Vector3 direction)
@@ -262,14 +287,6 @@ namespace Cybertrace.Gameplay
             direction.y = 0f;
             if (direction.sqrMagnitude < 0.001f) return;
             transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(direction), turnSpeed * Time.deltaTime);
-        }
-
-        private void ApplyGravity()
-        {
-            if (!controller.enabled) return;
-            if (controller.isGrounded && verticalVelocity < 0f) verticalVelocity = -2f;
-            verticalVelocity += gravity * Time.deltaTime;
-            controller.Move(Vector3.up * verticalVelocity * Time.deltaTime);
         }
 
         private void SetState(State state)
