@@ -11,7 +11,8 @@ namespace Cybertrace.Core
     /// </summary>
     public static class UIFocus
     {
-        private static readonly HashSet<object> openOwners = new HashSet<object>();
+        // Ordered: the last item is the menu on top (e.g. a puzzle opened over a computer).
+        private static readonly List<object> openOwners = new List<object>();
 
         public static bool IsAnyOpen => openOwners.Count > 0;
 
@@ -23,7 +24,8 @@ namespace Cybertrace.Core
 
         public static void Open(object owner)
         {
-            if (owner == null || !openOwners.Add(owner)) return;
+            if (owner == null || openOwners.Contains(owner)) return;
+            openOwners.Add(owner);
             LastChangedFrame = Time.frameCount;
             Changed?.Invoke(true);
         }
@@ -36,6 +38,9 @@ namespace Cybertrace.Core
         }
 
         public static bool IsOpen(object owner) => owner != null && openOwners.Contains(owner);
+
+        /// <summary>True if this menu is the top one, so it alone should react to keys like Tab/E.</summary>
+        public static bool IsTop(object owner) => openOwners.Count > 0 && ReferenceEquals(openOwners[openOwners.Count - 1], owner);
 
         // Clears leftovers between Play sessions (needed if "Enter Play Mode Options" skip domain reload).
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

@@ -180,7 +180,7 @@ namespace Cybertrace.EditorTools
             }
             else
             {
-                report.Note("Headquarters scene not built yet. Run CYBERTRACE > Build Headquarters (Chapter 1): it uses everything above.");
+                report.Note("Headquarters scene not built yet. Run CYBERTRACE > Build Headquarters (Chapters 1-2): it uses everything above.");
             }
 
             AssetDatabase.SaveAssets();

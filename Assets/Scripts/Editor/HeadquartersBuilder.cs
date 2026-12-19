@@ -12,8 +12,9 @@ using Cybertrace.Story;
 namespace Cybertrace.EditorTools
 {
     /// <summary>
-    /// Builds the NEXUS Headquarters scene for Chapter 1:
+    /// Builds the NEXUS Headquarters scene for Chapters 1 and 2:
     /// plaza -> reception -> security checkpoint -> executive corridor (+ meeting rooms) -> CEO office.
+    /// The Chapter 2 wing (IT department, research office) is added by HeadquartersChapter2Builder.
     /// Creates architecture with PBR materials, lights, light/reflection probes, post-processing,
     /// the player, evidence E01–E05, computers, NPC spots and the Chapter 1 director.
     /// Furniture and characters come from the HQ Dressing Profile (see Apply HQ Dressing).
@@ -25,13 +26,13 @@ namespace Cybertrace.EditorTools
         public const string ProfilePath = "Assets/Settings/HQ_Dressing.asset";
         private const string GeneratedFolder = "Assets/Art/Generated";
 
-        private const float Wall = 0.2f;
+        internal const float Wall = 0.2f;
 
         // ------------------------------------------------------------------ Materials
-        private static Material mPlaza, mMarble, mCarpet, mWoodFloor, mWall, mAccent, mCeiling, mWood,
+        internal static Material mPlaza, mMarble, mCarpet, mWoodFloor, mWall, mAccent, mCeiling, mWood,
                                 mMetal, mWhiteSolid, mGlass, mPanel, mTeal, mRed, mScreen, mPaper, mTape, mMarker;
 
-        [MenuItem("CYBERTRACE/Build Headquarters (Chapter 1)", priority = 20)]
+        [MenuItem("CYBERTRACE/Build Headquarters (Chapters 1-2)", priority = 20)]
         public static void Build()
         {
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
@@ -69,6 +70,7 @@ namespace Cybertrace.EditorTools
             Transform gameplay = new GameObject("Gameplay").transform;
             DialogueTrigger receptionist = BuildGameplay(gameplay, profile);
             BuildDirector(gameplay, rig, receptionist, profile);
+            HeadquartersChapter2Builder.AddRooms(profile); // IT department, research office, Chapter 2 + sequencer
             WireAudio(profile);
 
             new GameObject("Dressing");
@@ -94,7 +96,7 @@ namespace Cybertrace.EditorTools
 
         // ================================================================== Materials & sky
 
-        private static void LoadMaterials(HQDressingProfile p)
+        internal static void LoadMaterials(HQDressingProfile p)
         {
             mPlaza      = p.plazaFloor     ? p.plazaFloor     : EditorUtil.Lit("HQ_PlazaConcrete", new Color(0.42f, 0.43f, 0.45f), 0.25f);
             mMarble     = p.receptionFloor ? p.receptionFloor : EditorUtil.Lit("HQ_MarbleFloor", new Color(0.8f, 0.8f, 0.82f), 0.85f);
@@ -174,13 +176,13 @@ namespace Cybertrace.EditorTools
 
         // ================================================================== Architecture
 
-        private static void BuildPlaza(Transform root)
+        internal static void BuildPlaza(Transform root)
         {
             Transform t = Group(root, "Plaza");
             Box(t, "PlazaFloor", new Vector3(0f, -0.1f, -8f), new Vector3(24f, 0.2f, 16f), mPlaza);
         }
 
-        private static void BuildReception(Transform root)
+        internal static void BuildReception(Transform root)
         {
             Transform t = Group(root, "Reception");
             const float h = 6f;
@@ -196,8 +198,8 @@ namespace Cybertrace.EditorTools
             WallAlongX(t, "Wall_N", -7f, 7f, 12f, h, mAccent, (-2f, 2f, 3.2f));
 
             // NEXUS logo + teal strip on the north wall (left of the opening)
-            WorldText(t, "Logo", "NEXUS CYBERDEFENSE", new Vector3(-4.5f, 3.8f, 11.88f), 180f, 7f, 0.9f, 70, new Color(0f, 0.85f, 0.85f));
-            WorldText(t, "Tagline", "Every system has a guardian.", new Vector3(-4.5f, 3.1f, 11.88f), 180f, 7f, 0.4f, 30, new Color(0.8f, 0.85f, 0.9f));
+            WorldText(t, "Logo", "NEXUS CYBERDEFENSE", new Vector3(-4.5f, 3.8f, 11.88f), 0f, 7f, 0.9f, 70, new Color(0f, 0.85f, 0.85f));
+            WorldText(t, "Tagline", "Every system has a guardian.", new Vector3(-4.5f, 3.1f, 11.88f), 0f, 7f, 0.4f, 30, new Color(0.8f, 0.85f, 0.9f));
             Box(t, "LogoStrip", new Vector3(-4.5f, 2.6f, 11.88f), new Vector3(4.5f, 0.04f, 0.02f), mTeal, false);
 
             // Ceiling light panels (3 x 3 grid)
@@ -212,7 +214,7 @@ namespace Cybertrace.EditorTools
             Box(counter, "TealLine", new Vector3(-4f, 0.25f, 7.59f), new Vector3(3.6f, 0.03f, 0.02f), mTeal, false);
         }
 
-        private static void BuildCheckpoint(Transform root)
+        internal static void BuildCheckpoint(Transform root)
         {
             Transform t = Group(root, "SecurityCheckpoint");
             const float h = 3.2f;
@@ -230,7 +232,7 @@ namespace Cybertrace.EditorTools
                 for (int j = 0; j < 2; j++)
                     Box(t, "CCTV_Screen", new Vector3(-3.88f, 1.6f + j * 0.6f, 13.6f + i * 0.9f), new Vector3(0.02f, 0.5f, 0.82f), mScreen, false);
             WorldText(t, "Sign", "SECURITY CHECKPOINT", new Vector3(0f, 2.75f, 12.12f), 0f, 4f, 0.35f, 28, new Color(0.8f, 0.85f, 0.9f));
-            WorldText(t, "Warning", "AUTHORISED PERSONNEL ONLY", new Vector3(0f, 2.75f, 17.88f), 180f, 4f, 0.3f, 24, new Color(0.9f, 0.25f, 0.3f));
+            WorldText(t, "Warning", "AUTHORISED PERSONNEL ONLY", new Vector3(0f, 2.75f, 17.88f), 0f, 4f, 0.3f, 24, new Color(0.9f, 0.25f, 0.3f));
 
             // Built-in guard desk
             Transform desk = Group(t, "GuardDesk (built-in)");
@@ -238,7 +240,7 @@ namespace Cybertrace.EditorTools
             Box(desk, "Top", new Vector3(-2.68f, 1.03f, 15.5f), new Vector3(1.0f, 0.05f, 2.3f), mWood);
         }
 
-        private static void BuildCorridor(Transform root)
+        internal static void BuildCorridor(Transform root)
         {
             Transform t = Group(root, "ExecutiveCorridor");
             const float h = 3f;
@@ -276,10 +278,10 @@ namespace Cybertrace.EditorTools
                 Box(t, "Frame", new Vector3(-1.38f, 1.6f, z), new Vector3(0.04f, 1.0f, 1.7f), mMetal);
                 Box(t, "Screen", new Vector3(-1.355f, 1.6f, z), new Vector3(0.01f, 0.9f, 1.6f), mScreen, false);
             }
-            WorldText(t, "DeadlockSign", "DEADLOCK \u2014 AI SECURITY PLATFORM", new Vector3(-1.34f, 2.45f, 28f), 90f, 6f, 0.3f, 26, new Color(0f, 0.85f, 0.85f));
+            WorldText(t, "DeadlockSign", "DEADLOCK \u2014 AI SECURITY PLATFORM", new Vector3(-1.34f, 2.45f, 28f), -90f, 6f, 0.3f, 26, new Color(0f, 0.85f, 0.85f));
         }
 
-        private static void BuildCeoOffice(Transform root)
+        internal static void BuildCeoOffice(Transform root)
         {
             Transform t = Group(root, "CEOOffice");
             const float h = 3.2f;
@@ -312,7 +314,7 @@ namespace Cybertrace.EditorTools
 
         // ================================================================== Lighting
 
-        private static void BuildLighting()
+        internal static void BuildLighting()
         {
             Transform t = new GameObject("Lighting").transform;
 
@@ -342,7 +344,7 @@ namespace Cybertrace.EditorTools
             NewLight(t, "CrimeScene_RedAccent", LightType.Point, new Vector3(1.35f, 1.5f, 37.6f), new Color(0.9f, 0.15f, 0.2f), 0.5f, 2f, LightmapBakeType.Baked);
         }
 
-        private static Light NewLight(Transform parent, string name, LightType type, Vector3 position, Color color,
+        internal static Light NewLight(Transform parent, string name, LightType type, Vector3 position, Color color,
                                       float intensity, float range, LightmapBakeType bake)
         {
             GameObject go = new GameObject(name);
@@ -358,7 +360,7 @@ namespace Cybertrace.EditorTools
             return light;
         }
 
-        private static void BuildProbes()
+        internal static void BuildProbes()
         {
             Transform t = new GameObject("Probes").transform;
             // (centre, size) of each room
@@ -397,7 +399,7 @@ namespace Cybertrace.EditorTools
             group.probePositions = probePositions.ToArray();
         }
 
-        private static void BuildPostProcessing()
+        internal static void BuildPostProcessing()
         {
             string path = "Assets/Settings/PP_Headquarters.asset";
             VolumeProfile profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(path);
@@ -471,6 +473,13 @@ namespace Cybertrace.EditorTools
                 if (sfx != null) sfx.volume = 0.7f;
             }
 
+            var chapterTwo = Object.FindAnyObjectByType<ChapterTwoDirector>();
+            if (chapterTwo != null)
+            {
+                AudioClip alert = p.alertSound != null ? p.alertSound : p.notificationSound;
+                if (alert != null) EditorUtil.SetRef(chapterTwo, "alertSound", alert);
+            }
+
             var notification = Object.FindAnyObjectByType<Cybertrace.UI.NotificationUI>();
             if (notification != null && p.notificationSound != null) EditorUtil.SetRef(notification, "sound", p.notificationSound);
 
@@ -490,7 +499,7 @@ namespace Cybertrace.EditorTools
 
         // ================================================================== Gameplay
 
-        private static DialogueTrigger BuildGameplay(Transform root, HQDressingProfile profile)
+        internal static DialogueTrigger BuildGameplay(Transform root, HQDressingProfile profile)
         {
             EvidenceData e01 = StoryDataCreator.LoadEvidence("E01");
             EvidenceData e02 = StoryDataCreator.LoadEvidence("E02");
@@ -590,7 +599,7 @@ namespace Cybertrace.EditorTools
             return receptionist;
         }
 
-        private static void BuildDirector(Transform root, PlayerRig rig, DialogueTrigger receptionist, HQDressingProfile profile)
+        internal static void BuildDirector(Transform root, PlayerRig rig, DialogueTrigger receptionist, HQDressingProfile profile)
         {
             // Arrival camera: inside the lobby, filming Alex as he walks through the doors.
             CinemachineCamera arrival = new GameObject("Cam_Arrival").AddComponent<CinemachineCamera>();
@@ -624,7 +633,7 @@ namespace Cybertrace.EditorTools
             // Sounds are connected by WireAudio().
         }
 
-        private static DialogueTrigger NpcSpot(Transform parent, string name, Vector3 position, float yaw, string displayName,
+        internal static DialogueTrigger NpcSpot(Transform parent, string name, Vector3 position, float yaw, string displayName,
                                                DialogueData dialogue, DialogueData repeat)
         {
             GameObject go = new GameObject(name);
@@ -642,7 +651,7 @@ namespace Cybertrace.EditorTools
             return trigger;
         }
 
-        private static ComputerTerminal Terminal(Transform parent, string name, Vector3 position, Vector3 colliderSize,
+        internal static ComputerTerminal Terminal(Transform parent, string name, Vector3 position, Vector3 colliderSize,
                                                  string displayName, string terminalName, string user, params TerminalEntry[] entries)
         {
             GameObject go = new GameObject(name);
@@ -668,12 +677,16 @@ namespace Cybertrace.EditorTools
                 e.FindPropertyRelative("lockedText").stringValue = entries[i].lockedText ?? "ACCESS DENIED";
                 e.FindPropertyRelative("grantsEvidence").objectReferenceValue = entries[i].grantsEvidence;
                 e.FindPropertyRelative("setsFlag").stringValue = entries[i].setsFlag ?? "";
+                e.FindPropertyRelative("requiresFlag").stringValue = entries[i].requiresFlag ?? "";
+                e.FindPropertyRelative("puzzleId").stringValue = entries[i].puzzleId ?? "";
+                e.FindPropertyRelative("intrusionText").stringValue = entries[i].intrusionText ?? "";
+                e.FindPropertyRelative("intrusionSetsFlag").stringValue = entries[i].intrusionSetsFlag ?? "";
             }
             so.ApplyModifiedPropertiesWithoutUndo();
             return terminal;
         }
 
-        private static EvidenceItem EvidenceSpot(Transform parent, string name, Vector3 position, Vector3 colliderSize,
+        internal static EvidenceItem EvidenceSpot(Transform parent, string name, Vector3 position, Vector3 colliderSize,
                                                  EvidenceData evidence, string verb, string displayName, bool hide)
         {
             GameObject go = new GameObject(name);
@@ -776,9 +789,12 @@ namespace Cybertrace.EditorTools
             PlaceCharacter("NPC_Receptionist", p.receptionist);
             PlaceCharacter("NPC_SecurityGuard", p.securityGuard);
             PlaceCharacter("AdrianCross_BodySpot", p.adrianBody);
+
+            // Chapter 2 wing (only if it has been added)
+            HeadquartersChapter2Builder.ApplyChapter2Dressing(root, p);
         }
 
-        private static GameObject Place(Transform root, GameObject prefab, Vector3 position, float yaw)
+        internal static GameObject Place(Transform root, GameObject prefab, Vector3 position, float yaw)
         {
             if (prefab == null) return null;
             GameObject instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, root);
@@ -789,7 +805,7 @@ namespace Cybertrace.EditorTools
             return instance;
         }
 
-        private static void PlaceCharacter(string spotName, GameObject prefab)
+        internal static void PlaceCharacter(string spotName, GameObject prefab)
         {
             GameObject spot = GameObject.Find(spotName);
             if (spot == null) return;
@@ -803,7 +819,7 @@ namespace Cybertrace.EditorTools
             model.transform.localRotation = Quaternion.identity;
         }
 
-        private static void SetActiveIfFound(string name, bool active)
+        internal static void SetActiveIfFound(string name, bool active)
         {
             foreach (Transform t in Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
                 if (t.name == name) t.gameObject.SetActive(active);
@@ -811,7 +827,7 @@ namespace Cybertrace.EditorTools
 
         // ================================================================== Geometry helpers
 
-        private static Transform Group(Transform parent, string name)
+        internal static Transform Group(Transform parent, string name)
         {
             Transform t = new GameObject(name).transform;
             t.SetParent(parent, false);
@@ -819,7 +835,7 @@ namespace Cybertrace.EditorTools
         }
 
         /// <summary>Architectural box (floor slab, wall, trim) with collider and static flags for baking.</summary>
-        private static GameObject Box(Transform parent, string name, Vector3 centre, Vector3 size, Material material, bool collider = true)
+        internal static GameObject Box(Transform parent, string name, Vector3 centre, Vector3 size, Material material, bool collider = true)
         {
             GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cube);
             go.name = name;
@@ -834,7 +850,7 @@ namespace Cybertrace.EditorTools
         }
 
         /// <summary>Wall running along X at a fixed Z, with optional doorway openings (from x, to x, opening height).</summary>
-        private static void WallAlongX(Transform parent, string name, float x0, float x1, float z, float height, Material material,
+        internal static void WallAlongX(Transform parent, string name, float x0, float x1, float z, float height, Material material,
                                        params (float from, float to, float openHeight)[] openings)
         {
             float cursor = x0;
@@ -849,13 +865,13 @@ namespace Cybertrace.EditorTools
             if (x1 > cursor) Box(parent, name, new Vector3((cursor + x1) * 0.5f, height * 0.5f, z), new Vector3(x1 - cursor, height, Wall), material);
         }
 
-        private static void WallAlongZ(Transform parent, string name, float z0, float z1, float x, float height, Material material)
+        internal static void WallAlongZ(Transform parent, string name, float z0, float z1, float x, float height, Material material)
         {
             Box(parent, name, new Vector3(x, height * 0.5f, (z0 + z1) * 0.5f), new Vector3(Wall, height, z1 - z0), material);
         }
 
         /// <summary>Glass wall along X with metal mullions every ~2 m and an optional open doorway.</summary>
-        private static void GlassFacadeZ(Transform parent, float x0, float x1, float z, float height, float doorFrom, float doorTo)
+        internal static void GlassFacadeZ(Transform parent, float x0, float x1, float z, float height, float doorFrom, float doorTo)
         {
             Transform t = Group(parent, "GlassFacade");
             bool hasDoor = doorTo > doorFrom;
@@ -888,14 +904,14 @@ namespace Cybertrace.EditorTools
             }
         }
 
-        private static void GlassPanel(Transform t, float a, float b, float z, float height)
+        internal static void GlassPanel(Transform t, float a, float b, float z, float height)
         {
             if (b - a < 0.05f) return;
             Box(t, "Glass", new Vector3((a + b) * 0.5f, height * 0.5f, z), new Vector3(b - a, height, 0.03f), mGlass);
         }
 
         /// <summary>Glass partition along Z (corridor into meeting rooms) with framed glass doors.</summary>
-        private static void GlassPartitionAlongZ(Transform parent, float z0, float z1, float x, float height)
+        internal static void GlassPartitionAlongZ(Transform parent, float z0, float z1, float x, float height)
         {
             Transform t = Group(parent, "GlassPartition");
             Box(t, "Glass", new Vector3(x, height * 0.5f, (z0 + z1) * 0.5f), new Vector3(0.03f, height, z1 - z0), mGlass);
@@ -908,8 +924,11 @@ namespace Cybertrace.EditorTools
                 EditorUtil.Glass("HQ_FrostedGlass", new Color(0.9f, 0.95f, 0.97f, 0.55f), 0.4f), false);
         }
 
-        /// <summary>Crisp world-space text (logo, signs) using a small world canvas.</summary>
-        private static void WorldText(Transform parent, string name, string content, Vector3 position, float yaw,
+        /// <summary>
+        /// Crisp world-space text (logo, signs) using a small world canvas.
+        /// yaw = the direction the READER looks (a canvas reads correctly from behind its forward axis).
+        /// </summary>
+        internal static void WorldText(Transform parent, string name, string content, Vector3 position, float yaw,
                                       float widthMetres, float heightMetres, int fontSize, Color color)
         {
             GameObject go = new GameObject(name, typeof(RectTransform));
@@ -930,7 +949,7 @@ namespace Cybertrace.EditorTools
 
         // ================================================================== Small generated meshes
 
-        private static Mesh ShardMesh()
+        internal static Mesh ShardMesh()
         {
             string path = $"{GeneratedFolder}/Mesh_GlassShard.asset";
             Mesh mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
@@ -949,7 +968,7 @@ namespace Cybertrace.EditorTools
             return mesh;
         }
 
-        private static Mesh MarkerMesh()
+        internal static Mesh MarkerMesh()
         {
             string path = $"{GeneratedFolder}/Mesh_EvidenceMarker.asset";
             Mesh mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);

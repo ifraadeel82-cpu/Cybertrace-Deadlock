@@ -1,6 +1,5 @@
 using System.Collections;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using Unity.Cinemachine;
 using Cybertrace.Cameras;
 using Cybertrace.Core;
@@ -15,7 +14,7 @@ namespace Cybertrace.Story
     /// opening message -> arrival cinematic -> receptionist -> investigate -> USB on computer -> ending.
     /// Each step waits for the previous one, so the order is easy to read and change.
     /// </summary>
-    public class ChapterOneDirector : MonoBehaviour
+    public class ChapterOneDirector : ChapterDirector
     {
         [Header("Player")]
         [SerializeField] private PlayerMovement playerMovement;
@@ -37,18 +36,17 @@ namespace Cybertrace.Story
         [SerializeField] private AudioSource sfxSource;
         [SerializeField] private AudioClip notificationSound;
 
-        [Header("After the chapter")]
-        [Tooltip("Scene to load next (must be in Build Profiles). Empty = stay here.")]
-        [SerializeField] private string nextSceneName = "";
-
         [Header("Testing")]
         [Tooltip("Skip the opening + arrival to test investigation faster.")]
         [SerializeField] private bool skipIntro = false;
 
-        private IEnumerator Start()
+        private void Reset()
         {
-            yield return null; // let every UI script finish Awake/Start
+            chapterNumber = 1;
+        }
 
+        public override IEnumerator Run(bool startedFromSave)
+        {
             if (!skipIntro)
             {
                 yield return OpeningMessage();
@@ -162,6 +160,7 @@ namespace Cybertrace.Story
             yield return ScreenFader.Instance.FadeOut(1.5f);
             CinematicTextUI.Instance.Show("CHAPTER 1 COMPLETE", "THE DEAD CEO", UITheme.Teal);
 
+            StoryFlags.Set("ch1_complete"); // unlocks the Chapter 2 doors
             SaveSystem.Save(new SaveData
             {
                 chapter = 2,
@@ -171,16 +170,8 @@ namespace Cybertrace.Story
 
             yield return new WaitForSecondsRealtime(4f);
 
-            if (!string.IsNullOrEmpty(nextSceneName) && Application.CanStreamedLevelBeLoaded(nextSceneName))
-            {
-                SceneManager.LoadScene(nextSceneName);
-                yield break;
-            }
-
-            // No next scene yet: return control so the player can keep exploring.
+            // Screen stays black; the next chapter fades back in.
             CinematicTextUI.Instance.Hide();
-            yield return ScreenFader.Instance.FadeIn(1f);
-            Objectives.Set("Chapter 2 coming soon. Feel free to look around.");
             UIFocus.Close(this);
         }
 
@@ -189,9 +180,5 @@ namespace Cybertrace.Story
             if (sfxSource != null && clip != null) sfxSource.PlayOneShot(clip);
         }
 
-        private void OnDestroy()
-        {
-            UIFocus.Close(this);
-        }
     }
 }

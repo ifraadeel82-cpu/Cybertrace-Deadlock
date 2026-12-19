@@ -1,0 +1,86 @@
+using System.Collections;
+using UnityEngine;
+using Cybertrace.Core;
+using Cybertrace.Gameplay;
+using Cybertrace.UI;
+
+namespace Cybertrace.Story
+{
+    /// <summary>
+    /// Runs the chapters in this scene one after another (Chapter 1, then 2, ...).
+    /// Can start at a later chapter: from the save file ("Continue"), or for testing.
+    /// </summary>
+    [DefaultExecutionOrder(-50)] // restore the save before evidence objects run Start()
+    public class ChapterSequencer : MonoBehaviour
+    {
+        /// <summary>Set by the main menu's Continue button before loading the scene.</summary>
+        public static bool ContinueFromSave;
+
+        [SerializeField] private ChapterDirector[] chapters = new ChapterDirector[0];
+        [Tooltip("Testing: start at this chapter number (0 = normal: chapter 1, or the save when continuing).")]
+        [SerializeField] private int testStartChapter = 0;
+        [SerializeField] private Transform player;
+
+        private int startIndex;
+        private bool fromSave;
+
+        private void Awake()
+        {
+            int startChapter = 1;
+            SaveData save = SaveSystem.Load();
+
+            if (testStartChapter > 1)
+            {
+                startChapter = testStartChapter;
+            }
+            else if (ContinueFromSave && save != null)
+            {
+                startChapter = save.chapter;
+            }
+            ContinueFromSave = false;
+
+            startIndex = 0;
+            for (int i = 0; i < chapters.Length; i++)
+                if (chapters[i] != null && chapters[i].ChapterNumber == startChapter) startIndex = i;
+            fromSave = startIndex > 0;
+
+            if (fromSave)
+            {
+                // Same save chapter as the test? Use the real save; otherwise fake earlier progress.
+                if (save != null && save.chapter == startChapter)
+                {
+                    if (EvidenceManager.Instance != null) EvidenceManager.Instance.LoadCollected(save.evidenceIds);
+                    StoryFlags.Load(save.flags);
+                }
+                else chapters[startIndex].GrantEarlierProgress();
+                MovePlayerTo(chapters[startIndex].StartPoint); // before PlayerLook reads the facing in Start()
+            }
+        }
+
+        private IEnumerator Start()
+        {
+            yield return null; // let every UI script finish Awake/Start
+
+            for (int i = startIndex; i < chapters.Length; i++)
+            {
+                if (chapters[i] == null) continue;
+                yield return chapters[i].Run(fromSave && i == startIndex);
+            }
+
+            // Nothing left in this scene yet.
+            if (CinematicTextUI.Instance != null) CinematicTextUI.Instance.Hide();
+            if (ScreenFader.Instance != null) yield return ScreenFader.Instance.FadeIn(1f);
+            Objectives.Set("To be continued. Feel free to look around.");
+        }
+
+        private void MovePlayerTo(Transform point)
+        {
+            if (player == null || point == null) return;
+            // CharacterController overrides position changes while enabled, so switch it off briefly.
+            CharacterController cc = player.GetComponent<CharacterController>();
+            if (cc != null) cc.enabled = false;
+            player.SetPositionAndRotation(point.position, point.rotation);
+            if (cc != null) cc.enabled = true;
+        }
+    }
+}

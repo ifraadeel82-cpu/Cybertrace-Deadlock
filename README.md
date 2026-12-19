@@ -7,8 +7,9 @@
 3. In Unity: **Window > Package Manager > Unity Registry**, then install **Cinemachine** and **Input System** (Input System is usually already there).
 4. **Edit > Project Settings > Player > Active Input Handling** must be **Input System Package (New)** or **Both**. Unity restarts if you change it.
 5. Wait for scripts to compile (no red errors in Console).
-6. Chapter 1: follow `Docs/CHAPTER1_SETUP_GUIDE.md` (assets, then **CYBERTRACE > Build Headquarters (Chapter 1)**).
+6. Chapter 1: follow `Docs/CHAPTER1_SETUP_GUIDE.md` (assets, then **CYBERTRACE > Build Headquarters (Chapters 1-2)**).
 7. Textures, city sky, sounds: **CYBERTRACE > Install Environment Assets** (`Docs/ENVIRONMENT_ASSETS.md`).
+8. Chapter 2: `Docs/CHAPTER2_SETUP_GUIDE.md`.
 
 Images and sounds are stored with **Git LFS**: after cloning, run `git lfs pull` (GitHub's "Download ZIP" gives only pointer files).
 

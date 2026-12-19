@@ -9,6 +9,7 @@ namespace Cybertrace.Gameplay
     /// Singleton: one per scene, reachable from anywhere as EvidenceManager.Instance.
     /// Other scripts listen to EvidenceCollected (journal, notifications, chapter script).
     /// </summary>
+    [DefaultExecutionOrder(-100)] // exists before ChapterSequencer restores a save
     public class EvidenceManager : MonoBehaviour
     {
         public static EvidenceManager Instance { get; private set; }

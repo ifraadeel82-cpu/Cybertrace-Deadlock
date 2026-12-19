@@ -94,7 +94,7 @@ namespace Cybertrace.UI
 
         private bool AdvancePressed()
         {
-            bool pressed = advanceRequested || (input != null && input.UISubmitPressedThisFrame);
+            bool pressed = advanceRequested || (input != null && UIFocus.IsTop(this) && input.UISubmitPressedThisFrame);
             advanceRequested = false;
             return pressed;
         }

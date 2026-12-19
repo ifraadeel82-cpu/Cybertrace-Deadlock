@@ -63,7 +63,7 @@ EventSystem              Input System UI Input Module
 
 ### UI (HUD_Canvas)
 Each UI script builds its own layout in `Awake()` with `UIFactory`, so there are no references to forget.
-Order (bottom to top): Objective, Prompt, Notifications, Dialogue, Inspect, Journal, Computer, Fader, CinematicText.
+Order (bottom to top): Objective, Prompt, Notifications, Inspect, Journal, Computer, CipherPuzzle, LogPuzzle, Dialogue, Fader, CinematicText.
 
 ### Chapter flow (`ChapterOneDirector`)
 1. Opening message (decrypt + glitch) → 2. Arrival (third-person `Cam_Arrival`, scripted walk) → 3. Receptionist dialogue
@@ -80,3 +80,13 @@ Order (bottom to top): Objective, Prompt, Notifications, Dialogue, Inspect, Jour
 - **Real-world tiling**: `BoxUVMapper` swaps the cube mesh of textured boxes for a cached box mesh (`Assets/Art/Generated/Meshes`) with UVs in metres + lightmap UVs. Tiling 1 = 1 repeat per metre.
 - **Sky**: `M_HQ_Sky` (Skybox/Panoramic, latitude-longitude) with the HDRI; ambient light and reflections come from the sky.
 - **Audio**: `Audio_OfficeAmbience` (2D loop, volume 0.25) · `NotificationUI.sound` (evidence pop-ups) · `ChapterOneDirector.notificationSound` (story messages) · `UIAudio.clickSound` (every button with `UIClickSound`).
+
+## Chapter 2 systems (Step 3)
+- **Chapters:** `ChapterSequencer` (Gameplay) runs `ChapterOneDirector` then `ChapterTwoDirector`. **Test Start Chapter** = 2 skips to Chapter 2 (gives E01–E05 + Chapter 1 flags). Continue from save uses `ChapterSequencer.ContinueFromSave`.
+- **UIFocus:** ordered stack. `IsTop(owner)` = only the top menu reads keys.
+- **StoryDoor:** `unlockFlag` (IT: `ch1_complete`, research: `ch2_research_unlocked`), panel slides by `openOffset`.
+- **ScriptedInteractable:** prompt + action set by code (`SetAction`, `ClearAction`). Used for Ethan.
+- **Present evidence:** `JournalUI.OpenForPresent(question, callback)`; callback gets the clue or null.
+- **TerminalEntry extras:** `requiresFlag`, `puzzleId` (raises `ComputerUI.PuzzleRequested`; solved flag = `puzzle_<id>_solved`), `intrusionText` + `intrusionSetsFlag` (red takeover message).
+- **Puzzles:** `CipherPuzzleUI.Open(encrypted, answer, hint, onSolved)`: typed answer (case/spaces ignored), letter wheel helper. `LogPuzzleUI.Open(title, question, rows, correctRow, wrongHint, onSolved)`.
+- **Chapter 2 flags:** `ch2_ethan_refused`, `ch2_ethan_agreed`, `puzzle_ch2_caesar_solved`, `puzzle_ch2_logs_solved`, `ch2_research_unlocked`, `ch2_intrusion_seen`, `ch2_ethan_confronted`, `ch2_complete`. Save: chapter 3.

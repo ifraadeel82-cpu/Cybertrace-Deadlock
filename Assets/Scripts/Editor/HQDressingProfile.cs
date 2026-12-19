@@ -29,6 +29,8 @@ namespace Cybertrace.EditorTools
         public GameObject receptionist;
         public GameObject securityGuard;
         public GameObject adrianBody;
+        [Tooltip("Chapter 2: Ethan Cole, senior security engineer (Set Up Ethan Cole).")]
+        public GameObject ethan;
 
         [Header("Reception")]
         public GameObject receptionDesk;
@@ -53,6 +55,11 @@ namespace Cybertrace.EditorTools
         public GameObject cabinet;
         public GameObject drinksCart;
 
+        [Header("Chapter 2: IT department and research office")]
+        public GameObject officeDesk;
+        public GameObject serverRack;
+        public GameObject whiteboard;
+
         [Header("Evidence props")]
         public GameObject usbDrive;
         public GameObject tumbler;
@@ -62,5 +69,7 @@ namespace Cybertrace.EditorTools
         public AudioClip officeAmbience;
         public AudioClip notificationSound;
         public AudioClip computerClick;
+        [Tooltip("Chapter 2 ending: security alert sound (optional, falls back to the notification sound).")]
+        public AudioClip alertSound;
     }
 }

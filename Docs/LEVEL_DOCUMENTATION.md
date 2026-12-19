@@ -4,7 +4,7 @@
 |---|---|---|---|
 | TestScene (Scenes/Shared) | Test room: jump boxes, ramp, narrow corridor, desk | – | Built by menu tool |
 | MainMenu | Menu | – | Not started |
-| Headquarters | Plaza, reception, security checkpoint, executive corridor + 2 meeting rooms, CEO office (Ch1 part) | 1, 2, 4 | Chapter 1 area built by tool |
+| Headquarters | Plaza, reception, security checkpoint, executive corridor + 2 meeting rooms, CEO office, IT department, research office | 1, 2, 4 | Chapters 1-2 built by tool |
 | ServerRoom | Server room | 3 | Not started |
 | AILab | AI lab + ending | 5 | Not started |
 
@@ -21,3 +21,11 @@
 **Audio:** office ambience loop (2D), notification beep, UI clicks.
 **Lighting:** sun (mixed) + baked point lights, reflection probe per room, light probes for characters, global post-processing (`PP_Headquarters`).
 **Completion:** E01–E05 collected and the USB email read, then the ending plays.
+
+## Headquarters, Chapter 2 wing (west of the corridor)
+| Area | Size (m) | Key contents |
+|---|---|---|
+| IT department | 10.5 x 12 | Locked door (opens after Chapter 1), server racks, network operations wall, 5 workstations, **Ethan**, **Ethan's workstation (Caesar cipher → E06, login records)** |
+| Research office | 7.5 x 8 | Locked door (opens after the login puzzle), project board, server cabinet, **research terminal** (hidden folders, connections, mail, deleted DEADLOCK configs + hacker message) |
+
+**Flow:** IT door → Ethan refuses → show E01 → cipher (E06) → login records → research office → hacker message → Ethan's confession → security alert → save (chapter 3).

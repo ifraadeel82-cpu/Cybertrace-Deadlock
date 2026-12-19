@@ -84,3 +84,25 @@ A: Long loops would waste memory if fully loaded, so they stream from disk. Shor
 
 **Q: What is an AssetPostprocessor?**
 A: An editor callback that runs when Unity imports a file. We use it to set import settings automatically (normal map, sRGB off, no mipmaps for the sky).
+
+## Step 3: Chapter 2
+
+**Q: How does the Caesar cipher work?**
+A: Every letter moves the same number of places in the alphabet (shift 3: A→D, W→Z). To decode, move back 3. In code: `(letter - 'A' - shift + 26) % 26 + 'A'`. The `% 26` wraps Z back to A.
+
+**Q: How do chapters follow each other?**
+A: `ChapterSequencer` holds a list of `ChapterDirector`s and runs each one's `Run()` coroutine in order (`yield return chapter.Run()`). Each chapter is its own class that inherits the same base class: inheritance and polymorphism.
+
+**Q: How does a door stay locked until the right moment?**
+A: `StoryDoor` subscribes to the `StoryFlags.FlagSet` event. When its flag is set (e.g. `ch1_complete`), it slides the panel open with a coroutine. Observer pattern again.
+
+**Q: How does "show evidence to Ethan" work?**
+A: The journal opens in a special mode and returns the chosen clue through a callback (`Action<EvidenceData>`). The director checks its ID: E01 convinces Ethan, anything else doesn't.
+
+**Q: Why is UIFocus a stack?**
+A: Menus can open on top of each other (computer → cipher → dialogue). Only the top one (`IsTop`) reacts to keys, so one key press never triggers two menus.
+
+**Q: How do the puzzles talk to the computer?**
+A: A computer entry has a `puzzleId`. Opening it raises a static event; the chapter director listens, opens the puzzle, and when solved sets a flag and shows the entry. The computer doesn't need to know any puzzle.
+
+**Key methods:** `event Action<…>`, `yield return` (nested coroutines), `InputField`, `Keyboard.current`, `Transform.localPosition` (door slide), `[DefaultExecutionOrder]`.
