@@ -22,12 +22,19 @@ namespace Cybertrace.Core
         /// <summary>Fires with true when the first menu opens, false when the last one closes.</summary>
         public static event Action<bool> Changed;
 
+        /// <summary>Fires on every open/close (any menu), e.g. so the music can follow the top menu.</summary>
+        public static event Action OwnersChanged;
+
+        /// <summary>The open menus, oldest first (the last one is on top).</summary>
+        public static IReadOnlyList<object> OpenOwners => openOwners;
+
         public static void Open(object owner)
         {
             if (owner == null || openOwners.Contains(owner)) return;
             openOwners.Add(owner);
             LastChangedFrame = Time.frameCount;
             Changed?.Invoke(true);
+            OwnersChanged?.Invoke();
         }
 
         public static void Close(object owner)
@@ -35,6 +42,7 @@ namespace Cybertrace.Core
             if (owner == null || !openOwners.Remove(owner)) return;
             LastChangedFrame = Time.frameCount;
             Changed?.Invoke(IsAnyOpen);
+            OwnersChanged?.Invoke();
         }
 
         public static bool IsOpen(object owner) => owner != null && openOwners.Contains(owner);
@@ -48,6 +56,7 @@ namespace Cybertrace.Core
         {
             openOwners.Clear();
             Changed = null;
+            OwnersChanged = null;
             LastChangedFrame = -1;
         }
     }

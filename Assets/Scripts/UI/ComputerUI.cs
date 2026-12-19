@@ -13,8 +13,11 @@ namespace Cybertrace.UI
     /// Simulated computer desktop: file list on the left, file contents on the right.
     /// Opening some files gives evidence or sets story flags.
     /// </summary>
-    public class ComputerUI : MonoBehaviour
+    public class ComputerUI : MonoBehaviour, IMusicMoodSource
     {
+        /// <summary>Music while this screen is open (see MusicManager).</summary>
+        public MusicMood Mood => MusicMood.Investigation;
+
         public static ComputerUI Instance { get; private set; }
 
         /// <summary>

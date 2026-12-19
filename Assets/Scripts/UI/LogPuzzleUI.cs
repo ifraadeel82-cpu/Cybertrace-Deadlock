@@ -13,8 +13,11 @@ namespace Cybertrace.UI
     /// presses Flag. Wrong answers show a hint; the right one calls the solved callback.
     /// Reused later for network logs (Chapter 3) and configuration comparison (Chapter 5).
     /// </summary>
-    public class LogPuzzleUI : MonoBehaviour
+    public class LogPuzzleUI : MonoBehaviour, IMusicMoodSource
     {
+        /// <summary>Music while this screen is open (see MusicManager).</summary>
+        public MusicMood Mood => MusicMood.Tension;
+
         public static LogPuzzleUI Instance { get; private set; }
 
         private GameObject root;

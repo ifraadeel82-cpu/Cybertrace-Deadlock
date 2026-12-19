@@ -17,8 +17,11 @@ namespace Cybertrace.UI
     /// Enter or the Decrypt button checks the answer (case and extra spaces are ignored).
     /// Works on Android: tapping the answer box opens the phone keyboard.
     /// </summary>
-    public class CipherPuzzleUI : MonoBehaviour
+    public class CipherPuzzleUI : MonoBehaviour, IMusicMoodSource
     {
+        /// <summary>Music while this screen is open (see MusicManager).</summary>
+        public MusicMood Mood => MusicMood.Tension;
+
         public static CipherPuzzleUI Instance { get; private set; }
 
         private const string Alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";

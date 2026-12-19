@@ -70,6 +70,7 @@ namespace Cybertrace.Story
         public override IEnumerator Run(bool startedFromSave)
         {
             ComputerUI.PuzzleRequested += OnPuzzleRequested;
+            MusicManager.SetBase(MusicMood.Calm);
 
             // ---- Title card, then fade in
             UIFocus.Open(this);
@@ -90,6 +91,7 @@ namespace Cybertrace.Story
             Objectives.Set("Convince Ethan: show him what Adrian left behind.");
             ethan.SetAction("Show evidence to", "Ethan", AskForEvidence);
             yield return WaitForFlag(FlagEthanAgreed);
+            MusicManager.SetBase(MusicMood.Investigation);
             ethan.SetAction("Talk to", "Ethan", () => DialogueUI.Instance.Play(ethanHint));
 
             // ---- 3. Caesar cipher on Ethan's workstation
@@ -105,6 +107,7 @@ namespace Cybertrace.Story
             StoryFlags.Set(FlagResearchUnlocked);
             Objectives.Set("Search the research office computer for the deleted DEADLOCK files.");
             yield return WaitForFlag(FlagIntrusion);
+            MusicManager.Push(this, MusicMood.Tension); // the hacker's message, until the chapter ends
             while (UIFocus.IsAnyOpen) yield return null;
 
             // ---- 6. Confront Ethan
@@ -174,6 +177,8 @@ namespace Cybertrace.Story
             yield return DialogueUI.Instance.PlayAndWait(endingDialogue);
 
             UIFocus.Open(this);
+            MusicManager.Pop(this);
+            MusicManager.SetBase(MusicMood.Reveal);
             yield return ScreenFader.Instance.FadeOut(1.5f);
             CinematicTextUI.Instance.Show("CHAPTER 2 COMPLETE", "THE ENCRYPTED TRUTH", UITheme.Teal);
 

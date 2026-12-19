@@ -66,6 +66,7 @@ namespace Cybertrace.Story
         {
             if (accessCard != null) accessCard.gameObject.SetActive(false);
             if (commDevice != null) commDevice.gameObject.SetActive(false);
+            MusicManager.SetBase(MusicMood.Investigation);
 
             // ---- Title, fade in
             UIFocus.Open(this);
@@ -215,6 +216,7 @@ namespace Cybertrace.Story
         {
             Objectives.Set("");
             UIFocus.Open(this);
+            MusicManager.SetBase(MusicMood.Reveal);
             yield return ScreenFader.Instance.FadeOut(1.5f);
             alarm.SetAlarm(false);
             CinematicTextUI.Instance.Show("CHAPTER 3 COMPLETE", "THE NETWORK GHOST", UITheme.Teal);

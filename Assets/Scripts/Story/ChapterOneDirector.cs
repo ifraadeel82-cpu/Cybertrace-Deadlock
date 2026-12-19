@@ -65,6 +65,7 @@ namespace Cybertrace.Story
         // ---------------------------------------------------------------- 1. Opening
         private IEnumerator OpeningMessage()
         {
+            MusicManager.SetBase(MusicMood.Tension); // the hacked message
             UIFocus.Open(this);
             ScreenFader.Instance.SetBlack(true);
             yield return new WaitForSecondsRealtime(1.2f);
@@ -88,6 +89,7 @@ namespace Cybertrace.Story
         // ---------------------------------------------------------------- 2. Arrival
         private IEnumerator Arrival()
         {
+            MusicManager.SetBase(MusicMood.Calm);
             UIFocus.Open(this);
             bool useShot = arrivalCamera != null;
 
@@ -130,10 +132,13 @@ namespace Cybertrace.Story
         {
             EvidenceManager evidence = EvidenceManager.Instance;
             int total = requiredEvidence.Length;
+            MusicManager.SetBase(MusicMood.Calm);
+            bool investigating = false;
 
             while (evidence.CountCollected(requiredEvidence) < total)
             {
                 int found = evidence.CountCollected(requiredEvidence);
+                if (found > 0 && !investigating) { investigating = true; MusicManager.SetBase(MusicMood.Investigation); } // first clue found
                 if (found > 0)
                     Objectives.Set($"Investigate Adrian Cross's office  ({found}/{total} evidence)");
                 yield return new WaitForSeconds(0.25f);
@@ -157,6 +162,7 @@ namespace Cybertrace.Story
             if (DialogueUI.Instance != null) yield return DialogueUI.Instance.PlayAndWait(endingDialogue);
 
             UIFocus.Open(this);
+            MusicManager.SetBase(MusicMood.Reveal);
             yield return ScreenFader.Instance.FadeOut(1.5f);
             CinematicTextUI.Instance.Show("CHAPTER 1 COMPLETE", "THE DEAD CEO", UITheme.Teal);
 

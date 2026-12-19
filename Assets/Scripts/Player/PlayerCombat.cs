@@ -68,6 +68,7 @@ namespace Cybertrace.Player
             busy = dodging = blocking = false;
             movement.SetFaceTarget(enemy);
             movement.SpeedMultiplier = 1f;
+            MusicManager.Push(this, MusicMood.Combat);
         }
 
         public void EndCombat()
@@ -78,6 +79,7 @@ namespace Cybertrace.Player
             movement.SetFaceTarget(null);
             movement.SpeedMultiplier = 1f;
             StopAllCoroutines();
+            MusicManager.Pop(this);
         }
 
         private void Update()

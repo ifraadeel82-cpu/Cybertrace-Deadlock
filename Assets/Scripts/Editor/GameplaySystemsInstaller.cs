@@ -30,6 +30,7 @@ namespace Cybertrace.EditorTools
             if (manager == null) manager = new GameObject("GameSystems").AddComponent<EvidenceManager>();
             EditorUtil.SetRefArray(manager, "allEvidence", EditorUtil.FindAllAssets<EvidenceData>());
             if (manager.GetComponent<UIAudio>() == null) manager.gameObject.AddComponent<UIAudio>(); // UI click sounds
+            MusicInstaller.AddTo(); // situation-based music (MusicManager + mood tracks)
 
             if (Object.FindAnyObjectByType<JournalUI>() == null)
             {
