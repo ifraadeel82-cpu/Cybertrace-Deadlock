@@ -209,3 +209,4 @@ idle model (also undoing the earlier seat moves saved in the scene). Coffee drin
 - 7k: `PlayerInteractor` now looks through invisible trigger volumes (dark-zone post-processing boxes) instead of stopping at them,
   so the E prompt can't be hidden by a zone between Alex and a person or computer. Solid walls still block.
 
+- 7l: reception waiting-area visitor chairs and floor tea set removed (user request).

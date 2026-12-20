@@ -311,12 +311,10 @@ namespace Cybertrace.EditorTools
             bool ch4Wing = GameObject.Find(HeadquartersChapter4Builder.WingName) != null;
 
             // ---- Props: reception and checkpoint
-            OnTable(root, p.teaSet, new Vector3(3.9f, 0f, 5.4f), 20f, 0.45f, false);
+            // (Reception waiting-area chairs and tea set removed at the user's request.)
             OnTable(root, p.coffeeCup, new Vector3(-3.55f, 0f, 7.85f), 30f, 0f, true);   // reception desk
             OnTable(root, p.coffeeCup, new Vector3(-2.75f, 0f, 15.95f), -40f, 0f, true); // guard desk
             HeadquartersBuilder.Place(root, p.coffeeCart, new Vector3(-6.45f, 0f, 3.4f), 90f);
-            HeadquartersBuilder.Place(root, p.visitorChair, new Vector3(2.45f, 0f, 4.5f), 90f);   // waiting area, facing the sofas
-            HeadquartersBuilder.Place(root, p.visitorChair, new Vector3(2.45f, 0f, 6.3f), 90f);
             Transform drinkers = HeadquartersBuilder.Group(root, "CoffeeDrinkers");
             // (Coffee-drinking people removed at the user's request: the drinking animation didn't look right.)
             HeadquartersBuilder.Place(root, p.wallClock, new Vector3(6.89f, 2.35f, 5.4f), -90f);
