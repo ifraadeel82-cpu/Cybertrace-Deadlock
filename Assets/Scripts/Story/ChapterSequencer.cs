@@ -33,9 +33,11 @@ namespace Cybertrace.Story
             SaveData save = SaveSystem.Load();
 
             // Default: the first chapter in this scene (1 in Headquarters, 3 in ServerRoom...).
+            // Coming from the previous scene (or Continue): always the save, so a Test Start Chapter left in this scene
+            // can never break the chapter-by-chapter play-through. Test Start Chapter only applies when you press Play here.
             int startChapter = chapters[0].ChapterNumber;
-            if (testStartChapter > 0) startChapter = testStartChapter;
-            else if (ContinueFromSave && save != null) startChapter = save.chapter;
+            if (ContinueFromSave && save != null) startChapter = save.chapter;
+            else if (testStartChapter > 0) startChapter = testStartChapter;
             ContinueFromSave = false;
 
             startIndex = 0;

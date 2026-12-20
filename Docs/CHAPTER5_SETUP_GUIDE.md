@@ -158,3 +158,25 @@ Check: Marcus stands normally and faces Alex while talking; fists only in the fi
 Steps: unzip `Step7q_Marcus_TPose.zip` with **Replace**, open **AILab**, **Build AI Lab (Chapter 5)** > **Rebuild**, Ctrl+S.
 In the Console you should see `CYBERTRACE: AC_Marcus built. Idle: ..., Walk: ...` and `CYBERTRACE: MarcusReed_Fighter OK`.
 If a red CYBERTRACE line about Marcus appears instead, send a screenshot of it.
+
+## N. Step 7r: full game in order + Marcus crash fix
+
+- **Marcus crash** (the real T-pose cause): Build AI Lab stopped with "HQDressingProfile has been destroyed" right after making
+  Marcus, so his animated model was never placed and the scene wasn't saved. The profile is now re-loaded before it's written.
+- **Play the whole game**: new menu **CYBERTRACE > Set Up Full Game (Chapter 1 to The End)**. It turns off Test Start Chapter
+  and Skip Intro in every scene, checks the links (Ch2 -> ServerRoom, Ch3 -> Headquarters, Ch4 -> AILab, Ch5 -> Headquarters
+  for the epilogue), puts Headquarters, ServerRoom, AILab first in Build Settings, deletes the old save and opens Headquarters.
+- When a scene is loaded from the previous chapter, it always continues from the save (a leftover Test Start Chapter can't
+  break the order any more).
+- LipSync warning (FindObjectsSortMode is obsolete) fixed.
+
+Steps:
+1. Unzip `Step7r_FullGame.zip` with **Replace**, wait for Unity to compile.
+2. Open **AILab**, run **Build AI Lab (Chapter 5)** > **Rebuild**. The Console must show `MarcusReed_Fighter OK` and **no** red
+   "has been destroyed" error. Ctrl+S, Generate Lighting.
+3. Run **CYBERTRACE > Set Up Full Game (Chapter 1 to The End)**. Read the window: every line should be [OK].
+4. Press **Play** in Headquarters and play: Chapter 1, 2, then the Server Room (3), back to HQ (4), the AI Lab (5), the epilogue
+   and THE END. Each new scene loads by itself.
+
+For testing one chapter again later: set Test Start Chapter on that scene's ChapterSequencer, and run the menu again before a
+full play-through.

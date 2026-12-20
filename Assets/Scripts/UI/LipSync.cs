@@ -145,7 +145,7 @@ namespace Cybertrace.UI
             Camera cam = Camera.main;
             Transform best = null;
             float bestDistance = float.MaxValue;
-            foreach (Animator a in FindObjectsByType<Animator>(FindObjectsSortMode.None))
+            foreach (Animator a in FindObjectsByType<Animator>())
             {
                 if (!a.isActiveAndEnabled) continue;
                 bool match = false;

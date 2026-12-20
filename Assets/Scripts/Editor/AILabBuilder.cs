@@ -544,7 +544,11 @@ namespace Cybertrace.EditorTools
             if (p.marcus == null)
                 Debug.LogWarning("CYBERTRACE: Marcus is not set up yet, so Chapter 5 uses a stand-in body. Select his Rocketbox .fbx, " +
                                  "run Characters > 0 then 10, then open AILab and run CYBERTRACE > Apply AI Lab Characters.");
-            p.marcusFighter = FighterVariant(p.marcus, "MarcusReed_Fighter");
+            GameObject fighter = FighterVariant(p.marcus, "MarcusReed_Fighter");
+            // Saving the controller/prefab can unload the profile object we were given ("has been destroyed"):
+            // load it again from disk before writing to it. (This crash stopped Marcus being placed = T-pose.)
+            if (p == null) p = GetOrCreateProfile();
+            p.marcusFighter = fighter;
             EditorUtility.SetDirty(p);
             AssetDatabase.SaveAssets();
 

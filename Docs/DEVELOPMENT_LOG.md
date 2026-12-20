@@ -248,3 +248,9 @@ User: Marcus T-posed in Chapter 5 (robotic walk, no fall). Console: "Animator is
 Exact cause not reproducible here; most likely deleting and re-creating AC_Marcus in the same step left the prefab's controller
 reference missing. Now the asset is cleared in place (`FreshController`), the prefab is verified after saving (controller +
 Humanoid avatar), and `EnemyAI.fallbackController` (wired by the builder) is assigned at runtime if the Animator has none.
+
+## Step 7r: full game in order, Marcus crash (2026-12-21)
+User's Console: MissingReferenceException "HQDressingProfile has been destroyed" at AILabBuilder.ApplyCharacters after
+FighterVariant: saving the controller/prefab unloaded the profile instance, the build aborted before Marcus was placed (T-pose).
+Fix: reload the profile (`if (p == null) p = GetOrCreateProfile()`). User asked for chapter-by-chapter continuity: new
+`FullGameSetup` menu; `ChapterSequencer` prefers the save when a scene is loaded by the previous chapter.
