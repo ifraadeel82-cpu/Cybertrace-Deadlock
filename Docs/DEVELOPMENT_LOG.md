@@ -204,4 +204,6 @@ nothing and sips non-stop.
 User: don't seat Ethan or make anyone drink coffee (animations didn't look right); characters Alex talks to in Chapter 4 should not
 be animated sitting/typing. `StandNpc` puts Ethan, Olivia, Victoria and Marcus back on their original spots with their standing
 idle model (also undoing the earlier seat moves saved in the scene). Coffee drinkers are no longer placed. Typing background staff stay.
+- 7j: a coffee/office worker made from the same Rocketbox model as Ethan looked like "Ethan drinking coffee" (and had no E prompt,
+  because it isn't Ethan). Characters > 11 now skips any model whose file name matches a main character's, in any folder.
 

@@ -163,7 +163,7 @@ namespace Cybertrace.EditorTools
             var used = new StringBuilder();
             for (int i = 0; i < models.Count; i++) used.AppendLine($"  {i + 1}. {models[i].name}{(i < DeskSeats ? "  (typing)" : "  (coffee)")}");
             Debug.Log("CYBERTRACE: people used for Characters > 11:\n" + used + notes);
-            EditorUtility.DisplayDialog("CYBERTRACE", $"{models.Count} different people found.\n\n{used}" +
+            EditorUtility.DisplayDialog("CYBERTRACE", $"{models.Count} different people found.\n\n{used}\n{notes}" +
                 (models.Count < DeskSeats + 2 ? $"\nTip: {DeskSeats + 2} different people (5 typists + 2 coffee drinkers) means nobody repeats." : ""), "OK");
             Debug.Log($"CYBERTRACE: {prefabs.Count} office worker(s) and {drinkers.Count} coffee drinker(s) saved to the HQ_Dressing profile" +
                       (HeadquartersBuilder.HeadquartersIsOpen() ? " and seated at the desks. Save the scene." : ". Run Apply Polish or Apply HQ Dressing."));
@@ -195,8 +195,20 @@ namespace Cybertrace.EditorTools
             var merged = new List<GameObject>();
             foreach (GameObject m in models)
                 if (m != null && names.Add(PersonKey(AssetDatabase.GetAssetPath(m)))) merged.Add(m);  // new picks first...
+            var mains = new HashSet<string>();
+            foreach (GameObject main in new[] { p.alexModel, p.receptionist, p.securityGuard, p.adrianBody, p.ethan, p.attacker,
+                                                p.victoria, p.olivia, p.marcus })
+            {
+                if (main == null) continue;
+                GameObject src = PrefabUtility.GetCorrespondingObjectFromOriginalSource(main);
+                mains.Add(PersonKey(AssetDatabase.GetAssetPath(src != null ? src : main)));
+            }
             foreach (GameObject m in earlier)
-                if (m != null && names.Add(PersonKey(AssetDatabase.GetAssetPath(m)))) merged.Add(m);  // ...then earlier ones
+            {
+                if (m == null) continue;
+                string key = PersonKey(AssetDatabase.GetAssetPath(m));
+                if (!mains.Contains(key) && names.Add(key)) merged.Add(m);  // ...then earlier ones (never a main character)
+            }
             if (merged.Count > DeskSeats + 2) merged.RemoveRange(DeskSeats + 2, merged.Count - (DeskSeats + 2));
             models.Clear();
             models.AddRange(merged);
@@ -246,13 +258,14 @@ namespace Cybertrace.EditorTools
             paths.Sort();
 
             var mainPaths = new HashSet<string>();
+            var mainPeople = new HashSet<string>(); // same Rocketbox person copied into another folder counts too
             foreach (GameObject main in new[] { p.alexModel, p.receptionist, p.securityGuard, p.adrianBody, p.ethan, p.attacker,
                                                 p.victoria, p.olivia, p.marcus })
             {
                 if (main == null) continue;
                 GameObject source = PrefabUtility.GetCorrespondingObjectFromOriginalSource(main);
                 string sp = AssetDatabase.GetAssetPath(source != null ? source : main);
-                if (!string.IsNullOrEmpty(sp)) mainPaths.Add(sp);
+                if (!string.IsNullOrEmpty(sp)) { mainPaths.Add(sp); mainPeople.Add(PersonKey(sp)); }
             }
 
             var people = new List<GameObject>();
@@ -262,7 +275,11 @@ namespace Cybertrace.EditorTools
                 if (!(AssetImporter.GetAtPath(path) is ModelImporter)) continue;
                 GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(path);
                 if (model == null || model.GetComponentInChildren<SkinnedMeshRenderer>(true) == null) continue; // animation-only FBX
-                if (mainPaths.Contains(path)) { notes.AppendLine($"Skipped {model.name}: already a main character."); continue; }
+                if (mainPaths.Contains(path) || mainPeople.Contains(PersonKey(path)))
+                {
+                    notes.AppendLine($"Skipped {model.name}: looks exactly like a main character (Alex, Ethan, Olivia, Victoria, Marcus...).");
+                    continue;
+                }
                 // Rocketbox ships each person twice: Name.fbx and Name_facial.fbx (same body + face shapes). One person.
                 string file = PersonKey(path);
                 if (seen.ContainsKey(file))
