@@ -177,3 +177,11 @@ Reported: Marcus not visible in Chapter 5, Alex's movement not 360 degrees, play
 - `PlayerMovement.faceTargetRange` (3.5 m): combat lock-on only up close.
 - Chapter 5: Marcus's renderers forced on (`updateWhenOffscreen`), clear Console error if he has no model.
 
+## Step 7d: lab clean-up, Marcus door path, keyboards, worker variety (2026-12-20)
+Reported: Marcus can't come through the door, typists have no keyboard, side characters all the same, cups without a table in the AI Lab.
+- `HeadquartersBuilder.HeadquartersIsOpen()`: ApplyDressing (and the Characters menus that call it) only dress Headquarters.
+  Cause: Characters > 10/11 were run with AILab open, which also has a "Dressing" group.
+- `ChapterFiveDirector.MarcusArrives`: waits for the door, walks to a point just inside the doorway, then to his stop point.
+- `PolishTool.MakeKeyboard`: keyboard + mouse modelled in code (no CC0 keyboard on Poly Haven) fills the empty Keyboard slot.
+- `PolishTool.SelectedPeople`: Characters > 11 takes a folder or models, skips animation-only FBX, main characters and duplicates; popup lists them.
+

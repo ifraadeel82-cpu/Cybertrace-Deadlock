@@ -231,6 +231,13 @@ namespace Cybertrace.Story
             MakeVisible(marcus.gameObject);
             marcus.SetTarget(playerMovement.transform);
             playerLook.LookAtPoint(entranceDoor.transform.position + Vector3.up * 1.6f);
+            // Straight through the doorway first (a diagonal line would clip the door frame), then to his spot.
+            Vector3 door = entranceDoor.transform.position;
+            Vector3 inside = new Vector3(door.x, marcus.transform.position.y, door.z) + entranceDoor.transform.forward * 1.2f;
+            if (Vector3.Dot(marcusStopPoint.position - door, entranceDoor.transform.forward) < 0f)
+                inside = new Vector3(door.x, marcus.transform.position.y, door.z) - entranceDoor.transform.forward * 1.2f;
+            yield return new WaitForSeconds(0.6f); // let the door slide open
+            yield return marcus.WalkTo(inside);
             yield return marcus.WalkTo(marcusStopPoint.position);
             marcus.LookAtTarget();
             playerLook.LookAtPoint(marcus.transform.position + Vector3.up * 1.6f);

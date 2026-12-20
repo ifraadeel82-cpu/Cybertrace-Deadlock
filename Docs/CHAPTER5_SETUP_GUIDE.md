@@ -62,3 +62,12 @@ Edit them in `Assets/Data/Evidence` and `Assets/Data/Dialogue` (DLG_Ch5_*). Then
 - **Marcus invisible**: Marcus only walks in after **E11 and E12** are found (follow the marker). If he still can't be seen,
   the Console now says why. Fix: select Marcus's `.fbx`, Characters > 0 then 10, open AILab, **CYBERTRACE > Apply AI Lab Characters**, Ctrl+S.
 - **Turning in fights**: Alex only locks on to the enemy when within 3.5 m. Further away you can run and turn freely.
+
+## H. Step 7d fixes (furniture in the lab, Marcus at the door, keyboards, workers)
+- **HQ furniture in the AI Lab** (chairs, cups on the floor): the Characters menus re-dressed whatever scene was open.
+  Now only Headquarters is ever dressed. Clean the lab once: **CYBERTRACE > Build AI Lab (Chapter 5)** > Rebuild, Ctrl+S, Generate Lighting.
+- **Marcus stuck at the door**: he now walks straight through the doorway first, then to his spot.
+- **Keyboards**: if the HQ_Dressing "Keyboard" slot is empty, Apply Polish / Characters > 11 fill it with a modelled keyboard + mouse,
+  placed on every IT and research desk.
+- **Workers all the same**: Characters > 11 now accepts the **Workers folder** itself (select the folder, run 11). It skips main characters
+  and copies of the same Rocketbox person, and a popup lists who was used. 7 different people = nobody repeats.

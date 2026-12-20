@@ -711,7 +711,7 @@ namespace Cybertrace.EditorTools
         public static void ApplyDressingMenu()
         {
             HQDressingProfile profile = GetOrCreateProfile();
-            if (GameObject.Find("Dressing") == null)
+            if (!HeadquartersIsOpen())
             {
                 EditorUtility.DisplayDialog("CYBERTRACE", "Open the Headquarters scene first.", "OK");
                 return;
@@ -721,8 +721,22 @@ namespace Cybertrace.EditorTools
             Debug.Log("CYBERTRACE: dressing applied. Save the scene, then Generate Lighting.");
         }
 
+        /// <summary>True when the open scene is Headquarters (or a new, unsaved build of it).</summary>
+        internal static bool HeadquartersIsOpen()
+        {
+            string path = UnityEngine.SceneManagement.SceneManager.GetActiveScene().path;
+            return GameObject.Find("Dressing") != null && (string.IsNullOrEmpty(path) || path == ScenePath);
+        }
+
         public static void ApplyDressing(HQDressingProfile p)
         {
+            // The office furniture and people belong to Headquarters only. Other scenes (AILab, ServerRoom)
+            // also have a "Dressing" group, so never dress them by accident.
+            if (!HeadquartersIsOpen())
+            {
+                Debug.Log("CYBERTRACE: saved to the HQ_Dressing profile. Open Headquarters and run Apply HQ Dressing to see it there.");
+                return;
+            }
             // Alex: re-attach the model saved by Characters > 2, so a rebuilt player is never a capsule.
             GameObject player = GameObject.FindWithTag("Player");
             if (player != null && p.alexModel != null) CharacterSetupTool.AttachAlex(player, p.alexModel);

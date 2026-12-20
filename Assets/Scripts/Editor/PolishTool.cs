@@ -95,27 +95,26 @@ namespace Cybertrace.EditorTools
                 EditorUtility.DisplayDialog("CYBERTRACE", "Stop Play mode first (press the Play button again). Changes made while playing are thrown away.", "OK");
                 return;
             }
-            var models = new List<GameObject>();
-            foreach (Object o in Selection.objects)
-            {
-                string path = AssetDatabase.GetAssetPath(o);
-                if (o is GameObject && AssetImporter.GetAtPath(path) is ModelImporter importer)
-                {
-                    if (importer.animationType != ModelImporterAnimationType.Human)
-                    {
-                        importer.animationType = ModelImporterAnimationType.Human;
-                        importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
-                        importer.SaveAndReimport();
-                    }
-                    models.Add(AssetDatabase.LoadAssetAtPath<GameObject>(path));
-                }
-            }
+            HQDressingProfile profile = HeadquartersBuilder.GetOrCreateProfile();
+            var notes = new StringBuilder();
+            List<GameObject> models = SelectedPeople(profile, notes);
             if (models.Count == 0)
             {
-                EditorUtility.DisplayDialog("CYBERTRACE", "Select one or more character models (FBX) in the Project window first.\n" +
-                    "Tip: Ctrl+click to pick several Rocketbox people. Don't pick the main characters.", "OK");
+                EditorUtility.DisplayDialog("CYBERTRACE", "Select the people first: either the Workers FOLDER in the Project window, " +
+                    "or several Rocketbox .fbx models (Ctrl+click). Main characters are skipped automatically.\n\n" + notes, "OK");
                 return;
             }
+            foreach (GameObject m in models)
+            {
+                ModelImporter importer = (ModelImporter)AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(m));
+                if (importer.animationType != ModelImporterAnimationType.Human)
+                {
+                    importer.animationType = ModelImporterAnimationType.Human;
+                    importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+                    importer.SaveAndReimport();
+                }
+            }
+            for (int i = 0; i < models.Count; i++) models[i] = AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GetAssetPath(models[i]));
 
             CharacterSetupTool.PrepareMixamo();
             AnimatorController typing = SeatedController(TypingController, "typing");
@@ -145,21 +144,76 @@ namespace Cybertrace.EditorTools
             }
             else Debug.LogWarning("CYBERTRACE: Drinking.fbx (Mixamo) not found, so nobody sips coffee yet. Add it and run Characters > 11 again.");
 
-            HQDressingProfile p = HeadquartersBuilder.GetOrCreateProfile();
-            if (p.visitorChair == null || p.officeChair == null || p.handCup == null)
+            HQDressingProfile p = profile;
+            if (p.visitorChair == null || p.officeChair == null || p.handCup == null || p.keyboard == null)
                 ImportProps(p, new StringBuilder()); // chairs + cups, so nobody sits on air or holds nothing
             p.officeWorkers = prefabs.ToArray();
             p.coffeeDrinkers = drinkers.ToArray();
             EditorUtility.SetDirty(p);
             AssetDatabase.SaveAssets();
 
-            if (GameObject.Find("Dressing") != null)
+            if (HeadquartersBuilder.HeadquartersIsOpen())
             {
                 HeadquartersBuilder.ApplyDressing(p);
                 EditorSceneManager.MarkSceneDirty(UnityEngine.SceneManagement.SceneManager.GetActiveScene());
             }
+            var used = new StringBuilder();
+            for (int i = 0; i < models.Count; i++) used.AppendLine($"  {i + 1}. {models[i].name}  ({AssetDatabase.GetAssetPath(models[i])})");
+            Debug.Log("CYBERTRACE: people used for Characters > 11:\n" + used + notes);
+            EditorUtility.DisplayDialog("CYBERTRACE", $"{models.Count} different people found.\n\n{used}\n{notes}" +
+                (models.Count < DeskSeats + 2 ? $"\nTip: {DeskSeats + 2} different people (5 typists + 2 coffee drinkers) means nobody repeats." : ""), "OK");
             Debug.Log($"CYBERTRACE: {prefabs.Count} office worker(s) and {drinkers.Count} coffee drinker(s) saved to the HQ_Dressing profile" +
-                      (GameObject.Find("Dressing") != null ? " and seated at the desks. Save the scene." : ". Run Apply Polish or Apply HQ Dressing."));
+                      (HeadquartersBuilder.HeadquartersIsOpen() ? " and seated at the desks. Save the scene." : ". Run Apply Polish or Apply HQ Dressing."));
+        }
+
+        /// <summary>
+        /// The character models picked in the Project window: selected .fbx files, or every character model inside a
+        /// selected folder. Skips animation-only files, main characters and copies of the same Rocketbox person.
+        /// </summary>
+        private static List<GameObject> SelectedPeople(HQDressingProfile p, StringBuilder notes)
+        {
+            var paths = new List<string>();
+            foreach (Object o in Selection.objects)
+            {
+                string path = AssetDatabase.GetAssetPath(o);
+                if (string.IsNullOrEmpty(path)) continue;
+                if (AssetDatabase.IsValidFolder(path))
+                {
+                    foreach (string guid in AssetDatabase.FindAssets("t:Model", new[] { path }))
+                        paths.Add(AssetDatabase.GUIDToAssetPath(guid));
+                }
+                else paths.Add(path);
+            }
+            paths.Sort();
+
+            var mainPaths = new HashSet<string>();
+            foreach (GameObject main in new[] { p.alexModel, p.receptionist, p.securityGuard, p.adrianBody, p.ethan, p.attacker,
+                                                p.victoria, p.olivia, p.marcus })
+            {
+                if (main == null) continue;
+                GameObject source = PrefabUtility.GetCorrespondingObjectFromOriginalSource(main);
+                string sp = AssetDatabase.GetAssetPath(source != null ? source : main);
+                if (!string.IsNullOrEmpty(sp)) mainPaths.Add(sp);
+            }
+
+            var people = new List<GameObject>();
+            var seen = new Dictionary<string, string>(); // file name -> first path (same Rocketbox person = same file name)
+            foreach (string path in paths)
+            {
+                if (!(AssetImporter.GetAtPath(path) is ModelImporter)) continue;
+                GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                if (model == null || model.GetComponentInChildren<SkinnedMeshRenderer>(true) == null) continue; // animation-only FBX
+                if (mainPaths.Contains(path)) { notes.AppendLine($"Skipped {model.name}: already a main character."); continue; }
+                string file = System.IO.Path.GetFileNameWithoutExtension(path).ToLowerInvariant();
+                if (seen.ContainsKey(file))
+                {
+                    notes.AppendLine($"Skipped {path}: the same person as {seen[file]} (download a different Rocketbox model for variety).");
+                    continue;
+                }
+                seen[file] = path;
+                people.Add(model);
+            }
+            return people;
         }
 
         // ================================================================== Dressing (called by HeadquartersBuilder.ApplyDressing)
@@ -414,6 +468,84 @@ namespace Cybertrace.EditorTools
 
         private enum Fit { Floor, Wall }
 
+        /// <summary>
+        /// A desk keyboard (104-key layout: main block, space bar, number pad) and a mouse, modelled in code as one mesh,
+        /// because there is no CC0 keyboard on Poly Haven. Saved as Assets/Prefabs/Props/Desk_Keyboard.prefab.
+        /// </summary>
+        private static GameObject MakeKeyboard(StringBuilder report)
+        {
+            EditorUtil.EnsureFolder(PropPrefabs);
+            string meshPath = $"{PropPrefabs}/Desk_Keyboard_Mesh.asset";
+            string prefabPath = $"{PropPrefabs}/Desk_Keyboard.prefab";
+
+            GameObject temp = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            Mesh cube = temp.GetComponent<MeshFilter>().sharedMesh;
+            Object.DestroyImmediate(temp);
+            temp = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            Mesh sphere = temp.GetComponent<MeshFilter>().sharedMesh;
+            Object.DestroyImmediate(temp);
+
+            var body = new List<CombineInstance>();
+            var keys = new List<CombineInstance>();
+            const float pitch = 0.019f, key = 0.0162f, baseTop = 0.017f;
+            body.Add(Part(cube, new Vector3(-0.02f, baseTop * 0.5f, 0f), new Vector3(0.42f, baseTop, 0.145f)));
+            // Main block: 5 rows x 15 keys; the bottom row has a long space bar.
+            float x0 = -0.215f, z0 = -0.05f;
+            for (int row = 0; row < 5; row++)
+            {
+                float z = z0 + row * pitch;
+                if (row == 0)
+                {
+                    for (int c = 0; c < 3; c++) keys.Add(Key(cube, x0 + c * pitch, z, key, key));
+                    keys.Add(Key(cube, x0 + 3 * pitch + pitch * 3.5f - pitch * 0.5f, z, pitch * 7f - 0.0028f, key)); // space bar
+                    for (int c = 10; c < 15; c++) keys.Add(Key(cube, x0 + c * pitch, z, key, key));
+                    continue;
+                }
+                for (int c = 0; c < 15; c++) keys.Add(Key(cube, x0 + c * pitch, z, key, key));
+            }
+            // Function row, a little apart
+            for (int c = 0; c < 15; c++) keys.Add(Key(cube, x0 + c * pitch, z0 + 5 * pitch + 0.004f, key, key * 0.8f));
+            // Number pad
+            for (int row = 0; row < 5; row++)
+                for (int c = 0; c < 4; c++)
+                    keys.Add(Key(cube, 0.1f + c * pitch, z0 + row * pitch, key, key));
+            // Mouse to the right
+            body.Add(Part(sphere, new Vector3(0.27f, 0.012f, 0f), new Vector3(0.06f, 0.026f, 0.1f)));
+
+            Mesh bodyMesh = new Mesh(); bodyMesh.CombineMeshes(body.ToArray(), true, true);
+            Mesh keyMesh = new Mesh(); keyMesh.CombineMeshes(keys.ToArray(), true, true);
+            Mesh mesh = new Mesh { name = "Desk_Keyboard" };
+            // Turned so the space bar faces +Z, like the Office Pack keyboard the desk builders expect (they rotate it 180).
+            Matrix4x4 turn = Matrix4x4.Rotate(Quaternion.Euler(0f, 180f, 0f));
+            mesh.CombineMeshes(new[] { new CombineInstance { mesh = bodyMesh, transform = turn },
+                                       new CombineInstance { mesh = keyMesh, transform = turn } }, false, true);
+            mesh.RecalculateBounds();
+            Object.DestroyImmediate(bodyMesh);
+            Object.DestroyImmediate(keyMesh);
+
+            Mesh existing = AssetDatabase.LoadAssetAtPath<Mesh>(meshPath);
+            if (existing != null) { EditorUtility.CopySerialized(mesh, existing); Object.DestroyImmediate(mesh); mesh = existing; }
+            else AssetDatabase.CreateAsset(mesh, meshPath);
+
+            GameObject go = new GameObject("Desk_Keyboard");
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterials = new[]
+            {
+                EditorUtil.Lit("Keyboard_Body", new Color(0.07f, 0.075f, 0.085f), 0.35f, 0f),
+                EditorUtil.Lit("Keyboard_Keys", new Color(0.13f, 0.135f, 0.15f), 0.25f, 0f)
+            };
+            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(go, prefabPath);
+            Object.DestroyImmediate(go);
+            report.AppendLine("[OK]   Desk_Keyboard (keyboard + mouse, modelled in code)");
+            return prefab;
+        }
+
+        private static CombineInstance Part(Mesh mesh, Vector3 centre, Vector3 size) =>
+            new CombineInstance { mesh = mesh, transform = Matrix4x4.TRS(centre, Quaternion.identity, size) };
+
+        private static CombineInstance Key(Mesh cube, float x, float z, float width, float depth) =>
+            Part(cube, new Vector3(x + width * 0.5f, 0.017f + 0.0045f, z + depth * 0.5f), new Vector3(width, 0.009f, depth));
+
         private static void ImportProps(HQDressingProfile p, StringBuilder report)
         {
             EditorUtil.EnsureFolder(PropPrefabs);
@@ -426,6 +558,7 @@ namespace Cybertrace.EditorTools
             p.wallClock  = MakeProp("wall_clock", "PH_WallClock", null, Fit.Wall, 0.6f, false, report);
             p.handCup    = MakeProp("tea_set_01", "PH_HandCup", new[] { "cup_small_01" }, Fit.Floor, 0.2f, false, report);
             p.visitorChair = MakeProp("modern_arm_chair_01", "PH_VisitorChair", null, Fit.Floor, 1.1f, true, report);
+            if (p.keyboard == null) p.keyboard = MakeKeyboard(report); // the desks place it (typing needs a keyboard)
             if (p.officeChair == null && p.visitorChair != null)
             {
                 p.officeChair = p.visitorChair; // no desk chair in the profile: seated people still get a chair

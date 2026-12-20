@@ -221,13 +221,13 @@ namespace Cybertrace.EditorTools
             EditorUtility.SetDirty(profile);
             AssetDatabase.SaveAssets();
 
-            if (GameObject.Find("Dressing") != null)
+            if (HeadquartersBuilder.HeadquartersIsOpen())
             {
                 HeadquartersBuilder.ApplyDressing(profile);
                 EditorSceneManager.MarkSceneDirty(UnityEngine.SceneManagement.SceneManager.GetActiveScene());
             }
             Debug.Log("CYBERTRACE: added to HQ_Dressing profile" +
-                      (GameObject.Find("Dressing") != null ? " and placed in the scene. Save the scene." : "."));
+                      (HeadquartersBuilder.HeadquartersIsOpen() ? " and placed in the scene. Save the scene." : "."));
         }
 
         // ------------------------------------------------------------------ Helpers
