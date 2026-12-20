@@ -160,7 +160,9 @@ namespace Cybertrace.Story
                 int done = (evidence.Has(contractorId) ? 1 : 0) + (evidence.Has(configId) ? 1 : 0);
                 int extra = (evidence.Has(meetingId) ? 1 : 0) + (evidence.Has(forensicId) ? 1 : 0);
                 Objectives.Set($"Recover the original records: contractor messages (server archive), original DEADLOCK configuration (central terminal)  ({done}/2)\n" +
-                               $"Optional: Adrian's archive cabinet, investigation archive  ({extra}/2)");
+                               $"Optional: Adrian's archive cabinet, investigation archive  ({extra}/2)",
+                               "ServerArchive (E11)|" + contractorId, "CentralTerminal (E12)|" + configId,
+                               "Evidence_E13_MeetingRecord|" + meetingId, "InvestigationArchive (E14)|" + forensicId);
                 yield return ReactToNewEvidence();
                 yield return new WaitForSeconds(0.25f);
             }
@@ -201,12 +203,32 @@ namespace Cybertrace.Story
 
         // ---------------------------------------------------------------- Marcus
 
+        /// <summary>
+        /// Makes sure Marcus can be seen: all renderers on, and skinned meshes keep drawing even when their
+        /// bind-pose bounds are off-camera (a common reason an imported character "disappears").
+        /// </summary>
+        private static void MakeVisible(GameObject character)
+        {
+            Renderer[] renderers = character.GetComponentsInChildren<Renderer>(true);
+            if (renderers.Length == 0)
+                Debug.LogError("CYBERTRACE: Enemy_Marcus has no model. Set up Marcus (Characters > 0, then 10), open AILab and run " +
+                               "CYBERTRACE > Apply AI Lab Characters, then save.");
+            foreach (Renderer r in renderers)
+            {
+                r.gameObject.SetActive(true);
+                r.enabled = true;
+                SkinnedMeshRenderer skinned = r as SkinnedMeshRenderer;
+                if (skinned != null) skinned.updateWhenOffscreen = true;
+            }
+        }
+
         private IEnumerator MarcusArrives()
         {
             UIFocus.Open(this);
             MusicManager.SetBase(MusicMood.Tension);
             entranceDoor.Open(false);
             marcus.gameObject.SetActive(true);
+            MakeVisible(marcus.gameObject);
             marcus.SetTarget(playerMovement.transform);
             playerLook.LookAtPoint(entranceDoor.transform.position + Vector3.up * 1.6f);
             yield return marcus.WalkTo(marcusStopPoint.position);
@@ -243,7 +265,7 @@ namespace Cybertrace.Story
             while (!purgeSolved && Time.unscaledTime < purgeEnd)
             {
                 int left = Mathf.CeilToInt(purgeEnd - Time.unscaledTime);
-                Objectives.Set($"<color=#DB3845>STOP THE DATA PURGE at the central terminal:  {left} s</color>");
+                Objectives.Set($"<color=#DB3845>STOP THE DATA PURGE at the central terminal:  {left} s</color>", "PurgeAbort");
                 if (purgePuzzleOpen)
                 {
                     if (LogPuzzleUI.Instance.IsOpen) LogPuzzleUI.Instance.SetTitle($"DEADLOCK  \u2022  RUNNING PROCESSES   \u2022   PURGE IN {left} s");

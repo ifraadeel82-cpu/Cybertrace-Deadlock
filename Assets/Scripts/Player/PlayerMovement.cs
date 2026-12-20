@@ -24,6 +24,8 @@ namespace Cybertrace.Player
         [SerializeField] private float acceleration = 20f;
         [Tooltip("Third person only: degrees per second the body turns.")]
         [SerializeField] private float turnSpeed = 720f;
+        [Tooltip("Combat: Alex only locks on to the enemy within this distance. Further away you can run and turn freely (360).")]
+        [SerializeField] private float faceTargetRange = 3.5f;
 
         [Header("Jump and gravity")]
         [SerializeField] private float jumpHeight = 1.0f;
@@ -84,13 +86,18 @@ namespace Cybertrace.Player
 
             // 3. Turn the body.
             bool firstPerson = (cameraManager == null || cameraManager.CurrentView == ViewMode.FirstPerson) && !hasScriptedMove;
+            Vector3 toTarget = Vector3.zero;
             if (faceTarget != null)
             {
-                Vector3 toTarget = faceTarget.position - transform.position;
+                toTarget = faceTarget.position - transform.position;
                 toTarget.y = 0f;
-                if (toTarget.sqrMagnitude > 0.01f)
-                    transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(toTarget),
-                                                                  turnSpeed * Time.deltaTime);
+            }
+            bool lockedOn = faceTarget != null && faceTarget.gameObject.activeInHierarchy &&
+                            toTarget.sqrMagnitude > 0.01f && toTarget.magnitude <= faceTargetRange;
+            if (lockedOn)
+            {
+                transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(toTarget),
+                                                              turnSpeed * Time.deltaTime);
             }
             else if (firstPerson)
             {

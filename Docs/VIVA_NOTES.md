@@ -179,3 +179,10 @@ A: The sequencer saves, sets `ContinueFromSave`, and calls `SceneManager.LoadSce
 - **Save between scenes**: the chapter number is saved to JSON (`Application.persistentDataPath`) before `SceneManager.LoadScene`,
   so Headquarters knows to play the epilogue (chapter 6).
 
+## Step 7c: objective marker
+- **World to screen**: `Camera.WorldToScreenPoint` gives the target's pixel position; `z < 0` means it is behind the camera,
+  so the point is mirrored. Off-screen points are pushed along the line from the screen centre to the edge, and the arrow is
+  rotated with `Atan2`. `RectTransformUtility.ScreenPointToLocalPointInRectangle` converts pixels to canvas units.
+- **Data-driven targets**: each objective lists object names; the marker picks the first one that is still to do, so the
+  story scripts don't need any extra code to move it.
+

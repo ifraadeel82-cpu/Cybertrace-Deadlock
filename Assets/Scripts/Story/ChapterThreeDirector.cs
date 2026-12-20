@@ -84,13 +84,14 @@ namespace Cybertrace.Story
             while (!(evidence.Has(networkLogsId) && StoryFlags.Has(FlagRecordsRead) && StoryFlags.Has(FlagDevicesSeen)))
             {
                 int done = (evidence.Has(networkLogsId) ? 1 : 0) + (StoryFlags.Has(FlagRecordsRead) ? 1 : 0) + (StoryFlags.Has(FlagDevicesSeen) ? 1 : 0);
-                Objectives.Set($"Investigate the servers: network logs, access records, connected devices  ({done}/3)");
+                Objectives.Set($"Investigate the servers: network logs, access records, connected devices  ({done}/3)",
+                               "NetworkMonitor (E07)|" + networkLogsId, "AccessTerminal|" + FlagRecordsRead + "," + FlagDevicesSeen);
                 yield return new WaitForSeconds(0.25f);
             }
             while (UIFocus.IsAnyOpen) yield return null;
 
             // ---- 2. Recover the deleted file (the ambush interrupts it)
-            Objectives.Set("Recover the deleted file from the main server console.");
+            Objectives.Set("Recover the deleted file from the main server console.", "MainConsole");
             yield return WaitForFlag(FlagRecoveryStarted);
             yield return new WaitForSecondsRealtime(2.5f); // let the progress text sit for a moment
 
@@ -192,13 +193,13 @@ namespace Cybertrace.Story
 
             while (!(EvidenceManager.Instance.Has(accessCardId) && StoryFlags.Has(FlagRecordingHeard)))
             {
-                Objectives.Set("Search the attacker.");
+                Objectives.Set("Search the attacker.", "Evidence_E08_AccessCard|" + accessCardId, "CommDevice|" + FlagRecordingHeard);
                 yield return new WaitForSeconds(0.25f);
             }
             while (UIFocus.IsAnyOpen) yield return null;
             yield return DialogueUI.Instance.PlayAndWait(endingDialogue);
 
-            Objectives.Set("Reach the emergency exit.");
+            Objectives.Set("Reach the emergency exit.", "ExitZone");
             emergencyExit.Open(false);
             yield return WaitForFlag(FlagExitReached);
         }

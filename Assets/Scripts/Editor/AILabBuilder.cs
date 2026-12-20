@@ -477,6 +477,9 @@ namespace Cybertrace.EditorTools
             GameObject player = GameObject.FindWithTag("Player");
             if (player != null && p.alexModel != null) CharacterSetupTool.AttachAlex(player, p.alexModel);
 
+            if (p.marcus == null)
+                Debug.LogWarning("CYBERTRACE: Marcus is not set up yet, so Chapter 5 uses a stand-in body. Select his Rocketbox .fbx, " +
+                                 "run Characters > 0 then 10, then open AILab and run CYBERTRACE > Apply AI Lab Characters.");
             p.marcusFighter = FighterVariant(p.marcus, "MarcusReed_Fighter");
             EditorUtility.SetDirty(p);
             AssetDatabase.SaveAssets();
@@ -507,6 +510,8 @@ namespace Cybertrace.EditorTools
             GameObject instance = (GameObject)PrefabUtility.InstantiatePrefab(standing);
             Animator animator = instance.GetComponentInChildren<Animator>();
             if (animator != null) animator.runtimeAnimatorController = controller;
+            foreach (SkinnedMeshRenderer skinned in instance.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                skinned.updateWhenOffscreen = true; // never culled by stale bounds during the fight
             EditorUtil.EnsureFolder("Assets/Prefabs/Characters");
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(instance, $"Assets/Prefabs/Characters/{name}.prefab");
             Object.DestroyImmediate(instance);

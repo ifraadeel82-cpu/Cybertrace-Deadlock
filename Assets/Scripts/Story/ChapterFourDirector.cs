@@ -79,41 +79,41 @@ namespace Cybertrace.Story
             if (intro != null) yield return DialogueUI.Instance.PlayAndWait(intro);
 
             // ---- Interview 1: Ethan
-            Objectives.Set("Question Ethan Cole in the IT department.");
+            Objectives.Set("Question Ethan Cole in the IT department.", "NPC_Ethan");
             SetTalk(ethan, "Ethan Cole", ethanInterview, FlagEthanDone);
             yield return WaitForFlag(FlagEthanDone);
 
             // ---- Deleted project files on the research computer
-            Objectives.Set("Recover the deleted project files on the research office computer.");
+            Objectives.Set("Recover the deleted project files on the research office computer.", "ResearchTerminal");
             yield return WaitForEvidence(deletedFilesId);
             while (UIFocus.IsAnyOpen) yield return null;
 
             // ---- Interview 2: Victoria (denies, then the deleted files make her talk)
             StoryFlags.Set(FlagVictoriaReady);
-            Objectives.Set("Question Victoria Hayes in the conference room.");
+            Objectives.Set("Question Victoria Hayes in the conference room.", "Door_ConferenceRoom", "NPC_Victoria");
             SetTalk(victoria, "Victoria Hayes", victoriaDenies, "ch4_victoria_denied");
             yield return WaitForFlag("ch4_victoria_denied");
-            Objectives.Set("Victoria denies everything. Show her what you recovered.");
+            Objectives.Set("Victoria denies everything. Show her what you recovered.", "NPC_Victoria");
             SetPresent(victoria, "Victoria", evidenceForVictoria, victoriaAdmits, victoriaWrongEvidence, FlagVictoriaDone);
             yield return WaitForFlag(FlagVictoriaDone);
 
             // ---- Interview 3: Olivia
-            Objectives.Set("Find Olivia Park in the IT department.");
+            Objectives.Set("Find Olivia Park in the IT department.", "NPC_Olivia");
             SetTalk(olivia, "Olivia Park", oliviaInterview, FlagOliviaDone);
             yield return WaitForFlag(FlagOliviaDone);
 
             // ---- Interview 4: Marcus (calm, then the access card)
-            Objectives.Set("Question Marcus Reed in the executive boardroom.");
+            Objectives.Set("Question Marcus Reed in the executive boardroom.", "Door_Boardroom", "NPC_Marcus");
             SetTalk(marcus, "Marcus Reed", marcusCalm, "ch4_marcus_met");
             yield return WaitForFlag("ch4_marcus_met");
-            Objectives.Set("Confront Marcus with the evidence from the server room.");
+            Objectives.Set("Confront Marcus with the evidence from the server room.", "NPC_Marcus");
             SetPresent(marcus, "Marcus", evidenceForMarcus, marcusPressed, marcusWrongEvidence, "ch4_marcus_pressed");
             yield return WaitForFlag("ch4_marcus_pressed");
             yield return MarcusLeaves();
             StoryFlags.Set(FlagMarcusDone); // the archive door opens with the contractor's card
 
             // ---- Executive archive: financial records
-            Objectives.Set("Use the contractor's access card on the executive archive. Find the financial records.");
+            Objectives.Set("Use the contractor's access card on the executive archive. Find the financial records.", "Door_ExecutiveArchive", "ArchiveRecordsTerminal (E10)");
             yield return WaitForEvidence(financialRecordsId);
             while (UIFocus.IsAnyOpen) yield return null;
             MusicManager.SetBase(MusicMood.Reveal);

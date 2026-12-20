@@ -54,3 +54,11 @@ Ch1, Ch2 (HQ) > Ch3 (ServerRoom) > Ch4 (HQ) > Ch5 (AILab) > Epilogue (HQ).
 E11 to E14 descriptions and the short "connecting" lines (intro, each evidence reaction, purge lines, epilogue cards) were
 written by Claude to fit the story. The confrontation, struggle and final lines are from your story doc, word for word.
 Edit them in `Assets/Data/Evidence` and `Assets/Data/Dialogue` (DLG_Ch5_*). Then run Tools/VoiceGen again for new voices.
+
+## G. Step 7c fixes (objective marker, Marcus, turning)
+- **Objective marker** (all chapters): a teal diamond with the distance sits on the next person, computer, door or exit.
+  Off-screen, it moves to the screen edge with an arrow. It hides while a menu or dialogue is open and when you are within 2 m.
+  Nothing to set up: it appears in every scene that has the HUD.
+- **Marcus invisible**: Marcus only walks in after **E11 and E12** are found (follow the marker). If he still can't be seen,
+  the Console now says why. Fix: select Marcus's `.fbx`, Characters > 0 then 10, open AILab, **CYBERTRACE > Apply AI Lab Characters**, Ctrl+S.
+- **Turning in fights**: Alex only locks on to the enemy when within 3.5 m. Further away you can run and turn freely.

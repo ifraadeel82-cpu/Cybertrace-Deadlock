@@ -168,3 +168,12 @@ Reported: seated people had no chair, new office workers did not appear.
 - Characters > 11 imports the chairs and cups first if the profile has none (no need to run Apply Polish before it).
 - Characters > 11 and Apply Polish refuse to run in Play mode (Unity throws away scene changes made while playing).
 
+## Step 7c: player guidance, Marcus visibility, free turning (2026-12-20)
+Reported: Marcus not visible in Chapter 5, Alex's movement not 360 degrees, players feel lost.
+- `ObjectiveMarkerUI` (created by `ObjectiveUI`): always-on marker + distance + edge arrow (user chose "always on").
+  `Objectives.Set(text, targets...)`: scene object names in order; "Name|E03" skips once E03 is collected,
+  "Name|flag_a,flag_b" once those flags are set; collected evidence / opened doors are skipped automatically.
+  Targets added to every objective in Chapters 1 to 5.
+- `PlayerMovement.faceTargetRange` (3.5 m): combat lock-on only up close.
+- Chapter 5: Marcus's renderers forced on (`updateWhenOffscreen`), clear Console error if he has no model.
+

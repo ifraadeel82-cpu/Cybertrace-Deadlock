@@ -33,6 +33,14 @@ namespace Cybertrace.UI
             UIFactory.Area(body.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0.66f));
             body.rectTransform.offsetMin = new Vector2(22f, 8f);
             body.rectTransform.offsetMax = new Vector2(-12f, 0f);
+
+            // The on-screen "where to go" marker lives next to the objective box (no scene rebuild needed).
+            if (GetComponentInChildren<ObjectiveMarkerUI>(true) == null)
+            {
+                GameObject markerGO = new GameObject("ObjectiveMarker", typeof(RectTransform));
+                markerGO.transform.SetParent(transform, false);
+                markerGO.AddComponent<ObjectiveMarkerUI>();
+            }
         }
 
         private void OnEnable()
