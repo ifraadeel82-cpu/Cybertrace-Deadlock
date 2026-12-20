@@ -15,15 +15,16 @@ UI/ui_click_soft.wav
   Source: "click_003.ogg" from "Interface Sounds" (1.0) by Kenney, https://kenney.nl/assets/interface-sounds (CC0)
   Edited: peak normalised to -6 dBFS (softer), 48 kHz 16-bit WAV.
 
-Music/ (situation-based music, played by MusicManager). All CC0, downloaded 2026-12-19 as Freesound
-high-quality previews. Edited for the game: 44.1 kHz stereo, levelled to about -18 LUFS with a peak limiter,
-Ogg Vorbis q5. "Seamless loop" = 3-second crossfade of the end into the start.
-  music_calm.ogg          "Dark Night - Piano Sad Mood Drama ... Cinematic" by szegvari, https://freesound.org/s/610640/ (seamless loop)
-  music_investigation.ogg "Ongoing investigation - Orchestra music" by Darkash28, https://freesound.org/s/725393/ (seamless loop)
-  music_tension.ogg       "Orchestral Suspense Loop 1" by awrmacd, https://freesound.org/s/387223/
-  music_combat.ogg        "Fight Music Synth Tense Loop" by SnowFightStudios, https://freesound.org/s/676998/
-  music_interrogation.ogg "tention-mounts-ticking-clock-loop-dread" by Gerent, https://freesound.org/s/558256/
-  music_reveal.ogg        "Dark Sad Mood Orchestra Strings Piano Choir Cinematic" by szegvari, https://freesound.org/s/610532/ (seamless loop)
+Music/ (situation-based music, played by MusicManager). All CC0. Replaced 2026-12-20 (Step 7m) with darker,
+creepier mystery tracks after playtest feedback. Downloaded as Freesound high-quality previews. Edited for the game:
+44.1 kHz stereo, levelled to about -18 LUFS with a peak limiter, Ogg Vorbis q5.
+"Seamless loop" = 3-second crossfade of the end into the start; "loop" = the author made it loopable (8 ms edge fades only).
+  music_calm.ogg          "Space Bar Ambient" by szegvari, https://freesound.org/s/568612/ (dark sci-fi pad, seamless loop, +11.7 dB)
+  music_investigation.ogg "Mystery Loop #3" by danlucaz, https://freesound.org/s/665215/ (loop)
+  music_tension.ogg       "Ominous and Deep Ambience" by Resaural, https://freesound.org/s/467026/ (loop)
+  music_combat.ogg        "Action music loop with dark ambient drones" by burning-mir, https://freesound.org/s/155139/ (loop)
+  music_interrogation.ogg "mysterious synth drone loop" by burning-mir, https://freesound.org/s/223447/ (loop)
+  music_reveal.ogg        "Eerie Dark Drone Soundscape" by Werra, https://freesound.org/s/249985/ (trimmed to 0:00-0:26.8, seamless loop)
 
 Voice/ (character dialogue, played by DialogueUI). Generated 2026-12-19 by us (87 lines after Chapter 5) with Piper TTS
 (https://github.com/rhasspy/piper, MIT licence), voice model "en_US-libritts_r-medium"
@@ -34,6 +35,6 @@ Edited: high-pass 80 Hz, loudness -16 LUFS, Ogg Vorbis q5 mono 44.1 kHz. "Record
 File name = VO_<speaker>_<hash>.ogg (hash of speaker + text; see Tools/VoiceGen/generate_voices.py).
 Speaker ids per character: Tools/VoiceGen/voices.json.
 
-SFX/sfx_gunshot.wav (Chapter 5 ending, heard over a black screen). CC0, downloaded 2026-12-19 as a Freesound
+SFX/sfx_gunshot.wav (Chapter 5 ending, shown on screen since Step 7m). CC0, downloaded 2026-12-19 as a Freesound
 high-quality preview: "Small pistol gunshot indoors" by acidsnowflake, https://freesound.org/s/402789/
 Edited: trimmed to one shot with its room tail, short fade-out, peak limiter, 44.1 kHz mono WAV.

@@ -12,7 +12,7 @@ namespace Cybertrace.Story
     /// <summary>
     /// Chapter 5, DEADLOCK: The Final Truth (AILab scene).
     /// Final evidence (E11, E12 required; E13, E14 optional) -> Marcus enters -> confrontation -> data purge
-    /// (30 s to stop it) -> third-person fight -> cut-away gunshot -> archive screen -> epilogue (3 endings) -> save.
+    /// (30 s to stop it) -> third-person fight -> Alex draws, gunshot on screen -> archive screen -> epilogue (3 endings) -> save.
     /// The last scene (Alex leaving HQ, phone message, THE END) is EpilogueDirector in Headquarters.
     /// </summary>
     public class ChapterFiveDirector : ChapterDirector
@@ -57,6 +57,10 @@ namespace Cybertrace.Story
         [SerializeField] private Transform terminalShotStart;
         [SerializeField] private Transform terminalShotEnd;
         [SerializeField] private AudioClip gunshot;
+        [Tooltip("Pistol Alex draws in the final scene (Poly Haven service pistol, made by Build AI Lab).")]
+        [SerializeField] private GameObject pistolPrefab;
+        [SerializeField] private Material bloodParticleMaterial;
+        [SerializeField] private Material bloodPoolMaterial;
 
         [Header("Evidence")]
         [SerializeField] private string contractorId = "E11";
@@ -105,6 +109,7 @@ namespace Cybertrace.Story
         [SerializeField] private DialogueData finalWords;
 
         private bool contractorSaid, configSaid, meetingSaid, forensicSaid;
+        private bool conversationShots; // cut shot / reverse shot by speaker while true
         private bool purgeSolved, purgePuzzleOpen;
         private float purgeEnd;
         private AudioSource sfx;
@@ -124,12 +129,27 @@ namespace Cybertrace.Story
             sfx.ignoreListenerPause = true;
         }
 
-        private void OnEnable() => ComputerUI.PuzzleRequested += OnPuzzleRequested;
+        private void OnEnable()
+        {
+            ComputerUI.PuzzleRequested += OnPuzzleRequested;
+            DialogueUI.LineStarted += OnLineStarted;
+        }
+
+        private void OnDisable() => DialogueUI.LineStarted -= OnLineStarted;
 
         protected override void OnDestroy()
         {
             base.OnDestroy();
             ComputerUI.PuzzleRequested -= OnPuzzleRequested;
+            DialogueUI.LineStarted -= OnLineStarted;
+        }
+
+        /// <summary>Shot / reverse shot: Marcus speaking = over Alex's shoulder; Alex speaking = on Alex's face.</summary>
+        private void OnLineStarted(string speaker)
+        {
+            if (!conversationShots || marcus == null || !marcus.gameObject.activeInHierarchy) return;
+            if (speaker != null && speaker.ToLowerInvariant().Contains("alex")) ShotOnAlex(0.55f);
+            else ShotOverShoulder();
         }
 
         public override IEnumerator Run(bool startedFromSave)
@@ -150,6 +170,7 @@ namespace Cybertrace.Story
             CinematicTextUI.Instance.Hide();
             yield return ScreenFader.Instance.FadeIn(1.5f);
             NotificationUI.Instance.Show("AI RESEARCH LABORATORY", "DEADLOCK core: online");
+            yield return OrbitAlex(5f); // the lab, around Alex, before taking control
             UIFocus.Close(this);
             yield return Say(intro);
 
@@ -240,11 +261,17 @@ namespace Cybertrace.Story
             yield return marcus.WalkTo(inside);
             yield return marcus.WalkTo(marcusStopPoint.position);
             marcus.LookAtTarget();
+            FaceAlexToward(marcus.transform.position);
             playerLook.LookAtPoint(marcus.transform.position + Vector3.up * 1.6f);
-            UIFocus.Close(this);
 
+            // The confrontation as a film scene: shot / reverse shot, cutting on each speaker.
             MusicManager.Push(this, MusicMood.Interrogation);
+            conversationShots = true;
+            ShotOverShoulder();
             yield return Say(confrontation);
+            conversationShots = false;
+            EndShot();
+            UIFocus.Close(this);
             MusicManager.Pop(this);
             entranceDoor.CloseAndLock(false);
         }
@@ -361,36 +388,58 @@ namespace Cybertrace.Story
         {
             UIFocus.Open(this); // no controls from here on
             playerMovement.SetCanMove(false);
+            cameraManager.SetView(ViewMode.ThirdPerson);
 
-            // Marcus shoves Alex away and goes for the security locker.
+            // Marcus attacks and tries to reach a weapon. Alex struggles free. (Wide two-shot.)
+            TwoShot();
             marcus.PlayTrigger("Punch");
             yield return new WaitForSeconds(0.35f);
             if (playerAnimator != null) playerAnimator.Trigger("Hit");
+            conversationShots = true;
             yield return Say(struggle);
+            conversationShots = false;
             Coroutine run = StartCoroutine(marcus.WalkTo(lockerPoint.position));
-            yield return new WaitForSeconds(1.6f);
+            TwoShot();
+            yield return new WaitForSeconds(1.4f);
 
-            // A brief pause. Over Alex's shoulder, Marcus turns.
-            ShotOverShoulder();
-            yield return new WaitForSeconds(0.8f);
+            // A brief pause. Alex draws a firearm. (Low shot in front of Alex, slow push in.)
             StopCoroutine(run);
             marcus.HoldStill();
             marcus.LookAtTarget();
-            yield return new WaitForSeconds(0.6f);
-            yield return Say(finalWords);
+            FaceAlexToward(marcus.transform.position);
+            AimPose aim = DrawPistol();
+            Coroutine push = StartCoroutine(PushIn(AlexFrontShot(2.2f, 1.25f, -0.35f), AlexFrontShot(1.3f, 1.45f, -0.25f), 3f));
+            for (float t = 0f; t < 0.7f; t += Time.deltaTime) { if (aim != null) aim.Weight = t / 0.7f; yield return null; }
+            if (aim != null) aim.Weight = 1f;
+            yield return new WaitForSeconds(1.2f);
+            StopCoroutine(push);
 
-            // Cut to black. One shot. Silence.
-            MusicManager.SetBase(MusicMood.None);
-            ScreenFader.Instance.SetBlack(true);
-            if (alarm != null) alarm.SetAlarm(false);
-            if (gunshot != null) sfx.PlayOneShot(gunshot, 1f);
-            yield return new WaitForSecondsRealtime(0.15f);
-            marcus.KnockDown();
-            yield return new WaitForSecondsRealtime(2.6f);
-
-            // The laboratory, silent. Marcus on the floor.
+            // "You won't get away with this." / "This ends now." (cuts on each speaker)
+            conversationShots = true;
             ShotOverShoulder();
-            yield return ScreenFader.Instance.FadeIn(2f);
+            yield return Say(finalWords);
+            conversationShots = false;
+
+            // One shot, on screen: over Alex's shoulder, the pistol in frame.
+            ShotOverShoulder();
+            yield return new WaitForSeconds(0.5f);
+            MusicManager.SetBase(MusicMood.None);
+            if (alarm != null) alarm.SetAlarm(false);
+            Vector3 chest = MarcusChest();
+            Vector3 muzzle = aim != null && aim.Muzzle != null ? aim.Muzzle.position : chest - (chest - playerMovement.transform.position).normalized;
+            ShotEffects.MuzzleFlash(muzzle);
+            if (gunshot != null) sfx.PlayOneShot(gunshot, 1f);
+            ShotEffects.BloodSpray(chest, (chest - muzzle).normalized, bloodParticleMaterial);
+            StartCoroutine(Shake(0.25f, 0.06f));
+            marcus.KnockDown();
+            yield return new WaitForSeconds(1.6f);
+
+            // Alex lowers the pistol. The laboratory is silent. Marcus on the floor, blood spreading.
+            for (float t = 0f; t < 1f; t += Time.deltaTime) { if (aim != null) aim.Weight = 1f - t; yield return null; }
+            ShotEffects.BloodPool(MarcusFloorPoint(), bloodPoolMaterial);
+            MarcusDownShot();
+            yield return new WaitForSeconds(3.5f);
+            ShotOnAlex(0.45f); // Alex, after
             yield return new WaitForSeconds(2.5f);
 
             // The camera moves slowly toward the DEADLOCK terminal: the files are intact.
@@ -424,6 +473,142 @@ namespace Cybertrace.Story
             cameraManager.SetView(ViewMode.ThirdPerson); // Alex's body visible
             cinematicCamera.transform.SetPositionAndRotation(position, Quaternion.LookRotation(lookAt - position));
             if (!cinematicCamera.enabled) cinematicCamera.enabled = true; // newest active camera wins
+        }
+
+        // ---------------------------------------------------------------- Camera shots (one CinemachineCamera, moved per shot)
+
+        private void SetShot(Vector3 position, Vector3 lookAt)
+        {
+            if (cinematicCamera == null) return;
+            cameraManager.SetView(ViewMode.ThirdPerson); // Alex's body visible
+            cinematicCamera.transform.SetPositionAndRotation(position, Quaternion.LookRotation(lookAt - position));
+            if (!cinematicCamera.enabled) cinematicCamera.enabled = true; // newest active camera wins
+        }
+
+        private void EndShot()
+        {
+            if (cinematicCamera != null) cinematicCamera.enabled = false;
+            cameraManager.SetView(ViewMode.FirstPerson);
+        }
+
+        private Vector3 AlexHead => playerMovement.transform.position + Vector3.up * 1.6f;
+
+        private Vector3 ToMarcus()
+        {
+            Vector3 d = marcus != null ? marcus.transform.position - playerMovement.transform.position : playerMovement.transform.forward;
+            d.y = 0f;
+            return d.sqrMagnitude < 0.01f ? playerMovement.transform.forward : d.normalized;
+        }
+
+        /// <summary>A shot in front of Alex: distance, camera height, and sideways offset (negative = his left).</summary>
+        private Pose AlexFrontShot(float distance, float height, float side)
+        {
+            Vector3 f = ToMarcus();
+            Vector3 right = Vector3.Cross(Vector3.up, f);
+            Vector3 alex = playerMovement.transform.position;
+            Vector3 position = alex + f * distance + right * side + Vector3.up * height;
+            return new Pose(position, Quaternion.LookRotation(AlexHead - Vector3.up * 0.15f - position));
+        }
+
+        /// <summary>Close on Alex's face (from Marcus's side, slightly off-axis).</summary>
+        private void ShotOnAlex(float side)
+        {
+            Pose p = AlexFrontShot(1.5f, 1.55f, side);
+            SetShot(p.position, AlexHead - Vector3.up * 0.1f);
+        }
+
+        /// <summary>Both of them, from the side.</summary>
+        private void TwoShot()
+        {
+            Vector3 alex = playerMovement.transform.position;
+            Vector3 mid = (alex + marcus.transform.position) * 0.5f;
+            Vector3 right = Vector3.Cross(Vector3.up, ToMarcus());
+            float apart = Vector3.Distance(alex, marcus.transform.position);
+            SetShot(mid + right * Mathf.Max(3f, apart * 1.2f) + Vector3.up * 1.7f, mid + Vector3.up * 1.1f);
+        }
+
+        private void MarcusDownShot()
+        {
+            Vector3 body = marcus.transform.position;
+            Vector3 f = ToMarcus();
+            Vector3 right = Vector3.Cross(Vector3.up, f);
+            SetShot(body - f * 0.6f + right * 1.4f + Vector3.up * 1.9f, body + Vector3.up * 0.2f);
+        }
+
+        private IEnumerator OrbitAlex(float seconds)
+        {
+            if (cinematicCamera == null) yield break;
+            Vector3 centre = playerMovement.transform.position + Vector3.up * 1.2f;
+            float startAngle = playerMovement.transform.eulerAngles.y + 200f;
+            for (float t = 0f; t < seconds; t += Time.deltaTime)
+            {
+                float k = t / seconds;
+                float angle = (startAngle + 70f * k) * Mathf.Deg2Rad;
+                float radius = Mathf.Lerp(3.4f, 2.4f, k);
+                Vector3 pos = centre + new Vector3(Mathf.Sin(angle), 0f, Mathf.Cos(angle)) * radius + Vector3.up * Mathf.Lerp(0.9f, 0.4f, k);
+                SetShot(pos, centre + Vector3.up * 0.3f);
+                yield return null;
+            }
+            EndShot();
+        }
+
+        private IEnumerator PushIn(Pose from, Pose to, float seconds)
+        {
+            if (cinematicCamera == null) yield break;
+            cameraManager.SetView(ViewMode.ThirdPerson);
+            cinematicCamera.enabled = true;
+            for (float t = 0f; t < seconds; t += Time.deltaTime)
+            {
+                float k = Mathf.SmoothStep(0f, 1f, t / seconds);
+                cinematicCamera.transform.SetPositionAndRotation(Vector3.Lerp(from.position, to.position, k),
+                                                                 Quaternion.Slerp(from.rotation, to.rotation, k));
+                yield return null;
+            }
+        }
+
+        private IEnumerator Shake(float seconds, float strength)
+        {
+            if (cinematicCamera == null) yield break;
+            Vector3 basePos = cinematicCamera.transform.position;
+            for (float t = 0f; t < seconds; t += Time.deltaTime)
+            {
+                cinematicCamera.transform.position = basePos + Random.insideUnitSphere * strength * (1f - t / seconds);
+                yield return null;
+            }
+            cinematicCamera.transform.position = basePos;
+        }
+
+        private void FaceAlexToward(Vector3 point)
+        {
+            Vector3 d = point - playerMovement.transform.position;
+            d.y = 0f;
+            if (d.sqrMagnitude > 0.01f) playerMovement.transform.rotation = Quaternion.LookRotation(d);
+        }
+
+        private AimPose DrawPistol()
+        {
+            Animator alexAnimator = playerMovement.GetComponentInChildren<Animator>();
+            if (alexAnimator == null || pistolPrefab == null) return null;
+            AimPose aim = alexAnimator.GetComponent<AimPose>();
+            if (aim == null) aim = alexAnimator.gameObject.AddComponent<AimPose>();
+            aim.Target = marcus.transform;
+            aim.Equip(pistolPrefab);
+            return aim;
+        }
+
+        private Vector3 MarcusChest()
+        {
+            Animator a = marcus.GetComponentInChildren<Animator>();
+            Transform chest = a != null && a.isHuman ? a.GetBoneTransform(HumanBodyBones.Chest) : null;
+            return chest != null ? chest.position : marcus.transform.position + Vector3.up * 1.3f;
+        }
+
+        private Vector3 MarcusFloorPoint()
+        {
+            Animator a = marcus.GetComponentInChildren<Animator>();
+            Transform hips = a != null && a.isHuman ? a.GetBoneTransform(HumanBodyBones.Chest) : null;
+            Vector3 p = hips != null ? hips.position : marcus.transform.position;
+            return new Vector3(p.x, marcus.transform.position.y, p.z); // floor level (BloodPool lifts it 1 cm)
         }
 
         private IEnumerator Dolly(Transform from, Transform to, float seconds)

@@ -273,7 +273,22 @@ namespace Cybertrace.EditorTools
                 back.exitTime = 0.85f;
                 back.duration = 0.2f;
             }
+            EnableIKPass(controller);
             return controller;
+        }
+
+        /// <summary>
+        /// Turns on "IK Pass" on the base layer, so scripts can pose hands/head in OnAnimatorIK
+        /// (Chapter 5: AimPose raises Alex's arms with the pistol). Costs nothing when no script uses IK.
+        /// </summary>
+        internal static void EnableIKPass(AnimatorController controller)
+        {
+            if (controller == null) return;
+            AnimatorControllerLayer[] layers = controller.layers;
+            if (layers.Length == 0 || layers[0].iKPass) return;
+            layers[0].iKPass = true;
+            controller.layers = layers; // layers is a copy: assign it back to save the change
+            EditorUtility.SetDirty(controller);
         }
 
         /// <summary>

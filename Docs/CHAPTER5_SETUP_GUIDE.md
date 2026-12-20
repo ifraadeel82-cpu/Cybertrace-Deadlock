@@ -26,7 +26,7 @@ Fast way: select **Gameplay > ChapterSequencer**, set **Test Start Chapter = 5**
 - [ ] Marcus runs to the purge console, alarm + siren. **Stop the purge on central terminal**: you have 30 seconds
       (countdown in the objective and puzzle title). Right line = purge stopped; let it run out = purge fails
 - [ ] Fight (third person, same controls as Chapter 3). Get Marcus low and the fight stops. If Alex is knocked out, the fight restarts
-- [ ] Final scene: Marcus shoves Alex, goes for the locker, the last lines, **cut to black + gunshot** (no gun is shown), silence
+- [ ] Final scene: Marcus shoves Alex, goes for the locker, Alex draws a pistol (camera pushes in), the last lines, gunshot with muzzle flash, blood, Marcus falls, blood pool, silence (Step 7m)
 - [ ] Camera moves to the terminal: "ARCHIVE RECOVERED ... CASE CLOSED" (or "ARCHIVE CORRUPTED" if the purge failed)
 - [ ] Epilogue cards (police, Victoria, Ethan, Olivia, contractor, Marcus), then Headquarters loads
 - [ ] No red errors in the Console
@@ -71,3 +71,31 @@ Edit them in `Assets/Data/Evidence` and `Assets/Data/Dialogue` (DLG_Ch5_*). Then
   placed on every IT and research desk.
 - **Workers all the same**: Characters > 11 now accepts the **Workers folder** itself (select the folder, run 11). It skips main characters
   and copies of the same Rocketbox person, and a popup lists who was used. 7 different people = nobody repeats.
+
+## I. Step 7m fixes (Marcus's legs, gun ending, camera, music)
+
+What changed:
+- **Marcus's legs**: he no longer "walks on the spot" when he stops (e.g. at the purge console). `EnemyAI` now updates the Speed
+  parameter every frame so it really reaches 0.
+- **Ending on screen** (user request, replaces the black cut-away): Alex draws a pistol (Poly Haven "Service Pistol", CC0) and aims
+  with Animator IK (`AimPose.cs`), muzzle flash light, blood spray particles and a spreading blood pool (`ShotEffects.cs`).
+- **More Alex camera shots**: slow orbit around Alex at the start, shot / reverse-shot on each line in the confrontation, low push-in
+  when he draws, over-the-shoulder for the shot, close-ups on Marcus down and on Alex after.
+- **Music**: all 6 tracks replaced with darker, creepier CC0 mystery tracks (list in `Assets/Audio/LICENSE.txt`). Same file names,
+  so no menu needs to be run for the music.
+
+Steps:
+1. Unzip `Step7m_GunEnding_Music.zip` into the project folder, choose **Replace**.
+2. Wait for Unity to compile and import (the pistol and music re-import).
+3. **CYBERTRACE > Build AI Lab (Chapter 5)**, choose **Rebuild** (makes `PH_PistolHeld`, the blood materials and turns on IK Pass on Alex).
+4. Ctrl+S, then **Window > Rendering > Lighting > Generate Lighting**, wait until it ends.
+5. ChapterSequencer > Test Start Chapter = 5, Play, and play to the end.
+
+Check:
+- [ ] Marcus stands still at the purge console (legs not moving).
+- [ ] The pistol is in Alex's right hand, pointing at Marcus (not sideways or backwards).
+- [ ] Flash + gunshot, red spray from Marcus's chest, he falls, a dark red pool spreads under him.
+- [ ] The music sounds darker in every chapter (calm office, investigation, tension, fight, interrogation, reveal).
+
+If the pistol points the wrong way or sits off the hand: tell us with a screenshot (its orientation is worked out from the model).
+If the pool is not visible: check `Assets/Art/VFX/blood_pool.png` exists (unzip with Replace) and rebuild the lab.

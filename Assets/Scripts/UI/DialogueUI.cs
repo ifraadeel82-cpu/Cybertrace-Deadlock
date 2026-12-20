@@ -28,6 +28,9 @@ namespace Cybertrace.UI
 
         public bool IsPlaying { get; private set; }
 
+        /// <summary>Fires with the speaker's name as each line starts (cutscenes use it to cut between camera shots).</summary>
+        public static event Action<string> LineStarted;
+
         private void Awake()
         {
             Instance = this;
@@ -79,6 +82,7 @@ namespace Cybertrace.UI
             {
                 speakerText.text = line.speaker.ToUpper();
                 advanceRequested = false;
+                LineStarted?.Invoke(line.speaker);
                 PlayVoice(line.voice);
 
                 // Typewriter: show one more character each step. A press shows the whole line.

@@ -13,11 +13,11 @@
 | Canary Wharf HDRI | Andreas Mischok, polyhaven.com/a/canary_wharf | CC0 |
 | Office ambience (edited loop) | Chelly01, freesound.org/s/541117 | CC0 |
 | Notification + UI click | Kenney, kenney.nl/assets/interface-sounds | CC0 |
-| Music: calm, reveal | szegvari, freesound.org/s/610640 and /s/610532 | CC0 |
-| Music: investigation | Darkash28, freesound.org/s/725393 | CC0 |
-| Music: tension | awrmacd, freesound.org/s/387223 | CC0 |
-| Music: combat | SnowFightStudios, freesound.org/s/676998 | CC0 |
-| Music: interrogation | Gerent, freesound.org/s/558256 | CC0 |
+| Music: calm | szegvari, freesound.org/s/568612 | CC0 |
+| Music: investigation | danlucaz, freesound.org/s/665215 | CC0 |
+| Music: tension | Resaural, freesound.org/s/467026 | CC0 |
+| Music: combat, interrogation | burning-mir, freesound.org/s/155139 and /s/223447 | CC0 |
+| Music: reveal | Werra, freesound.org/s/249985 | CC0 |
 | Victoria, Olivia, Marcus characters | Microsoft Rocketbox | MIT |
 | Attacker character (SWAT) | Mixamo (Adobe), mixamo.com | Free for games |
 | Tea set (cups, teapot) | James Ray Cock, Rico Cilliers, Jurita Burger, polyhaven.com/a/tea_set_01 | CC0 |
@@ -30,6 +30,8 @@
 | Character voices (87 lines) | Made by us with Piper TTS (MIT, github.com/rhasspy/piper), voice model en_US-libritts_r-medium trained on LibriTTS-R (Koizumi et al., Google) | CC BY 4.0: credit required (this line) |
 | Typing / Sitting Idle / Drinking animations | Mixamo (Adobe), mixamo.com | Free for games |
 | Gunshot (Chapter 5 ending) | acidsnowflake, freesound.org/s/402789 | CC0 |
+| Service pistol (Alex, Chapter 5 ending) | Mateusz Sadek, polyhaven.com/a/service_pistol | CC0 |
+| Blood pool texture, blood spray + muzzle flash | Made by us (Python script / `ShotEffects.cs`) | Our own |
 | Desk keyboard + mouse, meeting table | Modelled in code (`PolishTool.MakeKeyboard`, `MakeMeetingTable`) | Our own |
 | Alarm siren, punch, block, whoosh | Generated in code (`ProceduralAudio.cs`) | Our own |
 

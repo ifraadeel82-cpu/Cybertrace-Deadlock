@@ -404,6 +404,12 @@ namespace Cybertrace.EditorTools
             EditorUtil.SetRef(director, "terminalShotStart", shotStart);
             EditorUtil.SetRef(director, "terminalShotEnd", shotEnd);
             EditorUtil.SetRef(director, "gunshot", AssetDatabase.LoadAssetAtPath<AudioClip>(GunshotPath));
+            var pistolReport = new System.Text.StringBuilder();
+            GameObject pistol = PolishTool.MakePistol(pistolReport);
+            if (pistol == null) Debug.LogWarning("CYBERTRACE: Alex's pistol was not built.\n" + pistolReport);
+            EditorUtil.SetRef(director, "pistolPrefab", pistol);
+            EditorUtil.SetRef(director, "bloodParticleMaterial", BloodParticleMaterial());
+            EditorUtil.SetRef(director, "bloodPoolMaterial", BloodPoolMaterial());
             foreach (var pair in new[]
             {
                 ("intro", "DLG_Ch5_Intro"), ("contractorFound", "DLG_Ch5_ContractorFound"), ("configFound", "DLG_Ch5_ConfigFound"),
@@ -422,6 +428,56 @@ namespace Cybertrace.EditorTools
 
             var fader = Object.FindAnyObjectByType<Cybertrace.UI.ScreenFader>();
             if (fader != null) EditorUtil.SetBool(fader, "startBlack", true);
+        }
+
+        // ================================================================== Blood (ending)
+
+        private const string BloodTexturePath = "Assets/Art/VFX/blood_pool.png";
+        private const string VfxMaterials = "Assets/Materials/VFX";
+
+        /// <summary>Dark red unlit particle material for the blood spray (URP Particles/Unlit, opaque so it never sorts wrongly).</summary>
+        private static Material BloodParticleMaterial()
+        {
+            EditorUtil.EnsureFolder(VfxMaterials);
+            string path = $"{VfxMaterials}/M_BloodSpray.mat";
+            Material m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            Shader shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
+            if (shader == null) shader = Shader.Find("Universal Render Pipeline/Unlit");
+            if (m == null) { m = new Material(shader); AssetDatabase.CreateAsset(m, path); }
+            else m.shader = shader;
+            Color c = new Color(0.32f, 0.015f, 0.02f, 1f);
+            if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
+            m.color = c;
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        /// <summary>
+        /// Floor blood pool: URP Lit with our own splat texture (Assets/Art/VFX/blood_pool.png, made by script, no
+        /// third-party content). Alpha clipping cuts the ragged edge; high smoothness makes it look wet.
+        /// </summary>
+        private static Material BloodPoolMaterial()
+        {
+            TextureImporter ti = AssetImporter.GetAtPath(BloodTexturePath) as TextureImporter;
+            if (ti != null && (!ti.alphaIsTransparency || ti.wrapMode != TextureWrapMode.Clamp))
+            {
+                ti.alphaIsTransparency = true;
+                ti.wrapMode = TextureWrapMode.Clamp;
+                ti.SaveAndReimport();
+            }
+            Texture2D tex = AssetDatabase.LoadAssetAtPath<Texture2D>(BloodTexturePath);
+            Material m = EditorUtil.Lit("BloodPool", new Color(1f, 1f, 1f));
+            if (tex != null) { m.SetTexture("_BaseMap", tex); m.mainTexture = tex; }
+            else Debug.LogWarning("CYBERTRACE: " + BloodTexturePath + " is missing (unzip the Step 7m zip with Replace).");
+            m.SetFloat("_AlphaClip", 1f);
+            m.SetFloat("_Cutoff", 0.5f);
+            m.EnableKeyword("_ALPHATEST_ON");
+            m.SetFloat("_Smoothness", 0.85f);
+            m.SetFloat("_Metallic", 0f);
+            m.renderQueue = (int)UnityEngine.Rendering.RenderQueue.AlphaTest;
+            m.SetOverrideTag("RenderType", "TransparentCutout");
+            EditorUtility.SetDirty(m);
+            return m;
         }
 
         /// <summary>World text floating just above the central terminal (reader looks north), in its own hidden group.</summary>
@@ -476,6 +532,13 @@ namespace Cybertrace.EditorTools
         {
             GameObject player = GameObject.FindWithTag("Player");
             if (player != null && p.alexModel != null) CharacterSetupTool.AttachAlex(player, p.alexModel);
+            if (player != null)
+            {
+                // The ending raises Alex's arms with IK (AimPose), which needs IK Pass on his controller.
+                Animator alexAnimator = player.GetComponentInChildren<Animator>();
+                if (alexAnimator != null)
+                    CharacterSetupTool.EnableIKPass(alexAnimator.runtimeAnimatorController as AnimatorController);
+            }
 
             if (p.marcus == null)
                 Debug.LogWarning("CYBERTRACE: Marcus is not set up yet, so Chapter 5 uses a stand-in body. Select his Rocketbox .fbx, " +

@@ -210,3 +210,13 @@ idle model (also undoing the earlier seat moves saved in the scene). Coffee drin
   so the E prompt can't be hidden by a zone between Alex and a person or computer. Solid walls still block.
 
 - 7l: reception waiting-area visitor chairs and floor tea set removed (user request).
+
+## Step 7m: Marcus's legs, gun ending on screen, Alex camera shots, creepier music (2026-12-20)
+User feedback: Marcus's legs kept walking while he stood at the purge console; show the gun in Alex's hand and blood from Marcus
+at the end; show Alex more in the cinematics; the music didn't feel like a creepy mystery.
+- `EnemyAI`: Speed is applied every frame in `LateUpdate` (damped `SetFloat` called once never reached 0).
+- New `AimPose` (Animator IK aim + pistol on the hand) and `ShotEffects` (muzzle flash, blood spray, blood pool).
+- `ChapterFiveDirector`: intro orbit shot, shot/reverse-shot via `DialogueUI.LineStarted`, new on-screen ending (replaces the
+  "cut-away, no gun shown" choice, as the user asked). `PolishTool.MakePistol` builds `PH_PistolHeld` from Poly Haven
+  service_pistol (CC0) with the grip as pivot; `AILabBuilder` wires the pistol, blood materials, and turns on IK Pass.
+- Blood pool texture made by us (procedural). Music: 6 new CC0 Freesound tracks (see Assets/Audio/LICENSE.txt).

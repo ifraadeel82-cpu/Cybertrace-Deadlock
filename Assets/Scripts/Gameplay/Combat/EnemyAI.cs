@@ -293,6 +293,7 @@ namespace Cybertrace.Gameplay
         // gravity built up while walking, and the body jittered.
         private void LateUpdate()
         {
+            UpdateAnimatorSpeed();
             if (!controller.enabled) { pendingMove = Vector3.zero; return; }
             if (controller.isGrounded && verticalVelocity < 0f) verticalVelocity = -2f;
             verticalVelocity += gravity * Time.deltaTime;
@@ -314,9 +315,16 @@ namespace Cybertrace.Gameplay
             StateChanged?.Invoke(state);
         }
 
-        private void SetSpeed(float speed)
+        // Damped SetFloat only moves part of the way each call, so it must run EVERY frame. Calling it once with 0
+        // (when he stops) left "Speed" near walking pace: the legs kept walking while Marcus stood still.
+        private float animSpeed;
+        private void SetSpeed(float speed) => animSpeed = speed;
+
+        private void UpdateAnimatorSpeed()
         {
-            if (animator != null && HasParameter("Speed")) animator.SetFloat("Speed", speed, 0.1f, Time.deltaTime);
+            if (animator == null || !HasParameter("Speed")) return;
+            if (animSpeed <= 0f && animator.GetFloat("Speed") < 0.05f) animator.SetFloat("Speed", 0f);
+            else animator.SetFloat("Speed", animSpeed, 0.1f, Time.deltaTime);
         }
 
         private void Trigger(string name)

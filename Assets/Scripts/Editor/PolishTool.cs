@@ -953,6 +953,152 @@ namespace Cybertrace.EditorTools
             inst.transform.SetPositionAndRotation(turn * inst.transform.position, turn * inst.transform.rotation);
         }
 
+        /// <summary>
+        /// Alex's pistol for the Chapter 5 ending: Poly Haven "Service Pistol" (CC0), only the assembled "a" parts.
+        /// Saved as Assets/Prefabs/Props/PH_PistolHeld.prefab with the pivot in the middle of the grip (where the palm
+        /// goes), the barrel along +Z, the top along +Y and a child "Muzzle" at the front (muzzle flash point).
+        /// The orientation is worked out from the mesh (hammer = back, slide = top), so it does not depend on the export.
+        /// </summary>
+        internal static GameObject MakePistol(StringBuilder report)
+        {
+            const string asset = "service_pistol";
+            string folder = $"{PropRoot}/{asset}";
+            GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>($"{folder}/{asset}.fbx");
+            if (model == null) { report.AppendLine($"[MISS] {folder}/{asset}.fbx (Alex's pistol)"); return null; }
+
+            Dictionary<string, Material> materials = PropMaterials(folder, asset);
+            Material metal;
+            if (materials.TryGetValue("main", out metal) && metal != null)
+            {
+                if (metal.HasProperty("_Metallic")) metal.SetFloat("_Metallic", 0.75f);
+                if (metal.HasProperty("_Smoothness")) metal.SetFloat("_Smoothness", 0.55f);
+                EditorUtility.SetDirty(metal);
+            }
+
+            GameObject root = new GameObject("PH_PistolHeld");
+            GameObject inst = (GameObject)PrefabUtility.InstantiatePrefab(model);
+            PrefabUtility.UnpackPrefabInstance(inst, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+            inst.name = "Model";
+            inst.transform.SetParent(root.transform, false);
+
+            string[] keep = { "pistol_a", "slide_a", "hammer_a", "trigger_a" };
+            foreach (Renderer r in inst.GetComponentsInChildren<Renderer>(true))
+            {
+                if (r == null || r.gameObject == inst) continue;
+                if (!Matches(r.transform, keep) && !AnyChildMatches(r.transform, keep)) Object.DestroyImmediate(r.gameObject);
+            }
+            foreach (Renderer r in inst.GetComponentsInChildren<Renderer>(true))
+            {
+                Material[] slots = r.sharedMaterials;
+                for (int i = 0; i < slots.Length; i++) slots[i] = PickMaterial(materials, slots[i], r.name);
+                r.sharedMaterials = slots;
+                r.shadowCastingMode = ShadowCastingMode.On;
+            }
+
+            Bounds b = BoundsOf(root);
+            float largest = Mathf.Max(b.size.x, Mathf.Max(b.size.y, b.size.z));
+            if (largest < 0.0001f) { Object.DestroyImmediate(root); report.AppendLine("[FAIL] PH_PistolHeld: no mesh"); return null; }
+            if (largest > 4f) inst.transform.localScale *= 0.01f;          // centimetres
+            else if (largest < 0.02f) inst.transform.localScale *= 100f;
+
+            // 1) Turn it: barrel (longest axis) to +Z, slide side up, hammer at the back.
+            b = BoundsOf(root);
+            Renderer frame = PartRenderer(root, "pistol_a");
+            Renderer slide = PartRenderer(root, "slide_a");
+            Renderer hammer = PartRenderer(root, "hammer_a");
+            Vector3 along = LargestAxis(b.size);
+            Vector3 upAxis = SecondAxis(b.size, along);
+            Vector3 frameCentre = frame != null ? frame.bounds.center : b.center;
+            float upSign = slide != null ? Mathf.Sign(Vector3.Dot(slide.bounds.center - frameCentre, upAxis)) : 1f;
+            Vector3 backPoint = hammer != null ? hammer.bounds.center : GripCentroid(frame, upAxis * upSign, b.center);
+            float backSign = Mathf.Sign(Vector3.Dot(backPoint - b.center, along));
+            if (backSign == 0f) backSign = -1f;
+            if (upSign == 0f) upSign = 1f;
+            Quaternion turn = Quaternion.Inverse(Quaternion.LookRotation(-along * backSign, upAxis * upSign));
+            inst.transform.SetPositionAndRotation(turn * inst.transform.position, turn * inst.transform.rotation);
+
+            // 2) Pivot = middle of the grip: frame vertices below the trigger's middle and behind the trigger.
+            Renderer trigger = PartRenderer(root, "trigger_a");
+            b = BoundsOf(root);
+            Vector3 grip = GripPoint(frame, trigger, b);
+            inst.transform.position -= grip;
+
+            // 3) Muzzle at the front, at the height of the barrel (a little under the top of the slide).
+            b = BoundsOf(root);
+            float boreY = slide != null ? slide.bounds.center.y - slide.bounds.extents.y * 0.3f : b.center.y + b.extents.y * 0.5f;
+            GameObject muzzle = new GameObject("Muzzle");
+            muzzle.transform.SetParent(root.transform, false);
+            muzzle.transform.localPosition = new Vector3(b.center.x, boreY, b.max.z + 0.01f);
+
+            string path = $"{PropPrefabs}/PH_PistolHeld.prefab";
+            EditorUtil.EnsureFolder(PropPrefabs);
+            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, path);
+            Object.DestroyImmediate(root);
+            report.AppendLine($"[OK]   {path} (Poly Haven Service Pistol, CC0)");
+            return prefab;
+        }
+
+        private static Renderer PartRenderer(GameObject root, string part)
+        {
+            foreach (Renderer r in root.GetComponentsInChildren<Renderer>(true))
+                if (r.name.Contains(part)) return r;
+            return null;
+        }
+
+        private static Vector3 LargestAxis(Vector3 size)
+        {
+            if (size.x >= size.y && size.x >= size.z) return Vector3.right;
+            return size.y >= size.z ? Vector3.up : Vector3.forward;
+        }
+
+        private static Vector3 SecondAxis(Vector3 size, Vector3 largest)
+        {
+            Vector3 best = Vector3.zero;
+            float bestSize = -1f;
+            Vector3[] axes = { Vector3.right, Vector3.up, Vector3.forward };
+            foreach (Vector3 a in axes)
+            {
+                if (a == largest) continue;
+                float s = Vector3.Dot(size, a);
+                if (s > bestSize) { bestSize = s; best = a; }
+            }
+            return best;
+        }
+
+        /// <summary>Centroid of the frame's lower vertices (the grip), in world space.</summary>
+        private static Vector3 GripCentroid(Renderer frame, Vector3 up, Vector3 fallback)
+        {
+            MeshFilter mf = frame != null ? frame.GetComponent<MeshFilter>() : null;
+            if (mf == null || mf.sharedMesh == null) return fallback;
+            float cut = Vector3.Dot(frame.bounds.center, up);
+            Vector3 sum = Vector3.zero;
+            int n = 0;
+            foreach (Vector3 v in mf.sharedMesh.vertices)
+            {
+                Vector3 w = mf.transform.TransformPoint(v);
+                if (Vector3.Dot(w, up) < cut) { sum += w; n++; }
+            }
+            return n > 0 ? sum / n : fallback;
+        }
+
+        /// <summary>After turning (barrel +Z, top +Y): middle of the grip, behind and below the trigger.</summary>
+        private static Vector3 GripPoint(Renderer frame, Renderer trigger, Bounds all)
+        {
+            MeshFilter mf = frame != null ? frame.GetComponent<MeshFilter>() : null;
+            Vector3 fallback = new Vector3(all.center.x, all.min.y + all.size.y * 0.4f, all.min.z + all.size.z * 0.2f);
+            if (mf == null || mf.sharedMesh == null) return fallback;
+            float maxY = trigger != null ? trigger.bounds.center.y : all.center.y;
+            float maxZ = trigger != null ? trigger.bounds.min.z : all.center.z;
+            Vector3 sum = Vector3.zero;
+            int n = 0;
+            foreach (Vector3 v in mf.sharedMesh.vertices)
+            {
+                Vector3 w = mf.transform.TransformPoint(v);
+                if (w.y < maxY && w.z < maxZ) { sum += w; n++; }
+            }
+            return n > 10 ? sum / n : fallback;
+        }
+
         /// <summary>Coffee cart: long side along X, so yaw 90 puts it flat against a wall that runs along Z.</summary>
         private static void LongSideAlongX(GameObject root, GameObject inst)
         {

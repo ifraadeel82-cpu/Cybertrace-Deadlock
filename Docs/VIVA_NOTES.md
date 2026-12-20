@@ -174,7 +174,7 @@ A: The sequencer saves, sets `ContinueFromSave`, and calls `SceneManager.LoadSce
   when the puzzle's solved flag is set. Timeout = a story flag, which picks the ending later (branching by data, not by scene).
 - **Cinemachine priority**: the cutscene camera is a disabled CinemachineCamera; enabling it makes it the newest live camera, so
   the Brain blends to it (EaseInOut 0.8 s). Disabling it blends back to the player camera.
-- **Cut-away**: the gunshot is shown by sound over a black screen (`ScreenFader`), a film technique; no gun model or VFX needed.
+- **Gunshot ending (Step 7m, replaced the first black-screen cut-away)**: the shot is shown on screen with a pistol, muzzle flash and blood.
 - **Three endings**: chosen from flags (purge failed? E13/E14 found?), matching the story's ending table.
 - **Save between scenes**: the chapter number is saved to JSON (`Application.persistentDataPath`) before `SceneManager.LoadScene`,
   so Headquarters knows to play the epilogue (chapter 6).
@@ -188,3 +188,20 @@ A: The sequencer saves, sets `ContinueFromSave`, and calls `SceneManager.LoadSce
 - **Sampling an animation in the Editor**: `AnimationMode.SampleAnimationClip` poses a character at a clip time without playing,
   so an Editor tool can read a bone position (`Animator.GetBoneTransform(HumanBodyBones.Hips)`) and line the body up with a chair.
 
+
+## Step 7m: gun ending, camera shots, music
+- **Animator IK** (`AimPose.cs`): with "IK Pass" on the controller's base layer, Unity calls `OnAnimatorIK` after the animation is
+  evaluated. `SetIKPosition(AvatarIKGoal.RightHand, ...)` pulls the hand toward a point, the weight (0 to 1) blends it in, so Alex
+  raises the pistol without a new animation clip. `SetLookAtPosition` turns his head toward Marcus.
+- **Attaching a prop to a bone**: the pistol follows `GetBoneTransform(HumanBodyBones.RightHand)` in `LateUpdate`, which runs after
+  the Animator, so it never lags one frame behind the hand.
+- **Particle System from code** (`ShotEffects.BloodSpray`): a burst (`emission.SetBursts`), a cone shape and a gravity modifier.
+  The muzzle flash is a point light whose intensity drops to 0 in 0.08 s.
+- **Alpha clipping** (blood pool): a Lit material with `_AlphaClip` cuts pixels whose texture alpha is under 0.5, giving a ragged
+  edge without transparency sorting problems; high smoothness makes it look wet. The quad grows with an ease-out curve.
+- **Damped Animator parameters**: `SetFloat(name, value, dampTime, deltaTime)` only moves part of the way each call, so it must be
+  called every frame. Calling it once left Marcus's Speed above 0, which played the walk while he stood still (the bug we fixed).
+- **Cinematography**: shot / reverse shot (camera cuts to whoever speaks, using a `DialogueUI.LineStarted` event), a push-in for
+  tension, an over-the-shoulder shot for the gunshot. One Cinemachine camera is moved between shots; the Brain blends them.
+- **Music and mood**: the `MusicManager` picks a track per situation (calm, investigation, tension, combat, interrogation, reveal).
+  Tracks are levelled to the same loudness (-18 LUFS) so switching mood doesn't jump in volume.
