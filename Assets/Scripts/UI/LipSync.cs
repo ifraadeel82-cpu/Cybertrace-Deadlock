@@ -138,7 +138,7 @@ namespace Cybertrace.UI
 
         private static string Clean(string s) => s.ToLowerInvariant().Replace(" ", "").Replace("_", "");
 
-        private static Transform FindSpeaker(string speaker)
+        internal static Transform FindSpeaker(string speaker)
         {
             string full = Clean(speaker);
             string first = speaker.Trim().Split(' ')[0].ToLowerInvariant();

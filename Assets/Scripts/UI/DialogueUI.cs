@@ -21,6 +21,7 @@ namespace Cybertrace.UI
 
         private AudioSource voiceSource;
         private LipSync lipSync;
+        private ConversationCamera conversationCamera;
         private bool typing;
 
         private GameObject root;
@@ -49,6 +50,8 @@ namespace Cybertrace.UI
             // Mouths move with the voice (finds each speaker's jaw / mouth blend shape by itself).
             lipSync = gameObject.AddComponent<LipSync>();
             lipSync.Init(voiceSource, () => typing);
+            // Shot / reverse shot between Alex and whoever he is talking to.
+            conversationCamera = gameObject.AddComponent<ConversationCamera>();
         }
 
         private void Start()
@@ -116,6 +119,7 @@ namespace Cybertrace.UI
             StopVoice();
             typing = false;
             if (lipSync != null) lipSync.Stop();
+            if (conversationCamera != null) conversationCamera.End();
             root.SetActive(false);
             UIFocus.Close(this);
             IsPlaying = false;

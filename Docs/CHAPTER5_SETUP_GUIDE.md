@@ -180,3 +180,14 @@ Steps:
 
 For testing one chapter again later: set Test Start Chapter on that scene's ChapterSequencer, and run the menu again before a
 full play-through.
+
+## O. Step 7s: conversation camera in every chapter
+
+- Every face-to-face conversation (Alex questioning the receptionist, guard, Ethan, Olivia, Victoria, Marcus...) now uses
+  shot / reverse shot: when the other person speaks, the camera looks at them over Alex's shoulder; when Alex speaks, it looks
+  at Alex over their shoulder. The camera glides between the two. The person turns to face Alex when the talk starts.
+- After the conversation it goes back to your normal first/third-person view.
+- It stays out of the way in cutscenes that already have their own camera, for phone calls / recorded messages, and when Alex
+  talks to himself. No setup: `ConversationCamera` is added by the dialogue box (like lip-sync).
+
+Steps: unzip `Step7s_ConversationCamera.zip` with **Replace**, wait for Unity to compile, press Play and talk to someone.

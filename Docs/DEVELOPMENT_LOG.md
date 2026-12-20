@@ -254,3 +254,9 @@ User's Console: MissingReferenceException "HQDressingProfile has been destroyed"
 FighterVariant: saving the controller/prefab unloaded the profile instance, the build aborted before Marcus was placed (T-pose).
 Fix: reload the profile (`if (p == null) p = GetOrCreateProfile()`). User asked for chapter-by-chapter continuity: new
 `FullGameSetup` menu; `ChapterSequencer` prefers the save when a scene is loaded by the previous chapter.
+
+## Step 7s: conversation camera (2026-12-21)
+User: in all chapters, conversations should cut between Alex and the other person. New `ConversationCamera` (added by
+`DialogueUI`): a runtime CinemachineCamera placed over the listener's shoulder on each `LineStarted`, Brain blends; speaker found
+with `LipSync.FindSpeaker`; skipped when a cutscene camera is live or nobody is within 6 m; NPC root turns to face Alex;
+camera kept in front of walls with a raycast.

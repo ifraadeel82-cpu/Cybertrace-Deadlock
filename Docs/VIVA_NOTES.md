@@ -220,3 +220,11 @@ A: The sequencer saves, sets `ContinueFromSave`, and calls `SceneManager.LoadSce
 - **State machine transitions on a bool**: Marcus's controller has two blend trees (Calm and Guard). A "Guard" bool parameter
   switches between them with a short cross-fade, so the same character can talk normally and then raise his fists to fight.
   The AI's own state machine (Approach, Attack, ...) decides the bool, keeping gameplay logic and animation separate.
+
+## Step 7s: conversation camera
+- **Shot / reverse shot** (film grammar): the camera alternates between the two speakers, always on the same side of the line
+  between them (the 180-degree rule), over the listener's shoulder. In Unity: one CinemachineCamera moved per line; the
+  Cinemachine Brain blends from the old position to the new one, so it reads as a camera move.
+- **Events decouple systems**: DialogueUI only announces "a line started, speaker = X" (C# event). LipSync and
+  ConversationCamera listen; the dialogue code doesn't know they exist.
+- **Camera collision**: a raycast from the face to the camera position; if a wall is in between, the camera moves in front of it.
