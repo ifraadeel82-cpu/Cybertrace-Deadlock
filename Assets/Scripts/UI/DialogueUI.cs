@@ -20,6 +20,8 @@ namespace Cybertrace.UI
         [SerializeField, Range(0f, 1f)] private float voiceVolume = 1f;
 
         private AudioSource voiceSource;
+        private LipSync lipSync;
+        private bool typing;
 
         private GameObject root;
         private Text speakerText, lineText;
@@ -43,6 +45,10 @@ namespace Cybertrace.UI
             voiceSource.playOnAwake = false;
             voiceSource.spatialBlend = 0f;
             voiceSource.priority = 16;
+
+            // Mouths move with the voice (finds each speaker's jaw / mouth blend shape by itself).
+            lipSync = gameObject.AddComponent<LipSync>();
+            lipSync.Init(voiceSource, () => typing);
         }
 
         private void Start()
@@ -87,6 +93,7 @@ namespace Cybertrace.UI
 
                 // Typewriter: show one more character each step. A press shows the whole line.
                 float shown = 0f;
+                typing = true;
                 while (shown < line.text.Length)
                 {
                     if (AdvancePressed()) break;
@@ -95,6 +102,7 @@ namespace Cybertrace.UI
                     yield return null;
                 }
                 lineText.text = line.text;
+                typing = false;
                 yield return null;
 
                 while (!AdvancePressed())
@@ -106,6 +114,8 @@ namespace Cybertrace.UI
             }
 
             StopVoice();
+            typing = false;
+            if (lipSync != null) lipSync.Stop();
             root.SetActive(false);
             UIFocus.Close(this);
             IsPlaying = false;

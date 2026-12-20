@@ -24,6 +24,10 @@ namespace Cybertrace.Gameplay
         [SerializeField] private float moveSpeed = 2.4f;
         [SerializeField] private float turnSpeed = 360f;
         [SerializeField] private float gravity = -20f;
+        [Tooltip("Cutscene walking speed (m/s). About the speed of the Mixamo walk, so the feet don't slide.")]
+        [SerializeField] private float scriptedWalkSpeed = 1.45f;
+        [Tooltip("Animator Speed value that plays the walk clip fully (the walk threshold in the blend tree).")]
+        [SerializeField] private float walkAnimValue = 2.4f;
 
         [Header("Attack")]
         [SerializeField] private float attackRange = 1.45f;
@@ -46,7 +50,7 @@ namespace Cybertrace.Gameplay
         private IHittable playerHittable;
         private Health playerHealth;
         private float verticalVelocity, nextAttackTime;
-        private Vector3 pendingMove;   // horizontal velocity for this frame (applied once, in LateUpdate)
+        private Vector3 pendingMove;   // horizontal velocity for this frame (applied once, at the start of the next Update)
         private bool chasing;          // approach hysteresis: no start/stop flicker at the edge of attack range
         private int hitStreak;
         private float lastHitTime;
@@ -100,14 +104,37 @@ namespace Cybertrace.Gameplay
         public IEnumerator WalkTo(Vector3 point)
         {
             SetState(State.Scripted);
+            Vector3 lastCheck = transform.position;
+            float checkTime = -0.5f; // first check after 1 s (he may need to turn round first)
             for (float timeout = 8f; timeout > 0f; timeout -= Time.deltaTime) // never wait forever if blocked
             {
                 Vector3 to = point - transform.position;
                 to.y = 0f;
-                if (to.magnitude < 0.15f) break;
-                Move(to.normalized * moveSpeed * 0.7f, to);
+                float distance = to.magnitude;
+                if (distance < 0.3f) break;
+
+                // Stuck against furniture (pushing into it made him shake): stop where he is.
+                checkTime += Time.deltaTime;
+                if (checkTime >= 0.5f)
+                {
+                    Vector3 moved = transform.position - lastCheck;
+                    moved.y = 0f;
+                    if (moved.magnitude < 0.12f) break;
+                    lastCheck = transform.position;
+                    checkTime = 0f;
+                }
+
+                // Slow down over the last half metre so he doesn't stop dead mid-stride.
+                // Turn first, then walk: no sliding sideways (or backwards) while he turns round.
+                float k = Mathf.Clamp01(distance / 0.5f);
+                Turn(to);
+                float facing = Mathf.Clamp01(Vector3.Dot(transform.forward, to / distance) * 1.5f - 0.5f);
+                float pace = Mathf.Lerp(0.5f, 1f, k) * facing;
+                pendingMove = to / distance * scriptedWalkSpeed * pace;
+                SetSpeed(walkAnimValue * Mathf.Max(pace, facing < 1f ? 0.35f : 0f));
                 yield return null;
             }
+            pendingMove = Vector3.zero;
             SetSpeed(0f);
         }
 
@@ -151,6 +178,15 @@ namespace Cybertrace.Gameplay
         }
 
         private void Update()
+        {
+            // Last frame's movement (coroutines set it after Update). Moving in Update, not LateUpdate, means the
+            // cameras (which follow in LateUpdate) always see where he really is: no shaking on screen.
+            ApplyMovement();
+            UpdateAnimatorSpeed();
+            Think();
+        }
+
+        private void Think()
         {
             if (player == null) return;
 
@@ -291,9 +327,8 @@ namespace Cybertrace.Gameplay
 
         // One CharacterController.Move per frame. Two moves (gravity, then walking) made isGrounded flicker,
         // gravity built up while walking, and the body jittered.
-        private void LateUpdate()
+        private void ApplyMovement()
         {
-            UpdateAnimatorSpeed();
             if (!controller.enabled) { pendingMove = Vector3.zero; return; }
             if (controller.isGrounded && verticalVelocity < 0f) verticalVelocity = -2f;
             verticalVelocity += gravity * Time.deltaTime;

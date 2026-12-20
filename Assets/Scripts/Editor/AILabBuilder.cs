@@ -358,7 +358,7 @@ namespace Cybertrace.EditorTools
             eso.ApplyModifiedPropertiesWithoutUndo();
 
             Transform marcusStop = ServerRoomBuilder.Point(root, "MarcusStopPoint", new Vector3(-1.5f, 0.05f, 2.6f), 0f);
-            Transform purgePoint = ServerRoomBuilder.Point(root, "PurgePoint", new Vector3(-4.5f, 0.05f, 16.2f), 0f);
+            Transform purgePoint = ServerRoomBuilder.Point(root, "PurgePoint", new Vector3(-4.5f, 0.05f, 15.9f), 0f); // a step back from the console: no pushing into it
             Transform lockerPoint = ServerRoomBuilder.Point(root, "LockerPoint", new Vector3(5.5f, 0.05f, 16.5f), 0f);
             Transform playerFight = ServerRoomBuilder.Point(root, "PlayerFightStart", new Vector3(1.3f, 0.05f, 4.2f), -90f);
             Transform marcusFight = ServerRoomBuilder.Point(root, "MarcusFightStart", new Vector3(-1.3f, 0.05f, 4.2f), 90f);
@@ -530,6 +530,7 @@ namespace Cybertrace.EditorTools
         /// <summary>Alex (profile's alexModel) and Marcus as a fighter (his Chapter 4 model + the fight animations).</summary>
         public static void ApplyCharacters(HQDressingProfile p)
         {
+            CharacterSetupTool.PrepareMixamo(); // re-imports only clips whose settings changed (walk/run fix in Step 7n)
             GameObject player = GameObject.FindWithTag("Player");
             if (player != null && p.alexModel != null) CharacterSetupTool.AttachAlex(player, p.alexModel);
             if (player != null)

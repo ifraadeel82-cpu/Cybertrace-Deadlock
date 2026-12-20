@@ -205,3 +205,13 @@ A: The sequencer saves, sets `ContinueFromSave`, and calls `SceneManager.LoadSce
   tension, an over-the-shoulder shot for the gunshot. One Cinemachine camera is moved between shots; the Brain blends them.
 - **Music and mood**: the `MusicManager` picks a track per situation (calm, investigation, tension, combat, interrogation, reveal).
   Tracks are levelled to the same loudness (-18 LUFS) so switching mood doesn't jump in volume.
+
+## Step 7n: smooth walking and lip-sync
+- **Root motion and "Bake Into Pose"**: with `applyRootMotion` off, a Humanoid clip's forward motion is dropped and the body stays
+  on the GameObject, which our script moves. Baking XZ into the pose instead keeps the motion in the body, so a non-in-place walk
+  drifts ahead of the GameObject and snaps back when the loop restarts (visible jitter).
+- **Execution order**: `Update` -> coroutines -> `LateUpdate` (Cinemachine moves cameras here). Moving characters in `Update`
+  means the camera always sees their final position for the frame.
+- **Lip-sync from audio**: `AudioSource.GetOutputData` gives the samples being played; their RMS (root mean square) is the loudness.
+  It is smoothed (fast open, slower close) and drives a blend shape (`SetBlendShapeWeight`) or rotates the jaw bone in `LateUpdate`,
+  after the Animator, so the animation doesn't overwrite it.

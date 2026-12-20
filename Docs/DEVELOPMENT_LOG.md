@@ -220,3 +220,12 @@ at the end; show Alex more in the cinematics; the music didn't feel like a creep
   "cut-away, no gun shown" choice, as the user asked). `PolishTool.MakePistol` builds `PH_PistolHeld` from Poly Haven
   service_pistol (CC0) with the grip as pivot; `AILabBuilder` wires the pistol, blood materials, and turns on IK Pass.
 - Blood pool texture made by us (procedural). Music: 6 new CC0 Freesound tracks (see Assets/Audio/LICENSE.txt).
+
+## Step 7n: Marcus jitter, lip-sync (2026-12-20)
+User: Marcus's walk still jitters; characters should lip-sync the dialogue.
+- `CharacterSetupTool.PrepareMixamo`: walk/run clips no longer bake root XZ into the pose (drift + snap with non-in-place Mixamo
+  walks); only changed files are re-imported; Build AI Lab runs it.
+- `EnemyAI`: moves in `Update` (before the cameras), scripted walk turns first, eases out, stops when stuck, walks at 1.45 m/s
+  with the walk clip at full weight. Purge point moved 0.3 m back from the console.
+- New `LipSync` (added by `DialogueUI`): finds the speaker in the scene by name, drives a mouth blend shape or the jaw bone from
+  the voice clip's loudness (text-typing chatter if there is no clip).

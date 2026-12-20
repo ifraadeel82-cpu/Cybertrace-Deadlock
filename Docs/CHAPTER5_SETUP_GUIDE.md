@@ -99,3 +99,23 @@ Check:
 
 If the pistol points the wrong way or sits off the hand: tell us with a screenshot (its orientation is worked out from the model).
 If the pool is not visible: check `Assets/Art/VFX/blood_pool.png` exists (unzip with Replace) and rebuild the lab.
+
+## J. Step 7n fixes (Marcus jitter, lip-sync)
+
+What changed:
+- **Marcus jitter**: three causes fixed. (1) The Mixamo walk had its forward motion "baked into the pose", so a walk that is not
+  "In Place" slid forward and snapped back every step. Walk/run clips are now re-imported with that off (only those files).
+  (2) He moved after the cameras each frame; now he moves before them. (3) He pushed into furniture when a point was
+  blocked; now he stops if he is stuck, turns before walking, slows down at the end, and walks at the speed of the animation.
+- **Lip-sync** (all chapters, no setup): while a character speaks, their mouth opens and closes with the loudness of their voice.
+  It uses a mouth blend shape if the model has one, otherwise the jaw bone (Rocketbox models have one).
+
+Steps:
+1. Unzip `Step7n_Jitter_LipSync.zip` into the project folder, choose **Replace**. Wait for Unity to compile.
+2. **CYBERTRACE > Build AI Lab (Chapter 5)**, choose **Rebuild** (this also re-imports the walk/run animations once). Ctrl+S.
+3. Generate Lighting, wait. Test Start Chapter = 5, Play.
+
+Check:
+- [ ] Marcus walks in smoothly through the door, to the purge console and toward the locker (no shaking, no sliding).
+- [ ] When Marcus, Alex (in the cinematic shots) or Ethan/Olivia/Victoria speak, their mouth moves with the voice and closes after.
+- If a mouth does not move, look in the Console for a line starting with "CYBERTRACE lip-sync:" and send it to us.

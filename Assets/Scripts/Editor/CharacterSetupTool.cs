@@ -36,6 +36,13 @@ namespace Cybertrace.EditorTools
                 string file = Path.GetFileNameWithoutExtension(path).ToLower();
                 bool loop = file.Contains("idle") || file.Contains("walk") || file.Contains("run") || file.Contains("talk") || file.Contains("typing") || file.Contains("sitting") || file.Contains("drink") || file.Contains("block");
 
+                // Walk/run: XZ NOT baked into the pose. With root motion off, Unity then drops the forward motion and the
+                // body stays centred. Baking it (as before) made a non-"In Place" Mixamo walk drift forward and snap back
+                // every step cycle: the jitter seen on Marcus. Idles keep XZ baked (feet stay planted).
+                bool moving = file.Contains("walk") || file.Contains("run");
+                bool bakeXZ = loop && !moving;
+                if (importer.animationType == ModelImporterAnimationType.Human && AlreadyPrepared(importer, loop, bakeXZ)) continue;
+
                 importer.animationType = ModelImporterAnimationType.Human;
                 importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
                 ModelImporterClipAnimation[] clips = importer.defaultClipAnimations;
@@ -46,13 +53,24 @@ namespace Cybertrace.EditorTools
                     clip.keepOriginalOrientation = true;
                     clip.lockRootHeightY = true;      // no bobbing up/down
                     clip.keepOriginalPositionY = true;
-                    clip.lockRootPositionXZ = loop;   // walking/running stay in place (our script moves the player)
+                    clip.lockRootPositionXZ = bakeXZ;
+                    clip.keepOriginalPositionXZ = false;
                 }
                 importer.clipAnimations = clips;
                 importer.SaveAndReimport();
                 count++;
             }
             Debug.Log($"CYBERTRACE: prepared {count} Mixamo animation file(s) in {MixamoFolder}.");
+        }
+
+        private static bool AlreadyPrepared(ModelImporter importer, bool loop, bool bakeXZ)
+        {
+            ModelImporterClipAnimation[] clips = importer.clipAnimations;
+            if (clips == null || clips.Length == 0) return false;
+            foreach (ModelImporterClipAnimation c in clips)
+                if (c.loopTime != loop || c.lockRootPositionXZ != bakeXZ || !c.lockRootRotation || !c.lockRootHeightY || c.keepOriginalPositionXZ)
+                    return false;
+            return true;
         }
 
         [MenuItem("CYBERTRACE/Characters/2. Set Up Alex (Player) From Selected Model", priority = 41)]
