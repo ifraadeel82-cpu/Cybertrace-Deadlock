@@ -200,3 +200,8 @@ nothing and sips non-stop.
 - Ethan: sits (Sitting Idle) in the visitor chair beside his desk (`ethanSeated` profile slot), leaving his screen free for the player.
 - Coffee drinkers: standing idle with the cup in hand (the Mixamo "Drinking" clip is a seated loop).
 
+## Step 7i: story NPCs stand, no coffee drinkers (2026-12-20)
+User: don't seat Ethan or make anyone drink coffee (animations didn't look right); characters Alex talks to in Chapter 4 should not
+be animated sitting/typing. `StandNpc` puts Ethan, Olivia, Victoria and Marcus back on their original spots with their standing
+idle model (also undoing the earlier seat moves saved in the scene). Coffee drinkers are no longer placed. Typing background staff stay.
+

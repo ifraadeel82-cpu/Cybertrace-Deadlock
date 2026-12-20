@@ -42,8 +42,6 @@ namespace Cybertrace.EditorTools
 
         // Seats (chair positions from the room builders). Characters sit facing the desk/table.
         private static Vector3 Seat(Vector3 desk) => desk + new Vector3(0f, 0f, -0.72f);
-        private static readonly Vector3 VictoriaSeat = new Vector3(5.2f, 0f, 22.9f);   // conference table, facing the door
-        private static readonly Vector3 MarcusSeat = new Vector3(5.2f, 0f, 30.9f);     // boardroom table, facing the door
 
         // ================================================================== Menus
 
@@ -303,7 +301,7 @@ namespace Cybertrace.EditorTools
             HeadquartersBuilder.Place(root, p.visitorChair, new Vector3(2.45f, 0f, 4.5f), 90f);   // waiting area, facing the sofas
             HeadquartersBuilder.Place(root, p.visitorChair, new Vector3(2.45f, 0f, 6.3f), 90f);
             Transform drinkers = HeadquartersBuilder.Group(root, "CoffeeDrinkers");
-            PlaceDrinker(drinkers, p, 0, new Vector3(-5.6f, 0f, 2.7f), 70f);                      // visitor at the reception coffee cart
+            // (Coffee-drinking people removed at the user's request: the drinking animation didn't look right.)
             HeadquartersBuilder.Place(root, p.wallClock, new Vector3(6.89f, 2.35f, 5.4f), -90f);
 
             // ---- Meeting rooms and CEO office
@@ -332,13 +330,12 @@ namespace Cybertrace.EditorTools
                 foreach (Vector3 d in HeadquartersChapter2Builder.ResearchDesks)
                     OnTable(root, p.binder, d + new Vector3(0.62f, 0f, 0.22f), 175f, 0.75f, false);
                 HeadquartersBuilder.Place(root, p.coffeeCart, new Vector3(-11.35f, 0f, 28.3f), 90f);
-                PlaceDrinker(drinkers, p, 1, new Vector3(-10.5f, 0f, 27.6f), 100f);                // coffee break by the IT cart
                 // Visitor chairs: beside Olivia's desk and Ethan's desk, turned toward the person sitting there
                 HeadquartersBuilder.Place(root, p.visitorChair, new Vector3(-5.15f, 0f, 25.55f), -75f);
                 HeadquartersBuilder.Place(root, p.visitorChair, new Vector3(-2.95f, 0f, 28.2f), -90f);
                 Physics.SyncTransforms();
-                // Ethan sits in that chair beside his workstation (out of the player's way at the screen).
-                SeatNpc("NPC_Ethan", p.ethanSeated, OnChair(root, p, new Vector3(-2.95f, 0f, 28.2f), -90f), -90f);
+                // Ethan stands at his usual spot (user: people Alex talks to are not seated or animated beyond idle).
+                StandNpc("NPC_Ethan", p.ethan, HeadquartersChapter2Builder.EthanSpot, HeadquartersChapter2Builder.EthanYaw);
 
                 // Staff typing at the free IT desks and one research desk
                 Transform staff = HeadquartersBuilder.Group(root, "OfficeWorkers");
@@ -364,10 +361,10 @@ namespace Cybertrace.EditorTools
                 OnTable(root, p.coffeeCup, records + new Vector3(0.1f, 0f, -0.5f), 15f, 0.75f, false);
                 OnTable(root, p.stationery, records + new Vector3(0.15f, 0f, 0.05f), 90f, 0.75f, false);
 
-                if (itWing) SeatNpc("NPC_Olivia", p.oliviaSeated, OnChair(root, p, Seat(HeadquartersChapter2Builder.ItDesks[4]), 0f), 0f);
-                // Chairs pulled back 25 cm so knees clear the table edge.
-                SeatNpc("NPC_Victoria", p.victoriaSeated, OnChair(root, p, VictoriaSeat, -90f, 0.25f), -90f);
-                SeatNpc("NPC_Marcus", p.marcusSeated, OnChair(root, p, MarcusSeat, -90f, 0.25f), -90f);
+                // Chapter 4 suspects: standing idle at their own spots, as the user asked (no sitting/typing).
+                if (itWing) StandNpc("NPC_Olivia", p.olivia, HeadquartersChapter4Builder.OliviaSpot, HeadquartersChapter4Builder.OliviaYaw);
+                StandNpc("NPC_Victoria", p.victoria, HeadquartersChapter4Builder.VictoriaSpot, HeadquartersChapter4Builder.VictoriaYaw);
+                StandNpc("NPC_Marcus", p.marcus, HeadquartersChapter4Builder.MarcusSpot, HeadquartersChapter4Builder.MarcusYaw);
             }
         }
 
@@ -559,6 +556,15 @@ namespace Cybertrace.EditorTools
         }
 
         /// <summary>Moves a story NPC (its talk collider too) to a seat and gives it the seated model.</summary>
+        /// <summary>Puts a story NPC back on its original standing spot with its standing (idle) model.</summary>
+        private static void StandNpc(string spotName, GameObject standingPrefab, Vector3 spotPosition, float yaw)
+        {
+            GameObject spot = GameObject.Find(spotName);
+            if (spot == null) return;
+            spot.transform.SetPositionAndRotation(spotPosition, Quaternion.Euler(0f, yaw, 0f));
+            if (standingPrefab != null) HeadquartersBuilder.PlaceCharacter(spotName, standingPrefab);
+        }
+
         private static void SeatNpc(string spotName, GameObject seatedPrefab, Vector3 seat, float yaw)
         {
             if (seatedPrefab == null) return; // no sitting clip: the NPC keeps standing at its spot
