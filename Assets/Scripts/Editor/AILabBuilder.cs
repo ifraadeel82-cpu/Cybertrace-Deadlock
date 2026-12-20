@@ -551,6 +551,9 @@ namespace Cybertrace.EditorTools
             PlaceCharacter("Enemy_Marcus", p.marcusFighter);
             GameObject enemy = GameObject.Find("Enemy_Marcus");
             if (enemy == null) return;
+            // Safety net: EnemyAI puts this controller back at runtime if the model's Animator ever has none.
+            EditorUtil.SetRef(enemy.GetComponent<EnemyAI>(), "fallbackController",
+                AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>("Assets/Animations/Controllers/AC_Marcus.controller"));
             Transform temp = enemy.transform.Find("TempBody (replaced by Marcus)");
             if (p.marcusFighter == null && temp == null)
             {
@@ -579,6 +582,14 @@ namespace Cybertrace.EditorTools
             EditorUtil.EnsureFolder("Assets/Prefabs/Characters");
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(instance, $"Assets/Prefabs/Characters/{name}.prefab");
             Object.DestroyImmediate(instance);
+
+            // Check what was saved (a missing controller or avatar = T-pose in Play mode).
+            Animator saved = prefab != null ? prefab.GetComponentInChildren<Animator>() : null;
+            if (saved == null) Debug.LogError($"CYBERTRACE: {name} has no Animator.");
+            else if (saved.runtimeAnimatorController == null) Debug.LogError($"CYBERTRACE: {name} lost its Animator Controller (T-pose).");
+            else if (saved.avatar == null || !saved.avatar.isHuman)
+                Debug.LogError($"CYBERTRACE: {name}'s model has no Humanoid avatar (T-pose). Select Marcus's .fbx > Rig > Animation Type: Humanoid > Apply.");
+            else Debug.Log($"CYBERTRACE: {name} OK (controller {saved.runtimeAnimatorController.name}, avatar {saved.avatar.name}).");
             return prefab;
         }
 

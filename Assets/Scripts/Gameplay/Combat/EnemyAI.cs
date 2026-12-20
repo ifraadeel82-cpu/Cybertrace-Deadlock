@@ -17,6 +17,9 @@ namespace Cybertrace.Gameplay
     {
         public enum State { Idle, Scripted, Approach, Attack, Stagger, Retreat, Down }
 
+        [Tooltip("Used if the model's Animator has no controller (set by Build AI Lab).")]
+        [SerializeField] private RuntimeAnimatorController fallbackController;
+
         [Header("Detect")]
         [SerializeField] private float detectRange = 8f;
 
@@ -80,6 +83,14 @@ namespace Cybertrace.Gameplay
         private void Start()
         {
             animator = GetComponentInChildren<Animator>(); // the character model added by Apply Dressing
+            if (animator != null && animator.runtimeAnimatorController == null)
+            {
+                if (fallbackController != null) animator.runtimeAnimatorController = fallbackController;
+                Debug.LogWarning($"CYBERTRACE: {name}'s model had no Animator Controller" +
+                                 (fallbackController != null ? $", so {fallbackController.name} was put on it." : ": it will T-pose. Rebuild the scene."));
+            }
+            if (animator != null && (animator.avatar == null || !animator.avatar.isValid))
+                Debug.LogWarning($"CYBERTRACE: {name}'s model has no valid avatar, so it can't animate (T-pose). Set its .fbx Rig to Humanoid.");
             if (animator != null)
             {
                 animator.applyRootMotion = false;                        // this script moves the body, not the clips

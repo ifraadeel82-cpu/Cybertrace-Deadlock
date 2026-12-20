@@ -242,3 +242,9 @@ User: Marcus's standing pose looked weird (entering, purge) and he didn't face A
 Mixamo FightIdle (sideways boxing stance). `BuildFighterController(name, calmIdle)` makes AC_Marcus with a Calm (Idle/Walk) and a
 Guard (FightIdle/Walk) blend tree switched by a "Guard" bool that `EnemyAI.SetState` sets while fighting. `EnemyAI.FacePlayer` +
 `TurnToFace` turn him smoothly. Chapter 3's attacker keeps AC_Attacker unchanged.
+
+## Step 7q: Marcus T-pose (2026-12-21)
+User: Marcus T-posed in Chapter 5 (robotic walk, no fall). Console: "Animator is not playing an AnimatorController".
+Exact cause not reproducible here; most likely deleting and re-creating AC_Marcus in the same step left the prefab's controller
+reference missing. Now the asset is cleared in place (`FreshController`), the prefab is verified after saving (controller +
+Humanoid avatar), and `EnemyAI.fallbackController` (wired by the builder) is assigned at runtime if the Animator has none.

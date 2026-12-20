@@ -381,8 +381,12 @@ namespace Cybertrace.EditorTools
 
             EditorUtil.EnsureFolder(ControllerFolder);
             string path = $"{ControllerFolder}/{name}.controller";
-            AssetDatabase.DeleteAsset(path);
-            AnimatorController controller = AnimatorController.CreateAnimatorControllerAtPath(path);
+            AnimatorController controller = calmIdle ? FreshController(path) : null;
+            if (controller == null)
+            {
+                AssetDatabase.DeleteAsset(path);
+                controller = AnimatorController.CreateAnimatorControllerAtPath(path);
+            }
             controller.AddParameter("Speed", AnimatorControllerParameterType.Float);
             controller.AddParameter("Guard", AnimatorControllerParameterType.Bool);
 
@@ -409,9 +413,33 @@ namespace Cybertrace.EditorTools
             }
             AddCombatStates(controller, guard);
             EnableIKPass(controller);
+            EditorUtility.SetDirty(controller);
+            AssetDatabase.SaveAssets();
+            if (calmIdle)
+                Debug.Log($"CYBERTRACE: {name} built. Idle: {(idle != null ? idle.name : "MISSING")}, Walk: {(walk != null ? walk.name : "MISSING")}, " +
+                          $"Fight idle: {(fightIdle != null ? fightIdle.name : "MISSING")}, states: {controller.layers[0].stateMachine.states.Length}.");
             if (FindClip("punch") == null || FindClip("knocked") == null)
                 Debug.LogWarning("CYBERTRACE: fight animations missing in " + MixamoFolder + " (Punch, Block, Dodge, HitReaction, KnockedOut, FightIdle).");
             return controller;
+        }
+
+        /// <summary>
+        /// An empty controller at this path, reusing the existing asset (cleared) instead of deleting it. Deleting and
+        /// re-creating it in the same step could leave prefabs pointing at a missing controller (T-pose).
+        /// </summary>
+        private static AnimatorController FreshController(string path)
+        {
+            AnimatorController c = AssetDatabase.LoadAssetAtPath<AnimatorController>(path);
+            if (c == null) return AnimatorController.CreateAnimatorControllerAtPath(path);
+            c.parameters = new AnimatorControllerParameter[0];
+            while (c.layers.Length > 1) c.RemoveLayer(c.layers.Length - 1);
+            AnimatorStateMachine sm = c.layers[0].stateMachine;
+            foreach (AnimatorStateTransition t in sm.anyStateTransitions) sm.RemoveAnyStateTransition(t);
+            foreach (ChildAnimatorState st in sm.states) sm.RemoveState(st.state);
+            foreach (Object sub in AssetDatabase.LoadAllAssetsAtPath(path))
+                if (sub is BlendTree) AssetDatabase.RemoveObjectFromAsset(sub); // old blend trees are separate sub-assets
+            EditorUtility.SetDirty(c);
+            return c;
         }
 
         private static void SpeedTree(BlendTree tree, AnimationClip idle, AnimationClip walk)

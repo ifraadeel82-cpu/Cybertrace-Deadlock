@@ -148,3 +148,13 @@ Check:
 
 Steps: unzip `Step7p_Marcus_Stance.zip` with **Replace**, open **AILab**, run **Build AI Lab (Chapter 5)** > **Rebuild**, Ctrl+S.
 Check: Marcus stands normally and faces Alex while talking; fists only in the fight.
+
+## M. Step 7q fix (Marcus T-pose)
+
+- Marcus stood in a T-pose (so he slid when walking and didn't fall when shot): his model had no Animator Controller in Play mode
+  ("Animator is not playing an AnimatorController"). `AC_Marcus` is now cleared and refilled instead of deleted and re-created,
+  Build AI Lab checks the saved Marcus prefab and prints the result, and `EnemyAI` puts the controller back at runtime if missing.
+
+Steps: unzip `Step7q_Marcus_TPose.zip` with **Replace**, open **AILab**, **Build AI Lab (Chapter 5)** > **Rebuild**, Ctrl+S.
+In the Console you should see `CYBERTRACE: AC_Marcus built. Idle: ..., Walk: ...` and `CYBERTRACE: MarcusReed_Fighter OK`.
+If a red CYBERTRACE line about Marcus appears instead, send a screenshot of it.
