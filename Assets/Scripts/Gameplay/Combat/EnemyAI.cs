@@ -57,6 +57,9 @@ namespace Cybertrace.Gameplay
         private Coroutine action;
 
         public State CurrentState { get; private set; } = State.Idle;
+
+        /// <summary>Cutscenes: while standing still (Scripted), keep turning to face the player. Walking clears it.</summary>
+        public bool FacePlayer { get; set; }
         public Health Health => health;
 
         /// <summary>True during the wind-up (the HUD uses it to warn the player).</summary>
@@ -104,6 +107,8 @@ namespace Cybertrace.Gameplay
         public IEnumerator WalkTo(Vector3 point)
         {
             SetState(State.Scripted);
+            FacePlayer = false;
+            walking = true;
             Vector3 lastCheck = transform.position;
             float checkTime = -0.5f; // first check after 1 s (he may need to turn round first)
             for (float timeout = 8f; timeout > 0f; timeout -= Time.deltaTime) // never wait forever if blocked
@@ -136,6 +141,24 @@ namespace Cybertrace.Gameplay
             }
             pendingMove = Vector3.zero;
             SetSpeed(0f);
+            walking = false;
+        }
+
+        private bool walking;
+
+        /// <summary>Cutscene: turn smoothly on the spot to face a point (instead of snapping round).</summary>
+        public IEnumerator TurnToFace(Vector3 point, float maxSeconds = 1f)
+        {
+            Vector3 to = point - transform.position;
+            to.y = 0f;
+            if (to.sqrMagnitude < 0.01f) yield break;
+            Quaternion goal = Quaternion.LookRotation(to);
+            for (float t = 0f; t < maxSeconds && Quaternion.Angle(transform.rotation, goal) > 1f; t += Time.deltaTime)
+            {
+                transform.rotation = Quaternion.RotateTowards(transform.rotation, goal, 220f * Time.deltaTime);
+                yield return null;
+            }
+            transform.rotation = goal;
         }
 
         /// <summary>Retry: back to a spot, full health, waiting.</summary>
@@ -155,6 +178,7 @@ namespace Cybertrace.Gameplay
         public void HoldStill()
         {
             StopAction();
+            walking = false; // a WalkTo stopped from outside never reaches its own end
             SetSpeed(0f);
             pendingMove = Vector3.zero;
             SetState(State.Scripted);
@@ -189,6 +213,13 @@ namespace Cybertrace.Gameplay
         private void Think()
         {
             if (player == null) return;
+            if (CurrentState == State.Scripted && FacePlayer && !walking)
+            {
+                Vector3 look = player.position - transform.position;
+                look.y = 0f;
+                if (look.sqrMagnitude > 0.04f)
+                    transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(look), 150f * Time.deltaTime);
+            }
 
             Vector3 toPlayer = player.position - transform.position;
             toPlayer.y = 0f;
@@ -347,6 +378,8 @@ namespace Cybertrace.Gameplay
         {
             if (CurrentState == state) return;
             CurrentState = state;
+            // Fists up only while fighting; a normal stance when talking, walking or scripted.
+            SetBool("Guard", state == State.Approach || state == State.Attack || state == State.Stagger || state == State.Retreat);
             StateChanged?.Invoke(state);
         }
 

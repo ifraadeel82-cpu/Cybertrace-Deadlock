@@ -568,8 +568,8 @@ namespace Cybertrace.EditorTools
         private static GameObject FighterVariant(GameObject standing, string name)
         {
             if (standing == null) return null;
-            AnimatorController controller = AssetDatabase.LoadAssetAtPath<AnimatorController>("Assets/Animations/Controllers/AC_Attacker.controller");
-            if (controller == null) controller = CharacterSetupTool.BuildFighterController();
+            // His own controller (rebuilt each time, only this prefab uses it): normal idle when talking, fists only in the fight.
+            AnimatorController controller = CharacterSetupTool.BuildFighterController("AC_Marcus", true);
 
             GameObject instance = (GameObject)PrefabUtility.InstantiatePrefab(standing);
             Animator animator = instance.GetComponentInChildren<Animator>();

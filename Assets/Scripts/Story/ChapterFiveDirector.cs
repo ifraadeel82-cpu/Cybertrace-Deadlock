@@ -260,7 +260,8 @@ namespace Cybertrace.Story
             yield return new WaitForSeconds(0.6f); // let the door slide open
             yield return marcus.WalkTo(inside);
             yield return marcus.WalkTo(marcusStopPoint.position);
-            marcus.LookAtTarget();
+            yield return marcus.TurnToFace(playerMovement.transform.position, 0.8f);
+            marcus.FacePlayer = true; // keeps facing Alex for the whole conversation
             FaceAlexToward(marcus.transform.position);
             playerLook.LookAtPoint(marcus.transform.position + Vector3.up * 1.6f);
 
@@ -283,7 +284,7 @@ namespace Cybertrace.Story
             // Marcus goes to the purge console and starts it.
             UIFocus.Open(this);
             yield return marcus.WalkTo(purgePoint.position);
-            marcus.transform.rotation = purgePoint.rotation;
+            yield return marcus.TurnToFace(marcus.transform.position + purgePoint.forward, 0.8f); // to the console
             marcus.PlayTrigger("Punch"); // slams the console
             yield return new WaitForSeconds(0.6f);
             if (alarm != null) { alarm.SetAlarm(true); alarm.SetSirenVolume(0.12f); }
@@ -378,6 +379,7 @@ namespace Cybertrace.Story
             }
 
             marcus.HoldStill();
+            marcus.FacePlayer = true;
             CombatHUD.Instance.Hide();
             Objectives.Set("");
         }
@@ -405,7 +407,7 @@ namespace Cybertrace.Story
             // A brief pause. Alex draws a firearm. (Low shot in front of Alex, slow push in.)
             StopCoroutine(run);
             marcus.HoldStill();
-            marcus.LookAtTarget();
+            marcus.FacePlayer = true; // turns round to face the gun
             FaceAlexToward(marcus.transform.position);
             AimPose aim = DrawPistol();
             Coroutine push = StartCoroutine(PushIn(AlexFrontShot(2.2f, 1.25f, -0.35f), AlexFrontShot(1.3f, 1.45f, -0.25f), 3f));

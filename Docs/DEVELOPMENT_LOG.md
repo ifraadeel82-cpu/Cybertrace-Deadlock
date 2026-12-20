@@ -236,3 +236,9 @@ Cause: the user's HQ_Dressing profile had empty desk/sofa/coffee-table/bookshelf
 `PolishTool.CeoFallback` makes Poly Haven CC0 prefabs for those slots, CEO office only; desk-top items use the desk's real top
 and are skipped without a desk. Blood: particle material white (it multiplied the start colour), red start colours, brighter
 pool texture.
+
+## Step 7p: Marcus's stance and facing (2026-12-20)
+User: Marcus's standing pose looked weird (entering, purge) and he didn't face Alex while talking. Cause: AC_Attacker's idle is the
+Mixamo FightIdle (sideways boxing stance). `BuildFighterController(name, calmIdle)` makes AC_Marcus with a Calm (Idle/Walk) and a
+Guard (FightIdle/Walk) blend tree switched by a "Guard" bool that `EnemyAI.SetState` sets while fighting. `EnemyAI.FacePlayer` +
+`TurnToFace` turn him smoothly. Chapter 3's attacker keeps AC_Attacker unchanged.

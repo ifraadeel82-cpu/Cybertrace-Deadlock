@@ -138,3 +138,13 @@ Check:
 - [ ] CEO office: desk with the monitor on it, sofa + coffee table (tea set on it), shelves and a cabinet on the west wall.
 - [ ] Chapter 5 ending: the blood is bright red.
 - If a piece of furniture faces the wall, send a screenshot (its front is worked out from the model).
+
+## L. Step 7p fixes (Marcus's stance and facing)
+
+- Marcus used his boxing stance (fists up, body turned sideways) all the time. He now has his own controller (`AC_Marcus`):
+  normal standing idle when he walks in, talks and starts the purge, fists up only during the fight (EnemyAI sets "Guard").
+- After walking in he turns smoothly to Alex and keeps facing him for the whole conversation; at the purge console he turns
+  to the console instead of snapping round.
+
+Steps: unzip `Step7p_Marcus_Stance.zip` with **Replace**, open **AILab**, run **Build AI Lab (Chapter 5)** > **Rebuild**, Ctrl+S.
+Check: Marcus stands normally and faces Alex while talking; fists only in the fight.

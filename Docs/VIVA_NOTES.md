@@ -215,3 +215,8 @@ A: The sequencer saves, sets `ContinueFromSave`, and calls `SceneManager.LoadSce
 - **Lip-sync from audio**: `AudioSource.GetOutputData` gives the samples being played; their RMS (root mean square) is the loudness.
   It is smoothed (fast open, slower close) and drives a blend shape (`SetBlendShapeWeight`) or rotates the jaw bone in `LateUpdate`,
   after the Animator, so the animation doesn't overwrite it.
+
+## Step 7p: animator states for mood
+- **State machine transitions on a bool**: Marcus's controller has two blend trees (Calm and Guard). A "Guard" bool parameter
+  switches between them with a short cross-fade, so the same character can talk normally and then raise his fists to fight.
+  The AI's own state machine (Approach, Attack, ...) decides the bool, keeping gameplay logic and animation separate.

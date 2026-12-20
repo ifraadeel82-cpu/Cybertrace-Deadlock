@@ -365,28 +365,62 @@ namespace Cybertrace.EditorTools
             back.duration = 0.2f;
         }
 
-        /// <summary>The attacker: fight-idle/walk blend on Speed, plus the same combat states.</summary>
-        internal static AnimatorController BuildFighterController()
+        /// <summary>
+        /// The attacker: fight-idle/walk blend on Speed, plus the same combat states.
+        /// calmIdle (Marcus, Chapter 5): he stands with the normal Idle while talking or walking, and only raises his fists
+        /// ("Guard" bool, set by EnemyAI while fighting). The boxing stance is turned sideways, which looked wrong in the
+        /// conversation and at the purge console.
+        /// </summary>
+        internal static AnimatorController BuildFighterController(string name = "AC_Attacker", bool calmIdle = false)
         {
-            AnimationClip idle = FindClip("fightidle", "fight idle", "boxing idle");
-            if (idle == null) idle = FindClip("idle");
+            AnimationClip fightIdle = FindClip("fightidle", "fight idle", "boxing idle");
+            AnimationClip idle = FindClip("idle");
+            if (fightIdle == null) fightIdle = idle;
+            if (idle == null) idle = fightIdle;
             AnimationClip walk = FindClip("walk");
 
             EditorUtil.EnsureFolder(ControllerFolder);
-            string path = $"{ControllerFolder}/AC_Attacker.controller";
+            string path = $"{ControllerFolder}/{name}.controller";
             AssetDatabase.DeleteAsset(path);
             AnimatorController controller = AnimatorController.CreateAnimatorControllerAtPath(path);
             controller.AddParameter("Speed", AnimatorControllerParameterType.Float);
-            AnimatorState locomotion = controller.CreateBlendTreeInController("Locomotion", out BlendTree tree, 0);
+            controller.AddParameter("Guard", AnimatorControllerParameterType.Bool);
+
+            AnimatorState guard;
+            if (calmIdle)
+            {
+                AnimatorState calm = controller.CreateBlendTreeInController("Calm", out BlendTree calmTree, 0); // default state
+                SpeedTree(calmTree, idle, walk);
+                guard = controller.CreateBlendTreeInController("Guard", out BlendTree guardTree, 0);
+                SpeedTree(guardTree, fightIdle, walk);
+                AnimatorStateTransition up = calm.AddTransition(guard);
+                up.AddCondition(AnimatorConditionMode.If, 0f, "Guard");
+                up.hasExitTime = false;
+                up.duration = 0.25f;
+                AnimatorStateTransition down = guard.AddTransition(calm);
+                down.AddCondition(AnimatorConditionMode.IfNot, 0f, "Guard");
+                down.hasExitTime = false;
+                down.duration = 0.35f;
+            }
+            else
+            {
+                guard = controller.CreateBlendTreeInController("Locomotion", out BlendTree tree, 0);
+                SpeedTree(tree, fightIdle, walk);
+            }
+            AddCombatStates(controller, guard);
+            EnableIKPass(controller);
+            if (FindClip("punch") == null || FindClip("knocked") == null)
+                Debug.LogWarning("CYBERTRACE: fight animations missing in " + MixamoFolder + " (Punch, Block, Dodge, HitReaction, KnockedOut, FightIdle).");
+            return controller;
+        }
+
+        private static void SpeedTree(BlendTree tree, AnimationClip idle, AnimationClip walk)
+        {
             tree.blendType = BlendTreeType.Simple1D;
             tree.blendParameter = "Speed";
             tree.useAutomaticThresholds = false;
             if (idle != null) tree.AddChild(idle, 0f);
             if (walk != null) tree.AddChild(walk, 2.4f);
-            AddCombatStates(controller, locomotion);
-            if (FindClip("punch") == null || FindClip("knocked") == null)
-                Debug.LogWarning("CYBERTRACE: fight animations missing in " + MixamoFolder + " (Punch, Block, Dodge, HitReaction, KnockedOut, FightIdle).");
-            return controller;
         }
 
         /// <summary>Finds the first animation clip in the Mixamo folder whose FILE name contains any keyword.</summary>
