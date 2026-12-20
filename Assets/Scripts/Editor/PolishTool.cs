@@ -35,6 +35,7 @@ namespace Cybertrace.EditorTools
         private const string TypingController = "AC_NPC_Typing";
         private const string SittingController = "AC_NPC_Sitting";
         private const string DrinkingController = "AC_NPC_Drinking";
+        private const string WorkersFolder = "Assets/Art/Characters/Rocketbox/Workers"; // extra people for the office
         private const int DeskSeats = 5;                 // 4 IT desks + 1 research desk
         private const float SeatHeightInClips = 0.47f;   // seat height the Mixamo sitting/typing clips are made for (m)
         private const string DarkProfilePath = "Assets/Settings/PP_DarkZone.asset";
@@ -232,6 +233,12 @@ namespace Cybertrace.EditorTools
                 }
                 else paths.Add(path);
             }
+            // Selecting folders in the Project window's left tree doesn't always change the selection, so the
+            // usual Workers folder is always searched as well.
+            if (AssetDatabase.IsValidFolder(WorkersFolder))
+                foreach (string guid in AssetDatabase.FindAssets("t:Model", new[] { WorkersFolder }))
+                    paths.Add(AssetDatabase.GUIDToAssetPath(guid));
+            paths = new List<string>(new HashSet<string>(paths));
             paths.Sort();
 
             var mainPaths = new HashSet<string>();
