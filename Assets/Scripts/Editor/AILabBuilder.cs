@@ -445,7 +445,7 @@ namespace Cybertrace.EditorTools
             if (shader == null) shader = Shader.Find("Universal Render Pipeline/Unlit");
             if (m == null) { m = new Material(shader); AssetDatabase.CreateAsset(m, path); }
             else m.shader = shader;
-            Color c = new Color(0.32f, 0.015f, 0.02f, 1f);
+            Color c = Color.white; // particle colours (blood red, in ShotEffects) are multiplied by this: keep it white
             if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
             m.color = c;
             EditorUtility.SetDirty(m);

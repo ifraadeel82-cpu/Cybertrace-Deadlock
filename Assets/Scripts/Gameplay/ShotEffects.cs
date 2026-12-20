@@ -36,7 +36,7 @@ namespace Cybertrace.Gameplay
             main.startLifetime = new ParticleSystem.MinMaxCurve(0.35f, 0.8f);
             main.startSpeed = new ParticleSystem.MinMaxCurve(1.2f, 3.2f);
             main.startSize = new ParticleSystem.MinMaxCurve(0.012f, 0.035f);
-            main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.32f, 0.01f, 0.02f), new Color(0.5f, 0.03f, 0.04f));
+            main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.62f, 0.02f, 0.02f), new Color(0.78f, 0.04f, 0.04f)); // blood red (the material is white, so this is the final colour)
             main.gravityModifier = 1.4f;
             main.simulationSpace = ParticleSystemSimulationSpace.World;
             main.maxParticles = 80;

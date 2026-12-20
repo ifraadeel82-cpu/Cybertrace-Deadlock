@@ -771,6 +771,58 @@ namespace Cybertrace.EditorTools
             part.GetComponent<Renderer>().sharedMaterial = material;
         }
 
+        /// <summary>
+        /// CEO office furniture for slots left empty in the HQ_Dressing profile: free Poly Haven (CC0) models, so the crime
+        /// scene is never a bare room with the monitor floating over Adrian. Used only in the CEO office (other rooms keep
+        /// their own look). A prefab you assign in the profile always wins. kind = Desk, Sofa, CoffeeTable, Bookshelf, Cabinet.
+        /// </summary>
+        internal static GameObject CeoFallback(string kind, StringBuilder report)
+        {
+            string name = "PH_" + (kind == "Desk" ? "ExecutiveDesk" : kind);
+            GameObject existing = AssetDatabase.LoadAssetAtPath<GameObject>($"{PropPrefabs}/{name}.prefab");
+            if (existing != null) return existing;
+            GameObject made = null;
+            switch (kind)
+            {
+                case "Desk":        made = MakeProp("metal_office_desk", name, null, Fit.Floor, 2f, true, report); SetMetallic(made, 0.55f); break;
+                case "Sofa":        made = MakeProp("sofa_02", name, null, Fit.Floor, 1.8f, true, report); break;
+                case "CoffeeTable": made = MakeProp("modern_coffee_table_01", name, null, Fit.Floor, 1.2f, true, report); break;
+                case "Bookshelf":   made = MakeProp("wooden_display_shelves_01", name, null, Fit.Floor, 1.6f, true, report); break;
+                case "Cabinet":     made = MakeProp("drawer_cabinet", name, null, Fit.Floor, 1.9f, true, report); SetMetallic(made, 0.5f); break;
+            }
+            return made;
+        }
+
+        private static void SetMetallic(GameObject prefab, float metallic)
+        {
+            if (prefab == null) return;
+            foreach (Renderer r in prefab.GetComponentsInChildren<Renderer>(true))
+                foreach (Material m in r.sharedMaterials)
+                    if (m != null && m.HasProperty("_Metallic")) { m.SetFloat("_Metallic", metallic); EditorUtility.SetDirty(m); }
+        }
+
+        /// <summary>
+        /// Desks, shelves, cabinets: the side with more detail (handles, drawer fronts) is the front. Turn it to +Z.
+        /// (For a desk that is the side the person sits on.)
+        /// </summary>
+        private static void DetailToFront(GameObject root, GameObject inst)
+        {
+            Bounds b = BoundsOf(root);
+            float cut = b.extents.z * 0.5f;
+            int front = 0, back = 0;
+            foreach (MeshFilter mf in root.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (mf.sharedMesh == null) continue;
+                foreach (Vector3 v in mf.sharedMesh.vertices)
+                {
+                    float z = mf.transform.TransformPoint(v).z - b.center.z;
+                    if (z > cut) front++;
+                    else if (z < -cut) back++;
+                }
+            }
+            if (back > front * 1.15f) inst.transform.RotateAround(new Vector3(b.center.x, 0f, b.center.z), Vector3.up, 180f);
+        }
+
         private static void ImportProps(HQDressingProfile p, StringBuilder report)
         {
             EditorUtil.EnsureFolder(PropPrefabs);
@@ -835,7 +887,13 @@ namespace Cybertrace.EditorTools
 
             if (fit == Fit.Wall) FaceForward(root, inst);
             else if (prefabName == "PH_CoffeeCart") LongSideAlongX(root, inst);
-            else if (prefabName.Contains("Chair")) FrontFromBackrest(root, inst);
+            else if (prefabName.Contains("Chair") || prefabName.Contains("Sofa")) FrontFromBackrest(root, inst);
+            else if (prefabName == "PH_CoffeeTable") LongSideAlongX(root, inst);
+            else if (prefabName == "PH_ExecutiveDesk" || prefabName == "PH_Bookshelf" || prefabName == "PH_Cabinet")
+            {
+                LongSideAlongX(root, inst);
+                DetailToFront(root, inst);
+            }
 
             b = BoundsOf(root);
             Vector3 pivot = fit == Fit.Wall ? new Vector3(b.center.x, b.center.y, b.min.z) : new Vector3(b.center.x, b.min.y, b.center.z);

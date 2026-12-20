@@ -229,3 +229,10 @@ User: Marcus's walk still jitters; characters should lip-sync the dialogue.
   with the walk clip at full weight. Purge point moved 0.3 m back from the console.
 - New `LipSync` (added by `DialogueUI`): finds the speaker in the scene by name, drives a mouth blend shape or the jaw bone from
   the voice clip's loudness (text-typing chatter if there is no clip).
+
+## Step 7o: crime scene furniture, blood red (2026-12-20)
+User screenshots: CEO office bare (monitor/keyboard floating over the body, tea set on the floor); blood should be blood red.
+Cause: the user's HQ_Dressing profile had empty desk/sofa/coffee-table/bookshelf/cabinet slots (filled by hand in Chapter 1).
+`PolishTool.CeoFallback` makes Poly Haven CC0 prefabs for those slots, CEO office only; desk-top items use the desk's real top
+and are skipped without a desk. Blood: particle material white (it multiplied the start colour), red start colours, brighter
+pool texture.

@@ -30,6 +30,7 @@
 | Character voices (87 lines) | Made by us with Piper TTS (MIT, github.com/rhasspy/piper), voice model en_US-libritts_r-medium trained on LibriTTS-R (Koizumi et al., Google) | CC BY 4.0: credit required (this line) |
 | Typing / Sitting Idle / Drinking animations | Mixamo (Adobe), mixamo.com | Free for games |
 | Gunshot (Chapter 5 ending) | acidsnowflake, freesound.org/s/402789 | CC0 |
+| CEO office desk, sofa, coffee table, shelves, cabinet (used when the profile slot is empty) | Ulan Cabanilla, Kirill Sannikov, Amin, James Ray Cock: polyhaven.com/a/metal_office_desk, /sofa_02, /modern_coffee_table_01, /wooden_display_shelves_01, /drawer_cabinet | CC0 |
 | Service pistol (Alex, Chapter 5 ending) | Mateusz Sadek, polyhaven.com/a/service_pistol | CC0 |
 | Blood pool texture, blood spray + muzzle flash | Made by us (Python script / `ShotEffects.cs`) | Our own |
 | Desk keyboard + mouse, meeting table | Modelled in code (`PolishTool.MakeKeyboard`, `MakeMeetingTable`) | Our own |

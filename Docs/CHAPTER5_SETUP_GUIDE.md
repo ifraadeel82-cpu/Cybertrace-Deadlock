@@ -119,3 +119,22 @@ Check:
 - [ ] Marcus walks in smoothly through the door, to the purge console and toward the locker (no shaking, no sliding).
 - [ ] When Marcus, Alex (in the cinematic shots) or Ethan/Olivia/Victoria speak, their mouth moves with the voice and closes after.
 - If a mouth does not move, look in the Console for a line starting with "CYBERTRACE lip-sync:" and send it to us.
+
+## K. Step 7o fixes (crime scene furniture, blood colour)
+
+What changed:
+- **CEO office (crime scene)**: your HQ_Dressing profile had no desk, sofa, coffee table, shelves or cabinet, so the room was
+  bare and the monitor and keyboard floated over Adrian's body. Empty slots now get free Poly Haven (CC0) furniture in the CEO
+  office only (a prefab you assign yourself still wins). Monitor, keyboard, lamp and papers sit on the desk's real top, and are
+  left out if there is no desk.
+- **Blood**: now a clear blood red (spray and pool). The spray was almost black because its colour was multiplied twice.
+
+Steps:
+1. Unzip `Step7o_CrimeScene_BloodRed.zip`, choose **Replace**, wait for Unity to import.
+2. Open **Headquarters**, run **CYBERTRACE > Apply HQ Dressing**, Ctrl+S, Generate Lighting.
+3. Open **AILab**, run **CYBERTRACE > Build AI Lab (Chapter 5)** > **Rebuild** (new blood material), Ctrl+S, Generate Lighting.
+
+Check:
+- [ ] CEO office: desk with the monitor on it, sofa + coffee table (tea set on it), shelves and a cabinet on the west wall.
+- [ ] Chapter 5 ending: the blood is bright red.
+- If a piece of furniture faces the wall, send a screenshot (its front is worked out from the model).

@@ -784,17 +784,32 @@ namespace Cybertrace.EditorTools
             Place(root, p.plant, new Vector3(-1.1f, 0f, 37.4f), 0f);
 
             // CEO office (desk faces the door; Adrian sat on the window side)
-            Place(root, p.executiveDesk, new Vector3(0f, 0f, 43.2f), 0f);
-            Place(root, p.executiveChair, new Vector3(0.4f, 0f, 44.4f), 150f); // pushed back, turned
-            Place(root, p.monitor, new Vector3(0f, 0.76f, 43.45f), 0f);
-            Place(root, p.keyboard, new Vector3(0f, 0.76f, 43.75f), 0f);
-            Place(root, p.deskLamp, new Vector3(0.7f, 0.76f, 43.3f), 200f);
-            Place(root, p.paperStack, new Vector3(-0.75f, 0.76f, 43.3f), 15f);
-            Place(root, p.bookshelf, new Vector3(-4.65f, 0f, 41f), 90f);
-            Place(root, p.bookshelf, new Vector3(-4.65f, 0f, 43f), 90f);
-            Place(root, p.cabinet, new Vector3(-4.6f, 0f, 45.2f), 90f);
-            Place(root, p.sofa, new Vector3(4.5f, 0f, 40.6f), -90f);
-            Place(root, p.coffeeTable, new Vector3(3.3f, 0f, 40.6f), 0f);
+            // Empty slots here get free Poly Haven models (the crime scene must never be a bare room).
+            var ceoReport = new System.Text.StringBuilder();
+            GameObject deskPrefab = p.executiveDesk != null ? p.executiveDesk : PolishTool.CeoFallback("Desk", ceoReport);
+            GameObject ceoSofa = p.sofa != null ? p.sofa : PolishTool.CeoFallback("Sofa", ceoReport);
+            GameObject ceoTable = p.coffeeTable != null ? p.coffeeTable : PolishTool.CeoFallback("CoffeeTable", ceoReport);
+            GameObject ceoShelf = p.bookshelf != null ? p.bookshelf : PolishTool.CeoFallback("Bookshelf", ceoReport);
+            GameObject ceoCabinet = p.cabinet != null ? p.cabinet : PolishTool.CeoFallback("Cabinet", ceoReport);
+            GameObject ceoChair = p.executiveChair != null ? p.executiveChair : p.officeChair;
+            if (ceoReport.Length > 0) Debug.Log("CYBERTRACE: CEO office furniture made from Poly Haven (CC0):\n" + ceoReport);
+
+            GameObject ceoDesk = Place(root, deskPrefab, new Vector3(0f, 0f, 43.2f), 0f);
+            Place(root, ceoChair, new Vector3(0.4f, 0f, 44.4f), 150f); // pushed back, turned
+            // Things on the desk sit on its real top. No desk = leave them out (they would float over Adrian's body).
+            float deskTop = TopOf(ceoDesk);
+            if (deskTop > 0.3f)
+            {
+                Place(root, p.monitor, new Vector3(0f, deskTop, 43.45f), 0f);
+                Place(root, p.keyboard, new Vector3(0f, deskTop, 43.75f), 0f);
+                Place(root, p.deskLamp, new Vector3(0.7f, deskTop, 43.3f), 200f);
+                Place(root, p.paperStack, new Vector3(-0.75f, deskTop, 43.3f), 15f);
+            }
+            Place(root, ceoShelf, new Vector3(-4.65f, 0f, 41f), 90f);
+            Place(root, ceoShelf, new Vector3(-4.65f, 0f, 43f), 90f);
+            Place(root, ceoCabinet, new Vector3(-4.6f, 0f, 45.2f), 90f);
+            Place(root, ceoSofa, new Vector3(4.5f, 0f, 40.6f), -90f);
+            Place(root, ceoTable, new Vector3(3.3f, 0f, 40.6f), p.coffeeTable != null ? 0f : 90f); // ours: long side along the sofa
             Place(root, p.drinksCart, new Vector3(4.4f, 0f, 44.6f), -90f);
             Place(root, p.plant, new Vector3(4.5f, 0f, 38.5f), 0f);
             Place(root, p.plant, new Vector3(-4.5f, 0f, 38.5f), 0f);
@@ -817,6 +832,15 @@ namespace Cybertrace.EditorTools
             // Polish: seated staff, cups/tea/notepads on tables, darker mood lighting (needs the rooms above)
             PolishTool.ApplyPolishDressing(root, p);
             PolishTool.TuneOpenScene();
+        }
+
+        /// <summary>Highest point of an object's meshes (e.g. a desk top), or -1 if there is none.</summary>
+        private static float TopOf(GameObject go)
+        {
+            if (go == null) return -1f;
+            float top = -1f;
+            foreach (Renderer r in go.GetComponentsInChildren<Renderer>()) top = Mathf.Max(top, r.bounds.max.y);
+            return top;
         }
 
         internal static GameObject Place(Transform root, GameObject prefab, Vector3 position, float yaw)

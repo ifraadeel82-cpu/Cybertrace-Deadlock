@@ -10,4 +10,9 @@ Downloaded 2026-12-19 at 1k resolution (FBX + JPG colour / OpenGL normal / rough
   CoffeeCart_01        https://polyhaven.com/a/CoffeeCart_01   (Joe Seabuhr; cart, coffee mugs, props)
   modern_arm_chair_01  https://polyhaven.com/a/modern_arm_chair_01   (Vibrant Nordic; PNG textures, legs + pillow)
   service_pistol       https://polyhaven.com/a/service_pistol   (Mateusz Sadek; only the "a" pistol parts are used, Chapter 5 ending)
+  metal_office_desk    https://polyhaven.com/a/metal_office_desk   (Ulan Cabanilla; CEO office desk if the profile slot is empty)
+  sofa_02              https://polyhaven.com/a/sofa_02   (Kirill Sannikov; CEO office sofa if empty)
+  modern_coffee_table_01 https://polyhaven.com/a/modern_coffee_table_01   (Amin; CEO office coffee table if empty)
+  wooden_display_shelves_01 https://polyhaven.com/a/wooden_display_shelves_01   (James Ray Cock; CEO office shelves if empty)
+  drawer_cabinet       https://polyhaven.com/a/drawer_cabinet   (Ulan Cabanilla; CEO office cabinet if empty)
 Materials (URP Lit) and prefabs are made by CYBERTRACE > Apply Polish (All Scenes) / Build AI Lab.
