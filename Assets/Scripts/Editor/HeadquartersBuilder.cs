@@ -804,6 +804,7 @@ namespace Cybertrace.EditorTools
                 Place(root, p.keyboard, new Vector3(0f, deskTop, 43.75f), 0f);
                 Place(root, p.deskLamp, new Vector3(0.7f, deskTop, 43.3f), 200f);
                 Place(root, p.paperStack, new Vector3(-0.75f, deskTop, 43.3f), 15f);
+                LiftNoteOntoDesk(deskTop);
             }
             Place(root, ceoShelf, new Vector3(-4.65f, 0f, 41f), 90f);
             Place(root, ceoShelf, new Vector3(-4.65f, 0f, 43f), 90f);
@@ -832,6 +833,28 @@ namespace Cybertrace.EditorTools
             // Polish: seated staff, cups/tea/notepads on tables, darker mood lighting (needs the rooms above)
             PolishTool.ApplyPolishDressing(root, p);
             PolishTool.TuneOpenScene();
+        }
+
+        /// <summary>
+        /// E02 (handwritten note) lies ON the desk whatever its height: a taller desk used to swallow the paper and its
+        /// pick-up box. The box is also made a bit bigger so it's easy to aim at.
+        /// </summary>
+        private static void LiftNoteOntoDesk(float deskTop)
+        {
+            foreach (EvidenceItem item in Object.FindObjectsByType<EvidenceItem>(FindObjectsInactive.Include))
+            {
+                if (item.name != "Evidence_E02_Note") continue;
+                Vector3 pos = item.transform.position;
+                item.transform.position = new Vector3(pos.x, deskTop + 0.03f, pos.z);
+                BoxCollider box = item.GetComponent<BoxCollider>();
+                if (box != null) { box.size = new Vector3(0.4f, 0.14f, 0.35f); box.center = new Vector3(0f, 0.03f, 0f); }
+                Transform paper = item.transform.Find("Paper");
+                if (paper != null)
+                {
+                    paper.localPosition = new Vector3(0f, -0.022f, 0f); // 8 mm above the desk top: never z-fights or hides
+                    paper.localScale = new Vector3(0.21f, 0.297f, 1f);  // A4 sheet, easy to spot
+                }
+            }
         }
 
         /// <summary>Highest point of an object's meshes (e.g. a desk top), or -1 if there is none.</summary>

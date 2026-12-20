@@ -265,3 +265,8 @@ camera kept in front of walls with a raycast.
 User screenshots: receptionist conversation showed Alex far away with his back turned; tea set laid out in a row on the CEO
 coffee table. ConversationCamera turns Alex (root + PlayerLook) to the speaker and uses a single shot when > 2.6 m apart.
 Tea set replaced by two PH_CoffeeCup on the CEO table; removed from meeting tables.
+
+## Step 7u: E02 note on the desk (2026-12-21)
+User: the paper evidence (E02) was not visible or collectable. The Poly Haven desk top (0.79 m) was above the paper (0.765 m),
+so it was hidden inside the desk. Apply HQ Dressing now lifts Evidence_E02_Note onto the measured desk top, A4-sized paper,
+bigger pick-up box.
