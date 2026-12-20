@@ -192,3 +192,11 @@ Reported: Victoria not on her chair, cups with no table in the conference room, 
   9 cm above the cushion at the chair's visible centre. Falls back to the old height if the pose can't be measured.
 - Characters > 11 now adds to the earlier workers (max 7, no repeats); Characters > 12 clears them.
 
+## Step 7h: Victoria clear of the table, Ethan seated, coffee drinkers standing (2026-12-20)
+Reported: Victoria's legs pass through the table and she isn't on her chair; Ethan stands in a random spot; a coffee drinker sits on
+nothing and sips non-stop.
+- Meeting table: 0.95 m deep, legs moved between the chairs (they were exactly where Victoria's knees go). Refreshed on each Apply Polish.
+- Victoria and Marcus: their chair is pulled back 25 cm from the table before they are seated.
+- Ethan: sits (Sitting Idle) in the visitor chair beside his desk (`ethanSeated` profile slot), leaving his screen free for the player.
+- Coffee drinkers: standing idle with the cup in hand (the Mixamo "Drinking" clip is a seated loop).
+

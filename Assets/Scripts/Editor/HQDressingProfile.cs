@@ -50,6 +50,8 @@ namespace Cybertrace.EditorTools
         [Tooltip("Filled by Apply Polish when Sitting Idle.fbx is in Assets/Animations/Mixamo.")]
         public GameObject victoriaSeated;
         public GameObject marcusSeated;
+        [Tooltip("Ethan sitting in the chair beside his desk (Apply Polish, Sitting Idle.fbx).")]
+        public GameObject ethanSeated;
         [Tooltip("Chapter 5: Marcus with the fight animations (made by Build AI Lab / Apply AI Lab Characters).")]
         public GameObject marcusFighter;
 

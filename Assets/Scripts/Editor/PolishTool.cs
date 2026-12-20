@@ -337,6 +337,8 @@ namespace Cybertrace.EditorTools
                 HeadquartersBuilder.Place(root, p.visitorChair, new Vector3(-5.15f, 0f, 25.55f), -75f);
                 HeadquartersBuilder.Place(root, p.visitorChair, new Vector3(-2.95f, 0f, 28.2f), -90f);
                 Physics.SyncTransforms();
+                // Ethan sits in that chair beside his workstation (out of the player's way at the screen).
+                SeatNpc("NPC_Ethan", p.ethanSeated, OnChair(root, p, new Vector3(-2.95f, 0f, 28.2f), -90f), -90f);
 
                 // Staff typing at the free IT desks and one research desk
                 Transform staff = HeadquartersBuilder.Group(root, "OfficeWorkers");
@@ -363,8 +365,9 @@ namespace Cybertrace.EditorTools
                 OnTable(root, p.stationery, records + new Vector3(0.15f, 0f, 0.05f), 90f, 0.75f, false);
 
                 if (itWing) SeatNpc("NPC_Olivia", p.oliviaSeated, OnChair(root, p, Seat(HeadquartersChapter2Builder.ItDesks[4]), 0f), 0f);
-                SeatNpc("NPC_Victoria", p.victoriaSeated, OnChair(root, p, VictoriaSeat, -90f), -90f);
-                SeatNpc("NPC_Marcus", p.marcusSeated, OnChair(root, p, MarcusSeat, -90f), -90f);
+                // Chairs pulled back 25 cm so knees clear the table edge.
+                SeatNpc("NPC_Victoria", p.victoriaSeated, OnChair(root, p, VictoriaSeat, -90f, 0.25f), -90f);
+                SeatNpc("NPC_Marcus", p.marcusSeated, OnChair(root, p, MarcusSeat, -90f, 0.25f), -90f);
             }
         }
 
@@ -472,7 +475,7 @@ namespace Cybertrace.EditorTools
         /// Snaps a seat to the real chair placed there (nearest chair within 45 cm) and lifts/lowers the person
         /// to that chair's seat height, so seated people always sit ON a chair. No chair there: one is placed.
         /// </summary>
-        private static Vector3 OnChair(Transform root, HQDressingProfile p, Vector3 seat, float yaw)
+        private static Vector3 OnChair(Transform root, HQDressingProfile p, Vector3 seat, float yaw, float pullBack = 0f)
         {
             GameObject chair = p.officeChair != null ? p.officeChair : p.visitorChair;
             if (chair == null)
@@ -497,6 +500,8 @@ namespace Cybertrace.EditorTools
                 best = placed.transform;
             }
 
+            if (pullBack > 0f) best.position -= Quaternion.Euler(0f, yaw, 0f) * Vector3.forward * pullBack;
+
             // Seat centre = middle of the chair's visible mesh (pivots differ between chair models),
             // nudged a little to the front, away from the backrest.
             Bounds b = new Bounds(best.position, Vector3.zero);
@@ -515,6 +520,20 @@ namespace Cybertrace.EditorTools
             return new Vector3(centre.x, top > 0f ? top : SeatHeightInClips, centre.z); // y = seat cushion height
         }
 
+        /// <summary>The standing idle controller the NPCs use (made by Characters > Set Up NPC, or here if missing).</summary>
+        private static RuntimeAnimatorController IdleController()
+        {
+            string path = $"{CharacterSetupTool.ControllerFolder}/AC_NPC_Idle.controller";
+            AnimatorController controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(path);
+            if (controller != null) return controller;
+            AnimationClip clip = CharacterSetupTool.FindClip("idle");
+            if (clip == null) return null;
+            EditorUtil.EnsureFolder(CharacterSetupTool.ControllerFolder);
+            controller = AnimatorController.CreateAnimatorControllerAtPath(path);
+            controller.layers[0].stateMachine.AddState("Idle").motion = clip;
+            return controller;
+        }
+
         /// <summary>A standing person sipping coffee (Mixamo "Drinking"), with a cup that follows the right hand.</summary>
         private static void PlaceDrinker(Transform parent, HQDressingProfile p, int index, Vector3 position, float yaw)
         {
@@ -523,6 +542,10 @@ namespace Cybertrace.EditorTools
             if (prefab == null) return;
             GameObject go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
             go.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
+            // Standing idle with the cup in hand (the Mixamo "Drinking" clip is a seated, non-stop sip: looked wrong).
+            Animator animator = go.GetComponentInChildren<Animator>();
+            RuntimeAnimatorController idle = IdleController();
+            if (animator != null && idle != null) animator.runtimeAnimatorController = idle;
             CapsuleCollider col = go.GetComponent<CapsuleCollider>();
             if (col == null) col = go.AddComponent<CapsuleCollider>();
             col.center = new Vector3(0f, 0.9f, 0f);
@@ -581,6 +604,7 @@ namespace Cybertrace.EditorTools
             p.oliviaSeated = SeatedVariant(p.olivia, "OliviaPark_Seated", typing, report);
             p.victoriaSeated = SeatedVariant(p.victoria, "VictoriaHayes_Seated", sitting, report);
             p.marcusSeated = SeatedVariant(p.marcus, "MarcusReed_Seated", sitting, report);
+            p.ethanSeated = SeatedVariant(p.ethan, "EthanCole_Seated", sitting, report);
             if (p.officeWorkers == null || p.officeWorkers.Length == 0)
                 report.AppendLine("[MISS] office workers: select 2-5 Rocketbox people, then Characters > 11");
             else
@@ -695,19 +719,20 @@ namespace Cybertrace.EditorTools
             Material accent = EditorUtil.Lit("MeetingTable_Edge", new Color(0.05f, 0.06f, 0.08f), 0.4f, 0.2f);
 
             GameObject go = new GameObject("Meeting_Table");
-            TablePart(go.transform, "Top", new Vector3(0f, 0.725f, 0f), new Vector3(3f, 0.05f, 1.1f), wood);
-            TablePart(go.transform, "TopEdge", new Vector3(0f, 0.695f, 0f), new Vector3(2.96f, 0.012f, 1.06f), accent);
-            foreach (float x in new[] { -1.05f, 1.05f })
+            TablePart(go.transform, "Top", new Vector3(0f, 0.725f, 0f), new Vector3(3f, 0.05f, 0.95f), wood);
+            TablePart(go.transform, "TopEdge", new Vector3(0f, 0.695f, 0f), new Vector3(2.96f, 0.012f, 0.91f), accent);
+            // Legs sit BETWEEN the chairs (chairs are at 0 and +-1.1 m), so nobody's knees go through them.
+            foreach (float x in new[] { -0.55f, 0.55f })
             {
-                TablePart(go.transform, "Leg", new Vector3(x, 0.35f, 0f), new Vector3(0.08f, 0.69f, 0.8f), metal);
-                TablePart(go.transform, "Foot", new Vector3(x, 0.01f, 0f), new Vector3(0.14f, 0.02f, 0.9f), metal);
+                TablePart(go.transform, "Leg", new Vector3(x, 0.35f, 0f), new Vector3(0.07f, 0.69f, 0.45f), metal);
+                TablePart(go.transform, "Foot", new Vector3(x, 0.01f, 0f), new Vector3(0.12f, 0.02f, 0.6f), metal);
             }
-            TablePart(go.transform, "CableTray", new Vector3(0f, 0.6f, 0f), new Vector3(2.1f, 0.06f, 0.22f), metal);
+            TablePart(go.transform, "CableTray", new Vector3(0f, 0.6f, 0f), new Vector3(1.0f, 0.06f, 0.2f), metal);
             TablePart(go.transform, "PowerHatch", new Vector3(0f, 0.7515f, 0f), new Vector3(0.36f, 0.004f, 0.12f), accent);
 
             BoxCollider box = go.AddComponent<BoxCollider>();
             box.center = new Vector3(0f, 0.375f, 0f);
-            box.size = new Vector3(3f, 0.75f, 1.1f);
+            box.size = new Vector3(3f, 0.75f, 0.95f);
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(go, $"{PropPrefabs}/Meeting_Table.prefab");
             Object.DestroyImmediate(go);
             report.AppendLine("[OK]   Meeting_Table (both meeting rooms)");
@@ -738,7 +763,8 @@ namespace Cybertrace.EditorTools
             p.handCup    = MakeProp("tea_set_01", "PH_HandCup", new[] { "cup_small_01" }, Fit.Floor, 0.2f, false, report);
             p.visitorChair = MakeProp("modern_arm_chair_01", "PH_VisitorChair", null, Fit.Floor, 1.1f, true, report);
             if (p.keyboard == null) p.keyboard = MakeKeyboard(report); // the desks place it (typing needs a keyboard)
-            if (p.meetingTable == null) p.meetingTable = MakeMeetingTable(p, report); // cups and tea sets need a table
+            if (p.meetingTable == null || p.meetingTable.name == "Meeting_Table")
+                p.meetingTable = MakeMeetingTable(p, report); // cups and tea sets need a table (ours is refreshed each run)
             if (p.officeChair == null && p.visitorChair != null)
             {
                 p.officeChair = p.visitorChair; // no desk chair in the profile: seated people still get a chair

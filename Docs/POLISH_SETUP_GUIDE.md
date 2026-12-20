@@ -69,3 +69,7 @@ bottom right is gone, THEN press Play. Same for ServerRoom.
    The popup lists the people used. Running 11 again with one model ADDS that person (up to 7) instead of replacing everyone.
 4. Ctrl+S, then Generate Lighting.
 
+## Step 7h
+Unzip (replace), open Headquarters, run **CYBERTRACE > Apply Polish (All Scenes)** (it saves the scenes), then Generate Lighting.
+Check: Victoria and Marcus sit back from the table, Ethan sits beside his desk, coffee drinkers stand holding a cup.
+
