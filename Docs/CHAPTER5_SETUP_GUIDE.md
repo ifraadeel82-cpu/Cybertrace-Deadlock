@@ -191,3 +191,14 @@ full play-through.
   talks to himself. No setup: `ConversationCamera` is added by the dialogue box (like lip-sync).
 
 Steps: unzip `Step7s_ConversationCamera.zip` with **Replace**, wait for Unity to compile, press Play and talk to someone.
+
+## P. Step 7t: conversation framing, tea set
+
+- At the start of a conversation Alex now turns to face the person (he could be looking away after walking in).
+- When the two are far apart (e.g. across the reception desk), the camera uses a closer shot in front of the speaker instead of
+  an over-the-shoulder shot that showed them tiny.
+- The full tea set (cups, pot and saucers standing in a row) is replaced by two cups on the CEO coffee table and removed from
+  the meeting tables.
+
+Steps: unzip `Step7t_Conversation_TeaSet.zip` with **Replace**. Open **Headquarters**, run **CYBERTRACE > Apply HQ Dressing**,
+Ctrl+S. Then **Set Up Full Game** and Play.

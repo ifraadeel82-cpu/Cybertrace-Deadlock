@@ -88,7 +88,14 @@ namespace Cybertrace.UI
                 shotCamera.enabled = false;
             }
 
-            // The person turns to face Alex (smoothly, in Update).
+            // Alex faces the person (he may have walked in looking elsewhere)...
+            Vector3 toOther = Flat(other.position - alex.position);
+            if (toOther.sqrMagnitude > 0.01f) alex.rotation = Quaternion.LookRotation(toOther);
+            PlayerLook look = alex.GetComponentInChildren<PlayerLook>();
+            if (look == null) look = FindAnyObjectByType<PlayerLook>();
+            if (look != null) look.LookAtPoint(Head(other));
+
+            // ...and the person turns to face Alex (smoothly, in Update).
             otherRoot = RootOf(other);
             if (otherRoot != null)
             {
@@ -112,6 +119,10 @@ namespace Cybertrace.UI
             dir.Normalize();
             Vector3 right = Vector3.Cross(Vector3.up, dir);
             Vector3 position = nearHead - dir * shoulderBack + right * shoulderSide + Vector3.up * 0.08f;
+            // Far apart (e.g. across a counter): an over-the-shoulder shot would show the face tiny, so use a closer
+            // single shot in front of the speaker instead, slightly off the line between them.
+            if (Flat(farHead - nearHead).magnitude > 2.6f)
+                position = farHead - dir * 1.9f + right * 0.35f + Vector3.up * 0.03f;
 
             // Don't put the camera inside a wall: pull it in front of anything between the face and the camera.
             // (The two people's own colliders don't count.)

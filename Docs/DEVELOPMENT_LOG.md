@@ -260,3 +260,8 @@ User: in all chapters, conversations should cut between Alex and the other perso
 `DialogueUI`): a runtime CinemachineCamera placed over the listener's shoulder on each `LineStarted`, Brain blends; speaker found
 with `LipSync.FindSpeaker`; skipped when a cutscene camera is live or nobody is within 6 m; NPC root turns to face Alex;
 camera kept in front of walls with a raycast.
+
+## Step 7t: conversation framing, tea set (2026-12-21)
+User screenshots: receptionist conversation showed Alex far away with his back turned; tea set laid out in a row on the CEO
+coffee table. ConversationCamera turns Alex (root + PlayerLook) to the speaker and uses a single shot when > 2.6 m apart.
+Tea set replaced by two PH_CoffeeCup on the CEO table; removed from meeting tables.

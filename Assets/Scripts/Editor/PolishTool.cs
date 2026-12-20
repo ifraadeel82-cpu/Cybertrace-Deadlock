@@ -323,12 +323,14 @@ namespace Cybertrace.EditorTools
             for (int i = 0; i < 2; i++)
             {
                 float zc = 24f + i * 8f;
-                OnTable(root, p.teaSet, new Vector3(4.25f, 0f, zc + 0.2f), 90f, 0.75f, false);
+                // (No full tea set: its cups, pot and saucers stand in a row like a shop display.)
                 OnTable(root, p.coffeeCup, new Vector3(3.75f, 0f, zc - 1.1f), 10f, 0.75f, false);
                 OnTable(root, p.coffeeCup, new Vector3(4.75f, 0f, zc + 1.15f), 200f, 0.75f, false);
                 OnTable(root, p.notepads, new Vector3(3.8f, 0f, zc + 1.0f), 90f, 0.75f, false);
             }
-            OnTable(root, p.teaSet, new Vector3(3.3f, 0f, 40.6f), -15f, 0.45f, false);
+            // CEO coffee table: two cups, as if a meeting was interrupted (the full tea set looked like a shop display).
+            OnTable(root, p.coffeeCup, new Vector3(3.2f, 0f, 40.25f), 25f, 0.45f, true);
+            OnTable(root, p.coffeeCup, new Vector3(3.4f, 0f, 40.95f), 200f, 0.45f, true);
 
             // ---- IT department and research office: every desk looks used
             if (itWing)
