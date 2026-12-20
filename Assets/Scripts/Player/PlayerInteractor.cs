@@ -42,12 +42,23 @@ namespace Cybertrace.Player
             float maxDistance = reach + Vector3.Distance(cam.transform.position, eyes);
             Ray ray = new Ray(cam.transform.position, cam.transform.forward);
 
-            if (!Physics.Raycast(ray, out RaycastHit hit, maxDistance, interactionLayers, QueryTriggerInteraction.Collide))
-                return null;
-            if (Vector3.Distance(eyes, hit.point) > reach) return null;
-
-            Interactable target = hit.collider.GetComponentInParent<Interactable>();
-            return target != null && target.CanInteract ? target : null;
+            // Nearest hit first. Invisible trigger volumes (dark-zone post-processing, music areas) are looked through;
+            // a solid wall or object without an Interactable stops the search, so nothing is used through walls.
+            RaycastHit[] hits = Physics.RaycastAll(ray, maxDistance, interactionLayers, QueryTriggerInteraction.Collide);
+            System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+            foreach (RaycastHit hit in hits)
+            {
+                if (hit.collider.transform.IsChildOf(transform)) continue; // the player's own body
+                Interactable target = hit.collider.GetComponentInParent<Interactable>();
+                if (target == null)
+                {
+                    if (hit.collider.isTrigger) continue;
+                    return null;
+                }
+                if (Vector3.Distance(eyes, hit.point) > reach) return null;
+                return target.CanInteract ? target : null;
+            }
+            return null;
         }
     }
 }

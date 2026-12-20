@@ -206,4 +206,6 @@ be animated sitting/typing. `StandNpc` puts Ethan, Olivia, Victoria and Marcus b
 idle model (also undoing the earlier seat moves saved in the scene). Coffee drinkers are no longer placed. Typing background staff stay.
 - 7j: a coffee/office worker made from the same Rocketbox model as Ethan looked like "Ethan drinking coffee" (and had no E prompt,
   because it isn't Ethan). Characters > 11 now skips any model whose file name matches a main character's, in any folder.
+- 7k: `PlayerInteractor` now looks through invisible trigger volumes (dark-zone post-processing boxes) instead of stopping at them,
+  so the E prompt can't be hidden by a zone between Alex and a person or computer. Solid walls still block.
 
