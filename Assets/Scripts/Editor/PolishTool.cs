@@ -163,12 +163,18 @@ namespace Cybertrace.EditorTools
                 EditorSceneManager.MarkSceneDirty(UnityEngine.SceneManagement.SceneManager.GetActiveScene());
             }
             var used = new StringBuilder();
-            for (int i = 0; i < models.Count; i++) used.AppendLine($"  {i + 1}. {models[i].name}  ({AssetDatabase.GetAssetPath(models[i])})");
+            for (int i = 0; i < models.Count; i++) used.AppendLine($"  {i + 1}. {models[i].name}{(i < DeskSeats ? "  (typing)" : "  (coffee)")}");
             Debug.Log("CYBERTRACE: people used for Characters > 11:\n" + used + notes);
-            EditorUtility.DisplayDialog("CYBERTRACE", $"{models.Count} different people found.\n\n{used}\n{notes}" +
+            EditorUtility.DisplayDialog("CYBERTRACE", $"{models.Count} different people found.\n\n{used}" +
                 (models.Count < DeskSeats + 2 ? $"\nTip: {DeskSeats + 2} different people (5 typists + 2 coffee drinkers) means nobody repeats." : ""), "OK");
             Debug.Log($"CYBERTRACE: {prefabs.Count} office worker(s) and {drinkers.Count} coffee drinker(s) saved to the HQ_Dressing profile" +
                       (HeadquartersBuilder.HeadquartersIsOpen() ? " and seated at the desks. Save the scene." : ". Run Apply Polish or Apply HQ Dressing."));
+        }
+
+        private static string PersonKey(string path)
+        {
+            string name = System.IO.Path.GetFileNameWithoutExtension(path).ToLowerInvariant();
+            return name.EndsWith("_facial") ? name.Substring(0, name.Length - "_facial".Length) : name;
         }
 
         /// <summary>Puts the source models of the workers already in the profile in front of the new picks (no duplicates).</summary>
@@ -190,9 +196,9 @@ namespace Cybertrace.EditorTools
             var names = new HashSet<string>();
             var merged = new List<GameObject>();
             foreach (GameObject m in models)
-                if (m != null && names.Add(m.name.ToLowerInvariant())) merged.Add(m);  // new picks first...
+                if (m != null && names.Add(PersonKey(AssetDatabase.GetAssetPath(m)))) merged.Add(m);  // new picks first...
             foreach (GameObject m in earlier)
-                if (m != null && names.Add(m.name.ToLowerInvariant())) merged.Add(m);  // ...then earlier ones fill the rest
+                if (m != null && names.Add(PersonKey(AssetDatabase.GetAssetPath(m)))) merged.Add(m);  // ...then earlier ones
             if (merged.Count > DeskSeats + 2) merged.RemoveRange(DeskSeats + 2, merged.Count - (DeskSeats + 2));
             models.Clear();
             models.AddRange(merged);
@@ -259,14 +265,23 @@ namespace Cybertrace.EditorTools
                 GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(path);
                 if (model == null || model.GetComponentInChildren<SkinnedMeshRenderer>(true) == null) continue; // animation-only FBX
                 if (mainPaths.Contains(path)) { notes.AppendLine($"Skipped {model.name}: already a main character."); continue; }
-                string file = System.IO.Path.GetFileNameWithoutExtension(path).ToLowerInvariant();
+                // Rocketbox ships each person twice: Name.fbx and Name_facial.fbx (same body + face shapes). One person.
+                string file = PersonKey(path);
                 if (seen.ContainsKey(file))
                 {
-                    notes.AppendLine($"Skipped {path}: the same person as {seen[file]} (download a different Rocketbox model for variety).");
+                    if (!System.IO.Path.GetFileNameWithoutExtension(path).ToLowerInvariant().EndsWith("_facial"))
+                        notes.AppendLine($"Skipped {path}: the same person as {seen[file]} (download a different Rocketbox model for variety).");
                     continue;
                 }
                 seen[file] = path;
                 people.Add(model);
+                if (System.IO.Path.GetFileNameWithoutExtension(path).ToLowerInvariant().EndsWith("_facial"))
+                {
+                    // Prefer the plain file if it exists next to the facial one.
+                    string plain = path.Substring(0, path.Length - "_facial.fbx".Length) + ".fbx";
+                    GameObject plainModel = AssetDatabase.LoadAssetAtPath<GameObject>(plain);
+                    if (plainModel != null) { people[people.Count - 1] = plainModel; seen[file] = plain; }
+                }
             }
             return people;
         }
