@@ -61,3 +61,11 @@ bottom right is gone, THEN press Play. Same for ServerRoom.
 2. Project search `t:Model`, click the **'Workers'** scope (not "In Assets"), Ctrl+A, **Characters > 11**.
 3. **Ctrl+S**. The Console line "N office worker(s) and N coffee drinker(s) ... seated at the desks" confirms it.
 
+## Step 7e: meeting table, seated suspects, different workers
+1. Unzip (replace files). Open Headquarters.
+2. **CYBERTRACE > Apply Polish (All Scenes)**. It makes the meeting table (if the Meeting Table slot is empty) and the keyboard,
+   and seats everyone by measuring where their sitting clip puts the hips, so they land on the cushion.
+3. Workers: **Characters > 12. Clear Office Workers**. Then click the **Workers folder** in the Project window and run **Characters > 11** once.
+   The popup lists the people used. Running 11 again with one model ADDS that person (up to 7) instead of replacing everyone.
+4. Ctrl+S, then Generate Lighting.
+

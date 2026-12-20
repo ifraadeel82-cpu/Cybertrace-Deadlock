@@ -185,3 +185,10 @@ Reported: Marcus can't come through the door, typists have no keyboard, side cha
 - `PolishTool.MakeKeyboard`: keyboard + mouse modelled in code (no CC0 keyboard on Poly Haven) fills the empty Keyboard slot.
 - `PolishTool.SelectedPeople`: Characters > 11 takes a folder or models, skips animation-only FBX, main characters and duplicates; popup lists them.
 
+## Step 7e: meeting table, seating by hips, worker variety (2026-12-20)
+Reported: Victoria not on her chair, cups with no table in the conference room, workers all the same after running 11 one model at a time.
+- `PolishTool.MakeMeetingTable`: modern walnut boardroom table (fills the empty Meeting Table slot).
+- `RootForSeat` / `SeatedHipsOffset`: samples the seated clip (AnimationMode) to find the hips, then moves the body so the hips sit
+  9 cm above the cushion at the chair's visible centre. Falls back to the old height if the pose can't be measured.
+- Characters > 11 now adds to the earlier workers (max 7, no repeats); Characters > 12 clears them.
+

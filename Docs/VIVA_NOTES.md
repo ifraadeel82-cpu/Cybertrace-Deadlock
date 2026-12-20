@@ -185,4 +185,6 @@ A: The sequencer saves, sets `ContinueFromSave`, and calls `SceneManager.LoadSce
   rotated with `Atan2`. `RectTransformUtility.ScreenPointToLocalPointInRectangle` converts pixels to canvas units.
 - **Data-driven targets**: each objective lists object names; the marker picks the first one that is still to do, so the
   story scripts don't need any extra code to move it.
+- **Sampling an animation in the Editor**: `AnimationMode.SampleAnimationClip` poses a character at a clip time without playing,
+  so an Editor tool can read a bone position (`Animator.GetBoneTransform(HumanBodyBones.Hips)`) and line the body up with a chair.
 

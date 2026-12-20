@@ -30,7 +30,7 @@
 | Character voices (87 lines) | Made by us with Piper TTS (MIT, github.com/rhasspy/piper), voice model en_US-libritts_r-medium trained on LibriTTS-R (Koizumi et al., Google) | CC BY 4.0: credit required (this line) |
 | Typing / Sitting Idle / Drinking animations | Mixamo (Adobe), mixamo.com | Free for games |
 | Gunshot (Chapter 5 ending) | acidsnowflake, freesound.org/s/402789 | CC0 |
-| Desk keyboard + mouse | Modelled in code (`PolishTool.MakeKeyboard`) | Our own |
+| Desk keyboard + mouse, meeting table | Modelled in code (`PolishTool.MakeKeyboard`, `MakeMeetingTable`) | Our own |
 | Alarm siren, punch, block, whoosh | Generated in code (`ProceduralAudio.cs`) | Our own |
 
 Details and checksums: the `LICENSE.txt` in each asset folder.

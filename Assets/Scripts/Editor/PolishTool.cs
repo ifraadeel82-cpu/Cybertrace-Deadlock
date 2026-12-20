@@ -98,6 +98,10 @@ namespace Cybertrace.EditorTools
             HQDressingProfile profile = HeadquartersBuilder.GetOrCreateProfile();
             var notes = new StringBuilder();
             List<GameObject> models = SelectedPeople(profile, notes);
+            int picked = models.Count;
+            // Adds to the people set up before (so running it one model at a time also works), max 7, no repeats.
+            AddEarlierPeople(profile, models);
+            if (picked == 0) models.Clear();
             if (models.Count == 0)
             {
                 EditorUtility.DisplayDialog("CYBERTRACE", "Select the people first: either the Workers FOLDER in the Project window, " +
@@ -145,7 +149,7 @@ namespace Cybertrace.EditorTools
             else Debug.LogWarning("CYBERTRACE: Drinking.fbx (Mixamo) not found, so nobody sips coffee yet. Add it and run Characters > 11 again.");
 
             HQDressingProfile p = profile;
-            if (p.visitorChair == null || p.officeChair == null || p.handCup == null || p.keyboard == null)
+            if (p.visitorChair == null || p.officeChair == null || p.handCup == null || p.keyboard == null || p.meetingTable == null)
                 ImportProps(p, new StringBuilder()); // chairs + cups, so nobody sits on air or holds nothing
             p.officeWorkers = prefabs.ToArray();
             p.coffeeDrinkers = drinkers.ToArray();
@@ -164,6 +168,50 @@ namespace Cybertrace.EditorTools
                 (models.Count < DeskSeats + 2 ? $"\nTip: {DeskSeats + 2} different people (5 typists + 2 coffee drinkers) means nobody repeats." : ""), "OK");
             Debug.Log($"CYBERTRACE: {prefabs.Count} office worker(s) and {drinkers.Count} coffee drinker(s) saved to the HQ_Dressing profile" +
                       (HeadquartersBuilder.HeadquartersIsOpen() ? " and seated at the desks. Save the scene." : ". Run Apply Polish or Apply HQ Dressing."));
+        }
+
+        /// <summary>Puts the source models of the workers already in the profile in front of the new picks (no duplicates).</summary>
+        private static void AddEarlierPeople(HQDressingProfile p, List<GameObject> models)
+        {
+            var earlier = new List<GameObject>();
+            var all = new List<GameObject>();
+            if (p.officeWorkers != null) all.AddRange(p.officeWorkers);
+            if (p.coffeeDrinkers != null) all.AddRange(p.coffeeDrinkers);
+            foreach (GameObject prefab in all)
+            {
+                if (prefab == null) continue;
+                GameObject source = PrefabUtility.GetCorrespondingObjectFromOriginalSource(prefab);
+                if (source == null || source == prefab) continue;
+                string path = AssetDatabase.GetAssetPath(source);
+                if (string.IsNullOrEmpty(path) || !(AssetImporter.GetAtPath(path) is ModelImporter)) continue;
+                earlier.Add(AssetDatabase.LoadAssetAtPath<GameObject>(path));
+            }
+            var names = new HashSet<string>();
+            var merged = new List<GameObject>();
+            foreach (GameObject m in models)
+                if (m != null && names.Add(m.name.ToLowerInvariant())) merged.Add(m);  // new picks first...
+            foreach (GameObject m in earlier)
+                if (m != null && names.Add(m.name.ToLowerInvariant())) merged.Add(m);  // ...then earlier ones fill the rest
+            if (merged.Count > DeskSeats + 2) merged.RemoveRange(DeskSeats + 2, merged.Count - (DeskSeats + 2));
+            models.Clear();
+            models.AddRange(merged);
+        }
+
+        /// <summary>Start the office workers again from nothing (then select people and run Characters > 11).</summary>
+        [MenuItem("CYBERTRACE/Characters/12. Clear Office Workers", priority = 52)]
+        public static void ClearOfficeWorkers()
+        {
+            HQDressingProfile p = HeadquartersBuilder.GetOrCreateProfile();
+            p.officeWorkers = new GameObject[0];
+            p.coffeeDrinkers = new GameObject[0];
+            EditorUtility.SetDirty(p);
+            AssetDatabase.SaveAssets();
+            if (HeadquartersBuilder.HeadquartersIsOpen())
+            {
+                HeadquartersBuilder.ApplyDressing(p);
+                EditorSceneManager.MarkSceneDirty(UnityEngine.SceneManagement.SceneManager.GetActiveScene());
+            }
+            Debug.Log("CYBERTRACE: office workers cleared. Select people (or the Workers folder) and run Characters > 11.");
         }
 
         /// <summary>
@@ -220,6 +268,7 @@ namespace Cybertrace.EditorTools
 
         public static void ApplyPolishDressing(Transform root, HQDressingProfile p)
         {
+            hipsCache.Clear();        // prefabs may have been re-made since the last run
             Physics.SyncTransforms(); // furniture just placed: let the raycasts below see it
             bool itWing = GameObject.Find(HeadquartersChapter2Builder.WingName) != null;
             bool ch4Wing = GameObject.Find(HeadquartersChapter4Builder.WingName) != null;
@@ -327,11 +376,68 @@ namespace Cybertrace.EditorTools
             return true;
         }
 
+        // ---- Sitting exactly on the cushion: measure where the clip puts the hips, then move the body so they land on the seat.
+        private static readonly Dictionary<GameObject, Vector3> hipsCache = new Dictionary<GameObject, Vector3>();
+
+        /// <summary>Where the character's root must go so its hips (in its seated clip) sit on this seat point.</summary>
+        private static Vector3 RootForSeat(GameObject prefab, Vector3 seatPoint, float yaw)
+        {
+            Vector3 hips;
+            if (!SeatedHipsOffset(prefab, out hips))
+                return new Vector3(seatPoint.x, seatPoint.y - SeatHeightInClips, seatPoint.z); // fallback: clip's own seat height
+            Vector3 wantedHips = seatPoint + Vector3.up * 0.09f; // hip joint sits about 9 cm above the cushion
+            return wantedHips - Quaternion.Euler(0f, yaw, 0f) * hips;
+        }
+
+        /// <summary>Hips position (relative to the root) half a second into the character's seated clip.</summary>
+        private static bool SeatedHipsOffset(GameObject prefab, out Vector3 offset)
+        {
+            offset = Vector3.zero;
+            if (prefab == null) return false;
+            if (hipsCache.TryGetValue(prefab, out offset)) return true;
+
+            GameObject temp = Object.Instantiate(prefab);
+            temp.hideFlags = HideFlags.HideAndDontSave;
+            temp.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+            bool ok = false;
+            try
+            {
+                Animator animator = temp.GetComponentInChildren<Animator>();
+                AnimationClip clip = animator != null && animator.runtimeAnimatorController != null &&
+                                     animator.runtimeAnimatorController.animationClips.Length > 0
+                    ? animator.runtimeAnimatorController.animationClips[0] : null;
+                Transform hipsBone = animator != null && animator.isHuman ? animator.GetBoneTransform(HumanBodyBones.Hips) : null;
+                if (clip != null && hipsBone != null)
+                {
+                    AnimationMode.StartAnimationMode();
+                    AnimationMode.BeginSampling();
+                    AnimationMode.SampleAnimationClip(animator.gameObject, clip, Mathf.Min(0.5f, clip.length * 0.5f));
+                    AnimationMode.EndSampling();
+                    Vector3 local = hipsBone.position - temp.transform.position;
+                    AnimationMode.StopAnimationMode();
+                    // Sanity check: a seated pose has the hips 0.3-0.75 m up. Anything else (T-pose, failed sample) is ignored.
+                    if (local.y > 0.3f && local.y < 0.75f && new Vector2(local.x, local.z).magnitude < 0.6f)
+                    {
+                        offset = local;
+                        ok = true;
+                    }
+                }
+            }
+            finally
+            {
+                if (AnimationMode.InAnimationMode()) AnimationMode.StopAnimationMode();
+                Object.DestroyImmediate(temp);
+            }
+            if (ok) hipsCache[prefab] = offset;
+            else Debug.Log($"CYBERTRACE: couldn't measure the seated pose of {prefab.name}; using the default seat height.");
+            return ok;
+        }
+
         /// <summary>A seated character (no static flags: it animates) with a collider so the player can't walk through.</summary>
         private static GameObject PlaceSeated(Transform parent, GameObject prefab, Vector3 position, float yaw)
         {
             GameObject go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
-            go.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
+            go.transform.SetPositionAndRotation(RootForSeat(prefab, position, yaw), Quaternion.Euler(0f, yaw, 0f));
             CapsuleCollider col = go.GetComponent<CapsuleCollider>();
             if (col == null) col = go.AddComponent<CapsuleCollider>();
             col.center = new Vector3(0f, 0.7f, 0.1f);
@@ -350,7 +456,7 @@ namespace Cybertrace.EditorTools
             if (chair == null)
             {
                 Debug.LogWarning("CYBERTRACE: no chair prefab in the HQ_Dressing profile. Run CYBERTRACE > Apply Polish (All Scenes).");
-                return seat;
+                return new Vector3(seat.x, SeatHeightInClips, seat.z);
             }
             Transform best = null;
             float bestDistance = 0.45f;
@@ -365,17 +471,26 @@ namespace Cybertrace.EditorTools
             if (best == null)
             {
                 GameObject placed = HeadquartersBuilder.Place(root, chair, new Vector3(seat.x, 0f, seat.z), yaw);
-                if (placed == null) return seat;
+                if (placed == null) return new Vector3(seat.x, SeatHeightInClips, seat.z);
                 best = placed.transform;
             }
 
-            Vector3 result = new Vector3(best.position.x, seat.y, best.position.z);
+            // Seat centre = middle of the chair's visible mesh (pivots differ between chair models),
+            // nudged a little to the front, away from the backrest.
+            Bounds b = new Bounds(best.position, Vector3.zero);
+            bool any = false;
+            foreach (Renderer r in best.GetComponentsInChildren<Renderer>())
+            {
+                if (!any) { b = r.bounds; any = true; } else b.Encapsulate(r.bounds);
+            }
+            Vector3 centre = any ? new Vector3(b.center.x, 0f, b.center.z) : new Vector3(best.position.x, 0f, best.position.z);
+            centre += Quaternion.Euler(0f, yaw, 0f) * Vector3.forward * 0.04f;
+
             Physics.SyncTransforms();
             float top = -1f;
-            foreach (RaycastHit h in Physics.RaycastAll(best.position + Vector3.up * 1.3f, Vector3.down, 1.3f, ~0, QueryTriggerInteraction.Ignore))
+            foreach (RaycastHit h in Physics.RaycastAll(centre + Vector3.up * 1.3f, Vector3.down, 1.3f, ~0, QueryTriggerInteraction.Ignore))
                 if (h.collider.transform.IsChildOf(best) && h.point.y > 0.3f && h.point.y < 0.7f && h.point.y > top) top = h.point.y;
-            if (top > 0f) result.y += Mathf.Clamp(top - SeatHeightInClips, -0.1f, 0.15f);
-            return result;
+            return new Vector3(centre.x, top > 0f ? top : SeatHeightInClips, centre.z); // y = seat cushion height
         }
 
         /// <summary>A standing person sipping coffee (Mixamo "Drinking"), with a cup that follows the right hand.</summary>
@@ -404,7 +519,7 @@ namespace Cybertrace.EditorTools
             if (seatedPrefab == null) return; // no sitting clip: the NPC keeps standing at its spot
             GameObject spot = GameObject.Find(spotName);
             if (spot == null) return;
-            spot.transform.SetPositionAndRotation(seat, Quaternion.Euler(0f, yaw, 0f));
+            spot.transform.SetPositionAndRotation(RootForSeat(seatedPrefab, seat, yaw), Quaternion.Euler(0f, yaw, 0f));
             HeadquartersBuilder.PlaceCharacter(spotName, seatedPrefab);
         }
 
@@ -546,6 +661,48 @@ namespace Cybertrace.EditorTools
         private static CombineInstance Key(Mesh cube, float x, float z, float width, float depth) =>
             Part(cube, new Vector3(x + width * 0.5f, 0.017f + 0.0045f, z + depth * 0.5f), new Vector3(width, 0.009f, depth));
 
+        /// <summary>
+        /// Modern boardroom table for the two meeting rooms when the profile has none (no CC0 conference table on
+        /// Poly Haven): 3 m x 1.1 m wood top on two dark metal panel legs with a cable tray. Top at 0.75 m.
+        /// </summary>
+        private static GameObject MakeMeetingTable(HQDressingProfile p, StringBuilder report)
+        {
+            EditorUtil.EnsureFolder(PropPrefabs);
+            Material wood = EditorUtil.Lit("MeetingTable_Walnut", new Color(0.2f, 0.135f, 0.09f), 0.6f, 0f); // satin dark walnut
+            Material metal = EditorUtil.Lit("MeetingTable_Metal", new Color(0.1f, 0.11f, 0.13f), 0.6f, 0.8f);
+            Material accent = EditorUtil.Lit("MeetingTable_Edge", new Color(0.05f, 0.06f, 0.08f), 0.4f, 0.2f);
+
+            GameObject go = new GameObject("Meeting_Table");
+            TablePart(go.transform, "Top", new Vector3(0f, 0.725f, 0f), new Vector3(3f, 0.05f, 1.1f), wood);
+            TablePart(go.transform, "TopEdge", new Vector3(0f, 0.695f, 0f), new Vector3(2.96f, 0.012f, 1.06f), accent);
+            foreach (float x in new[] { -1.05f, 1.05f })
+            {
+                TablePart(go.transform, "Leg", new Vector3(x, 0.35f, 0f), new Vector3(0.08f, 0.69f, 0.8f), metal);
+                TablePart(go.transform, "Foot", new Vector3(x, 0.01f, 0f), new Vector3(0.14f, 0.02f, 0.9f), metal);
+            }
+            TablePart(go.transform, "CableTray", new Vector3(0f, 0.6f, 0f), new Vector3(2.1f, 0.06f, 0.22f), metal);
+            TablePart(go.transform, "PowerHatch", new Vector3(0f, 0.7515f, 0f), new Vector3(0.36f, 0.004f, 0.12f), accent);
+
+            BoxCollider box = go.AddComponent<BoxCollider>();
+            box.center = new Vector3(0f, 0.375f, 0f);
+            box.size = new Vector3(3f, 0.75f, 1.1f);
+            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(go, $"{PropPrefabs}/Meeting_Table.prefab");
+            Object.DestroyImmediate(go);
+            report.AppendLine("[OK]   Meeting_Table (both meeting rooms)");
+            return prefab;
+        }
+
+        private static void TablePart(Transform parent, string name, Vector3 centre, Vector3 size, Material material)
+        {
+            GameObject part = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            part.name = name;
+            Object.DestroyImmediate(part.GetComponent<Collider>());
+            part.transform.SetParent(parent, false);
+            part.transform.localPosition = centre;
+            part.transform.localScale = size;
+            part.GetComponent<Renderer>().sharedMaterial = material;
+        }
+
         private static void ImportProps(HQDressingProfile p, StringBuilder report)
         {
             EditorUtil.EnsureFolder(PropPrefabs);
@@ -559,6 +716,7 @@ namespace Cybertrace.EditorTools
             p.handCup    = MakeProp("tea_set_01", "PH_HandCup", new[] { "cup_small_01" }, Fit.Floor, 0.2f, false, report);
             p.visitorChair = MakeProp("modern_arm_chair_01", "PH_VisitorChair", null, Fit.Floor, 1.1f, true, report);
             if (p.keyboard == null) p.keyboard = MakeKeyboard(report); // the desks place it (typing needs a keyboard)
+            if (p.meetingTable == null) p.meetingTable = MakeMeetingTable(p, report); // cups and tea sets need a table
             if (p.officeChair == null && p.visitorChair != null)
             {
                 p.officeChair = p.visitorChair; // no desk chair in the profile: seated people still get a chair
