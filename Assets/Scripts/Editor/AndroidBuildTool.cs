@@ -29,12 +29,7 @@ namespace Cybertrace.EditorTools
             if (PlayerSettings.GetApplicationIdentifier(android).Contains("DefaultCompany"))
                 PlayerSettings.SetApplicationIdentifier(android, "com.cybertrace.deadlock");
 
-            // Landscape only (both ways round).
-            PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
-            PlayerSettings.allowedAutorotateToLandscapeLeft = true;
-            PlayerSettings.allowedAutorotateToLandscapeRight = true;
-            PlayerSettings.allowedAutorotateToPortrait = false;
-            PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
+            SetLandscape();
             AssetDatabase.SaveAssets();
 
             if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.Android)
@@ -84,8 +79,19 @@ namespace Cybertrace.EditorTools
             else Debug.LogError("CYBERTRACE: Android build failed (" + report.summary.result + "). See the red Console errors above.");
         }
 
+        /// <summary>Landscape only (both ways round). Also run automatically before every Android build.</summary>
+        public static void SetLandscape()
+        {
+            PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
+            PlayerSettings.allowedAutorotateToLandscapeLeft = true;
+            PlayerSettings.allowedAutorotateToLandscapeRight = true;
+            PlayerSettings.allowedAutorotateToPortrait = false;
+            PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
+        }
+
         private static void ApplySettingsQuiet()
         {
+            SetLandscape();
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
         }
@@ -97,6 +103,22 @@ namespace Cybertrace.EditorTools
                 "Open Unity Hub > Installs > Unity 6000.7.0f1 > Manage (gear) > Add modules > tick Android Build Support (with OpenJDK and Android SDK & NDK Tools). Then restart Unity.",
                 "OK");
             return false;
+        }
+    }
+
+    /// <summary>
+    /// Runs before ANY Android build (our menu, Build Profiles > Build, or Build And Run),
+    /// so the game is always landscape even if menu 1 was skipped.
+    /// </summary>
+    public class AndroidLandscapeBeforeBuild : IPreprocessBuildWithReport
+    {
+        public int callbackOrder => 0;
+
+        public void OnPreprocessBuild(BuildReport report)
+        {
+            if (report.summary.platform != BuildTarget.Android) return;
+            AndroidBuildTool.SetLandscape();
+            Debug.Log("CYBERTRACE: Android build set to landscape only.");
         }
     }
 }

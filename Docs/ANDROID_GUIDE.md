@@ -31,5 +31,6 @@
 ## Common problems
 - *"Android Build Support missing"* dialog: do step 1.
 - *Phone not found*: try another USB cable, pick "File transfer" mode, accept the USB debugging prompt.
+- *Game shows upright (portrait)*: fixed in Step 10b. Any Android build is now forced to landscape, and the game turns sideways on start.
 - *Slow on the phone*: close other apps; older phones may struggle with the HQ lighting.
 - Google Play later needs a `.aab` with your own keystore (Publishing Settings). Not needed for the viva.

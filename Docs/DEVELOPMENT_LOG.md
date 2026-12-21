@@ -339,3 +339,4 @@ clipped; tables/photo frame; dark gunshot scene; Alex should speak for Adrian at
 - MobileSettings: render scale 0.8, 60 FPS, no sleep (phone builds only). CCTV wall cheaper on phones.
 - AndroidBuildTool menus: Apply Android Settings (IL2CPP, ARM64, landscape), Build APK, Build And Run.
 - Guide: Docs/ANDROID_GUIDE.md. Untested on a device.
+- 10b: user saw portrait on the phone. Landscape now forced before every Android build (IPreprocessBuildWithReport) and at game start (MobileSettings.LockLandscape).

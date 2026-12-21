@@ -10,6 +10,19 @@ namespace Cybertrace.Core
     /// </summary>
     public static class MobileSettings
     {
+        /// <summary>Runs before the first scene on a phone: lock the game to landscape (either way round).</summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        private static void LockLandscape()
+        {
+            if (!Application.isMobilePlatform || Application.isEditor) return;
+            Screen.autorotateToPortrait = false;
+            Screen.autorotateToPortraitUpsideDown = false;
+            Screen.autorotateToLandscapeLeft = true;
+            Screen.autorotateToLandscapeRight = true;
+            Screen.orientation = ScreenOrientation.LandscapeLeft; // turn now, even if the phone is held upright
+            Screen.orientation = ScreenOrientation.AutoRotation;  // then allow both landscape sides
+        }
+
         public static void Apply()
         {
             if (Application.isEditor) return;
