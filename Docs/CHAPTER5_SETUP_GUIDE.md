@@ -211,3 +211,21 @@ Ctrl+S. Then **Set Up Full Game** and Play.
 
 Steps: unzip `Step7v_Attacker.zip` with **Replace**. Open **ServerRoom**, run **CYBERTRACE > Apply Server Room Characters**, Ctrl+S.
 In the Console: `CYBERTRACE: Attacker_Fighter OK`. Then Test Start Chapter 3 (or Set Up Full Game) and Play.
+
+## R. Step 7w: people look alive, typists on their chairs
+
+- **Standing story characters** (Ethan, Olivia, Victoria, Marcus in Chapter 4, the receptionist and guard...) no longer stand like
+  statues: they turn to face Alex when he walks up, their head follows him, they glance around now and then, and their arms
+  hang relaxed (elbows a little bent). Each one's idle runs at its own speed. Added automatically (`NpcLife`), no setup.
+- **Optional, makes it much better** (free on mixamo.com, *Without Skin*, FBX, into `Assets/Animations/Mixamo`):
+  `Talking.fbx` (they gesture while they speak) and 2-3 extra standing idles, e.g. `Weight Shift.fbx`, `Thinking.fbx`,
+  `Breathing Idle.fbx`, `Bored.fbx` (any file with "Idle" in the name also works). People switch to these now and then.
+  Search those names on Mixamo; exact names there may differ slightly, just keep the file name.
+- **Typists** floating in front of their chair: when the game starts, each seated person's real hip position is measured and the
+  body is moved onto the chair seat (`SeatSnap`).
+- Chapter 3 attacker fix from Step 7v is included.
+
+Steps: unzip `Step7w_AliveNPCs_Seating.zip` with **Replace**. (Optional: put the Mixamo files above in place first.)
+Open **Headquarters**, run **CYBERTRACE > Apply HQ Dressing**, Ctrl+S. Console: `CYBERTRACE: AC_NPC_Idle ready. ...`
+(it lists Talking and how many extra idles it found). Open **ServerRoom**, run **CYBERTRACE > Apply Server Room Characters**,
+Ctrl+S. Then **Set Up Full Game** and Play.

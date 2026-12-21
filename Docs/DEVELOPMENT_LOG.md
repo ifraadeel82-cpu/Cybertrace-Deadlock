@@ -275,3 +275,11 @@ bigger pick-up box.
 User: attacker jittered and his legs moved while standing (during the ambush dialogue). Same cause as Marcus (FightIdle everywhere).
 `ServerRoomBuilder.ApplyCharacters` now makes `Attacker_Fighter` with `AC_AttackerCalm` via the shared
 `AILabBuilder.FighterVariant(standing, name, controller)`; profile values read before asset saves.
+
+## Step 7w: living NPCs, typist seating (2026-12-21)
+User: Victoria/Ethan (and Victoria in the conference room, Marcus in the boardroom) stand stiffly "so unreal"; a typist floated in
+front of her chair. New `NpcLife` (runtime, all NPC_* humanoids): body turns to Alex within 3.5 m, head/neck look-at, glances,
+relaxed arms (LateUpdate bone tweak), Talking clip while that NPC speaks (`DialogueUI.CurrentSpeaker/Speaking`), random extra
+idles. `CharacterSetupTool.RefreshNpcIdleController` rebuilds AC_NPC_Idle in place (Idle + optional Talking + IdleVarN).
+New `SeatSnap` on seated staff: measures the hips at runtime and moves the body so they sit on the chair seat.
+Includes Step 7v (attacker).

@@ -228,3 +228,10 @@ A: The sequencer saves, sets `ContinueFromSave`, and calls `SceneManager.LoadSce
 - **Events decouple systems**: DialogueUI only announces "a line started, speaker = X" (C# event). LipSync and
   ConversationCamera listen; the dialogue code doesn't know they exist.
 - **Camera collision**: a raycast from the face to the camera position; if a wall is in between, the camera moves in front of it.
+
+## Step 7w: living NPCs
+- **Procedural animation on top of clips**: the Animator writes the pose, then `LateUpdate` adds small bone rotations
+  (head look-at, bent elbows). Script execution order: Update -> Animator -> LateUpdate, so our changes are not overwritten.
+- **Animator.CrossFade**: switching Idle -> Talking -> Idle with a blend time, chosen from code (no transition arrows needed).
+- **Measuring instead of guessing**: `SeatSnap` reads the real hip bone position after the animation has run and moves the
+  body so it lands on the seat, so any sitting clip / character size works.

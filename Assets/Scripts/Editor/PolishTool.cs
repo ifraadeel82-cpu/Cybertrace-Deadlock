@@ -306,6 +306,8 @@ namespace Cybertrace.EditorTools
         public static void ApplyPolishDressing(Transform root, HQDressingProfile p)
         {
             hipsCache.Clear();        // prefabs may have been re-made since the last run
+            CharacterSetupTool.PrepareMixamo();
+            CharacterSetupTool.RefreshNpcIdleController(); // story NPCs: Talking + extra idles if downloaded
             Physics.SyncTransforms(); // furniture just placed: let the raycasts below see it
             bool itWing = GameObject.Find(HeadquartersChapter2Builder.WingName) != null;
             bool ch4Wing = GameObject.Find(HeadquartersChapter4Builder.WingName) != null;
@@ -482,6 +484,10 @@ namespace Cybertrace.EditorTools
             col.center = new Vector3(0f, 0.7f, 0.1f);
             col.height = 1.4f;
             col.radius = 0.3f;
+            // At runtime the real hips position is measured and the body is moved onto the seat (no floating in front of the chair).
+            SeatSnap snap = go.GetComponent<SeatSnap>();
+            if (snap == null) snap = go.AddComponent<SeatSnap>();
+            snap.hipsTarget = position + Vector3.up * 0.09f;
             return go;
         }
 
@@ -537,15 +543,8 @@ namespace Cybertrace.EditorTools
         /// <summary>The standing idle controller the NPCs use (made by Characters > Set Up NPC, or here if missing).</summary>
         private static RuntimeAnimatorController IdleController()
         {
-            string path = $"{CharacterSetupTool.ControllerFolder}/AC_NPC_Idle.controller";
-            AnimatorController controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(path);
-            if (controller != null) return controller;
-            AnimationClip clip = CharacterSetupTool.FindClip("idle");
-            if (clip == null) return null;
-            EditorUtil.EnsureFolder(CharacterSetupTool.ControllerFolder);
-            controller = AnimatorController.CreateAnimatorControllerAtPath(path);
-            controller.layers[0].stateMachine.AddState("Idle").motion = clip;
-            return controller;
+            if (CharacterSetupTool.FindClip("idle") == null) return null;
+            return CharacterSetupTool.RefreshNpcIdleController();
         }
 
         /// <summary>A standing person sipping coffee (Mixamo "Drinking"), with a cup that follows the right hand.</summary>

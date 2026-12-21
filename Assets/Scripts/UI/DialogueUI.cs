@@ -34,6 +34,13 @@ namespace Cybertrace.UI
         /// <summary>Fires with the speaker's name as each line starts (cutscenes use it to cut between camera shots).</summary>
         public static event Action<string> LineStarted;
 
+        /// <summary>Who is saying the current line (null when no conversation is running). Read by NpcLife.</summary>
+        public static string CurrentSpeaker { get; private set; }
+
+        /// <summary>True while the current line is still being said (voice playing or text still typing).</summary>
+        public static bool Speaking => Instance != null && Instance.IsPlaying &&
+                                       (Instance.typing || (Instance.voiceSource != null && Instance.voiceSource.isPlaying));
+
         private void Awake()
         {
             Instance = this;
@@ -91,6 +98,7 @@ namespace Cybertrace.UI
             {
                 speakerText.text = line.speaker.ToUpper();
                 advanceRequested = false;
+                CurrentSpeaker = line.speaker;
                 LineStarted?.Invoke(line.speaker);
                 PlayVoice(line.voice);
 
@@ -118,6 +126,7 @@ namespace Cybertrace.UI
 
             StopVoice();
             typing = false;
+            CurrentSpeaker = null;
             if (lipSync != null) lipSync.Stop();
             if (conversationCamera != null) conversationCamera.End();
             root.SetActive(false);

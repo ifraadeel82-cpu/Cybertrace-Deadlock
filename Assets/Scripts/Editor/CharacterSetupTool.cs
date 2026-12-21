@@ -34,7 +34,8 @@ namespace Cybertrace.EditorTools
                 if (!(AssetImporter.GetAtPath(path) is ModelImporter importer)) continue;
 
                 string file = Path.GetFileNameWithoutExtension(path).ToLower();
-                bool loop = file.Contains("idle") || file.Contains("walk") || file.Contains("run") || file.Contains("talk") || file.Contains("typing") || file.Contains("sitting") || file.Contains("drink") || file.Contains("block");
+                bool loop = file.Contains("idle") || file.Contains("walk") || file.Contains("run") || file.Contains("talk") || file.Contains("typing") || file.Contains("sitting") || file.Contains("drink") || file.Contains("block") ||
+                            file.Contains("thinking") || file.Contains("weight shift") || file.Contains("bored") || file.Contains("looking around");
 
                 // Walk/run: XZ NOT baked into the pose. With root motion off, Unity then drops the forward motion and the
                 // body stays centred. Baking it (as before) made a non-"In Place" Mixamo walk drift forward and snap back
@@ -199,18 +200,59 @@ namespace Cybertrace.EditorTools
             if (model == null) return;
             PrepareMixamo();
 
-            EditorUtil.EnsureFolder(ControllerFolder);
-            string controllerPath = $"{ControllerFolder}/AC_NPC_Idle.controller";
-            AnimatorController controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(controllerPath);
-            if (controller == null)
-            {
-                controller = AnimatorController.CreateAnimatorControllerAtPath(controllerPath);
-                AnimatorState idle = controller.layers[0].stateMachine.AddState("Idle");
-                idle.motion = FindClip("idle");
-            }
+            AnimatorController controller = RefreshNpcIdleController();
 
             GameObject prefab = SaveCharacterPrefab(model, role, controller, null);
             AssignToProfile(assign, prefab);
+        }
+
+        /// <summary>
+        /// The standing controller every story NPC shares (AC_NPC_Idle). Always has "Idle". Adds, when the Mixamo
+        /// files are there: "Talking" (Talking.fbx, played while that person speaks) and "IdleVar1..n" (any other
+        /// standing idle such as Weight Shift, Thinking, Bored, Breathing Idle, Looking Around, Idle 2...), which
+        /// NpcLife plays now and then so people shift their weight instead of standing like statues.
+        /// Updated in place, so every NPC prefab that uses it picks up the new clips without being re-made.
+        /// </summary>
+        internal static AnimatorController RefreshNpcIdleController()
+        {
+            EditorUtil.EnsureFolder(ControllerFolder);
+            string path = $"{ControllerFolder}/AC_NPC_Idle.controller";
+            AnimatorController controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(path);
+            if (controller == null) controller = AnimatorController.CreateAnimatorControllerAtPath(path);
+            AnimatorStateMachine sm = controller.layers[0].stateMachine;
+
+            AnimationClip idleClip = FindClip("idle");
+            AnimatorState idle = null;
+            foreach (ChildAnimatorState c in sm.states.ToArray())
+            {
+                if (c.state.name == "Idle") idle = c.state;
+                else if (c.state.name == "Talking" || c.state.name.StartsWith("IdleVar")) sm.RemoveState(c.state);
+            }
+            if (idle == null) idle = sm.AddState("Idle");
+            if (idleClip != null) idle.motion = idleClip;
+            sm.defaultState = idle;
+
+            AnimationClip talking = FindClip("talking", "talk");
+            if (talking != null) sm.AddState("Talking").motion = talking;
+
+            int n = 0;
+            foreach (string guid in AssetDatabase.FindAssets("t:Model", new[] { MixamoFolder }))
+            {
+                string file = Path.GetFileNameWithoutExtension(AssetDatabase.GUIDToAssetPath(guid)).ToLower();
+                bool standingIdle = file != "idle" && file.Contains("idle") &&
+                                    !file.Contains("sit") && !file.Contains("fight") && !file.Contains("typing") && !file.Contains("box");
+                bool extra = file.Contains("weight shift") || file.Contains("thinking") || file.Contains("bored") || file.Contains("looking around");
+                if (!standingIdle && !extra) continue;
+                AnimationClip clip = AssetDatabase.LoadAllAssetsAtPath(AssetDatabase.GUIDToAssetPath(guid))
+                    .OfType<AnimationClip>().FirstOrDefault(c => !c.name.StartsWith("__preview__"));
+                if (clip == null || clip == idleClip) continue;
+                sm.AddState("IdleVar" + (++n)).motion = clip;
+            }
+            EditorUtility.SetDirty(controller);
+            AssetDatabase.SaveAssets();
+            Debug.Log($"CYBERTRACE: AC_NPC_Idle ready. Idle: {(idleClip != null ? idleClip.name : "MISSING (Idle.fbx)")}, " +
+                      $"Talking: {(talking != null ? talking.name : "none (optional Talking.fbx)")}, extra idles: {n}");
+            return controller;
         }
 
         internal static GameObject SaveCharacterPrefab(GameObject model, string name, RuntimeAnimatorController controller,
