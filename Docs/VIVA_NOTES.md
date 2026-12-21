@@ -238,3 +238,5 @@ A: The sequencer saves, sets `ContinueFromSave`, and calls `SceneManager.LoadSce
 - **Foot IK on a state**: humanoid retargeting moves a clip to a body with different proportions; "Foot IK" corrects the legs so
   the feet land where they did in the original clip (no splayed or crossed legs).
 - **1D blend tree pitfall**: a Speed value between idle (0) and walk (2.4) mixes both poses; good for short transitions, bad if held.
+- **Asset references are GUIDs**: a scene stores the .meta GUID of the controller, not its name. Deleting and re-creating a file with
+  the same name gives a new GUID, so old references break ("Missing"). Edit assets in place to keep references.

@@ -180,8 +180,7 @@ namespace Cybertrace.EditorTools
 
             EditorUtil.EnsureFolder(ControllerFolder);
             string controllerPath = $"{ControllerFolder}/AC_DeadPose.controller";
-            AssetDatabase.DeleteAsset(controllerPath);
-            AnimatorController controller = AnimatorController.CreateAnimatorControllerAtPath(controllerPath);
+            AnimatorController controller = FreshController(controllerPath); // kept, not deleted: scenes keep their link
             AnimatorState pose = controller.layers[0].stateMachine.AddState("Pose");
             pose.motion = deathClip;
 
@@ -304,8 +303,9 @@ namespace Cybertrace.EditorTools
 
             EditorUtil.EnsureFolder(ControllerFolder);
             string path = $"{ControllerFolder}/{name}.controller";
-            AssetDatabase.DeleteAsset(path);
-            AnimatorController controller = AnimatorController.CreateAnimatorControllerAtPath(path);
+            // Cleared and refilled, NOT deleted and re-created: every scene (Headquarters, ServerRoom, AILab) links to this
+            // file. Deleting it gave it a new ID, so applying one scene broke Alex in the others (stuck in his model pose).
+            AnimatorController controller = FreshController(path);
             controller.AddParameter("Speed", AnimatorControllerParameterType.Float);
             controller.AddParameter("Grounded", AnimatorControllerParameterType.Bool);
             controller.AddParameter("Interact", AnimatorControllerParameterType.Trigger);
@@ -436,12 +436,7 @@ namespace Cybertrace.EditorTools
 
             EditorUtil.EnsureFolder(ControllerFolder);
             string path = $"{ControllerFolder}/{name}.controller";
-            AnimatorController controller = calmIdle ? FreshController(path) : null;
-            if (controller == null)
-            {
-                AssetDatabase.DeleteAsset(path);
-                controller = AnimatorController.CreateAnimatorControllerAtPath(path);
-            }
+            AnimatorController controller = FreshController(path); // never deleted: scenes and prefabs keep their link
             controller.AddParameter("Speed", AnimatorControllerParameterType.Float);
             controller.AddParameter("Guard", AnimatorControllerParameterType.Bool);
 

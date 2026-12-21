@@ -251,3 +251,14 @@ Steps: unzip `Step7x_Body_Cups_Sofa.zip` with **Replace** (includes Step 7w). Op
 
 Steps: unzip `Step7y_WalkingLegs.zip` with **Replace** (includes 7w and 7x). Run **Apply HQ Dressing** (Headquarters),
 **Apply Server Room Characters** (ServerRoom) and **Apply AI Lab Characters** (AILab), Ctrl+S after each. Then Set Up Full Game, Play.
+
+## U. Step 7z: Alex stuck in his model pose (arms out)
+
+- Cause: every "Apply ... Characters / Dressing" menu deleted Alex's animation controller (`AC_Alex`) and made a new one.
+  The new file has a new ID, so the scenes applied *earlier* lost their link and Alex stood in his model pose there.
+  Now the controller (and every other character controller) is cleared and refilled in place, so all scenes keep the link.
+- If it ever happens again the Console now says so in red: `Alex's model has no Animator Controller`.
+
+Steps: unzip `Step7z_AlexPose.zip` with **Replace** (includes 7w-7y). Then run all three once more, Ctrl+S after each:
+**Apply HQ Dressing** (Headquarters), **Apply Server Room Characters** (ServerRoom), **Apply AI Lab Characters** (AILab).
+Then Set Up Full Game and Play.

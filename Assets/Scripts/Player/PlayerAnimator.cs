@@ -20,6 +20,13 @@ namespace Cybertrace.Player
 
         public void SetAnimator(Animator newAnimator) => animator = newAnimator;
 
+        private void Start()
+        {
+            if (animator != null && animator.runtimeAnimatorController == null)
+                Debug.LogError("CYBERTRACE: Alex's model has no Animator Controller (he will stand in his model pose). " +
+                               "Run CYBERTRACE > Apply HQ Dressing in this scene (Apply Server Room / AI Lab Characters in those scenes), then Ctrl+S.");
+        }
+
         private void Update()
         {
             if (animator == null || movement == null) return;

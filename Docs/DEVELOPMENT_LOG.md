@@ -294,3 +294,8 @@ more high vertices (backrest) faces the wall.
 User: walking characters' legs tilted (Marcus entering the AI lab). EnemyAI.WalkTo no longer blends idle+walk (turn in place at
 Speed 0, then full walk); scripted walk speed taken from the walk clip's averageSpeed x humanScale. Foot IK (AnimatorState.iKOnFeet)
 on all states of AC_Marcus / AC_AttackerCalm / AC_NPC_Idle / Alex's controller.
+
+## Step 7z: Alex A-pose (2026-12-21)
+User: Alex stood with arms out in Headquarters after applying 7y in all three scenes. BuildLocomotionController deleted and re-created
+AC_Alex on every AttachAlex, giving it a new GUID; the scenes applied earlier pointed to the deleted asset. Now uses FreshController
+(clear in place) for AC_Alex, AC_DeadPose and every fighter controller. PlayerAnimator logs an error if the controller is missing.
