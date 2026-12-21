@@ -809,7 +809,8 @@ namespace Cybertrace.EditorTools
             Place(root, ceoShelf, new Vector3(-4.65f, 0f, 41f), 90f);
             Place(root, ceoShelf, new Vector3(-4.65f, 0f, 43f), 90f);
             Place(root, ceoCabinet, new Vector3(-4.6f, 0f, 45.2f), 90f);
-            Place(root, ceoSofa, new Vector3(4.5f, 0f, 40.6f), -90f);
+            // Sofa against the east wall, facing into the office (checked from the model: back to the wall).
+            PolishTool.TurnBackTo(Place(root, ceoSofa, new Vector3(4.5f, 0f, 40.6f), -90f), Vector3.right);
             Place(root, ceoTable, new Vector3(3.3f, 0f, 40.6f), p.coffeeTable != null ? 0f : 90f); // ours: long side along the sofa
             Place(root, p.drinksCart, new Vector3(4.4f, 0f, 44.6f), -90f);
             Place(root, p.plant, new Vector3(4.5f, 0f, 38.5f), 0f);

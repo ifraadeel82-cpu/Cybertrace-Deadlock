@@ -326,9 +326,10 @@ namespace Cybertrace.EditorTools
             {
                 float zc = 24f + i * 8f;
                 // (No full tea set: its cups, pot and saucers stand in a row like a shop display.)
-                OnTable(root, p.coffeeCup, new Vector3(3.75f, 0f, zc - 1.1f), 10f, 0.75f, false);
-                OnTable(root, p.coffeeCup, new Vector3(4.75f, 0f, zc + 1.15f), 200f, 0.75f, false);
-                OnTable(root, p.notepads, new Vector3(3.8f, 0f, zc + 1.0f), 90f, 0.75f, false);
+                // Kept well inside the table edge, and only placed where the table really is (no cups floating in the air).
+                OnTable(root, p.coffeeCup, new Vector3(3.95f, 0f, zc - 1.1f), 10f, 0.75f, true);
+                OnTable(root, p.coffeeCup, new Vector3(4.55f, 0f, zc + 0.6f), 200f, 0.75f, true);
+                OnTable(root, p.notepads, new Vector3(3.95f, 0f, zc + 1.0f), 90f, 0.75f, true);
             }
             // CEO coffee table: two cups, as if a meeting was interrupted (the full tea set looked like a shop display).
             OnTable(root, p.coffeeCup, new Vector3(3.2f, 0f, 40.25f), 25f, 0.45f, true);
@@ -376,9 +377,10 @@ namespace Cybertrace.EditorTools
             if (ch4Wing)
             {
                 Vector3 records = HeadquartersChapter4Builder.RecordsDesk;
-                OnTable(root, p.binder, records + new Vector3(0.05f, 0f, 0.5f), 80f, 0.75f, false);
-                OnTable(root, p.coffeeCup, records + new Vector3(0.1f, 0f, -0.5f), 15f, 0.75f, false);
-                OnTable(root, p.stationery, records + new Vector3(0.15f, 0f, 0.05f), 90f, 0.75f, false);
+                // The terminal faces west (-X): everything goes in front of / beside the screen, never behind it.
+                OnTable(root, p.binder, records + new Vector3(0.05f, 0f, 0.55f), 80f, 0.75f, true);
+                OnTable(root, p.coffeeCup, records + new Vector3(-0.28f, 0f, -0.45f), 15f, 0.75f, true);
+                OnTable(root, p.stationery, records + new Vector3(-0.28f, 0f, 0.4f), 90f, 0.75f, true);
 
                 // Chapter 4 suspects: standing idle at their own spots, as the user asked (no sitting/typing).
                 if (itWing) StandNpc("NPC_Olivia", p.olivia, HeadquartersChapter4Builder.OliviaSpot, HeadquartersChapter4Builder.OliviaYaw);
@@ -986,6 +988,37 @@ namespace Cybertrace.EditorTools
                 }
             Quaternion turn = Quaternion.FromToRotation(normal * side, Vector3.forward);
             inst.transform.SetPositionAndRotation(turn * inst.transform.position, turn * inst.transform.rotation);
+        }
+
+        /// <summary>
+        /// Checks a placed seat (sofa, chair) in the scene and turns it round if its backrest is not on the side of
+        /// backDir. The backrest side is the side with more high vertices (armrests are on both sides, so they cancel out).
+        /// </summary>
+        internal static void TurnBackTo(GameObject placed, Vector3 backDir)
+        {
+            if (placed == null) return;
+            Bounds b = BoundsOf(placed);
+            if (b.size.y < 0.1f) return;
+            float high = b.min.y + b.size.y * 0.6f;
+            backDir.y = 0f;
+            backDir.Normalize();
+            int back = 0, front = 0;
+            foreach (MeshFilter mf in placed.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (mf.sharedMesh == null) continue;
+                foreach (Vector3 v in mf.sharedMesh.vertices)
+                {
+                    Vector3 w = mf.transform.TransformPoint(v);
+                    if (w.y < high) continue;
+                    float d = Vector3.Dot(w - b.center, backDir);
+                    if (d > 0.05f) back++; else if (d < -0.05f) front++;
+                }
+            }
+            if (front > back * 1.2f)
+            {
+                placed.transform.RotateAround(new Vector3(b.center.x, 0f, b.center.z), Vector3.up, 180f);
+                Debug.Log($"CYBERTRACE: turned {placed.name} round so it faces into the room.");
+            }
         }
 
         /// <summary>Chair: the backrest is the tallest part. Turn the chair so its back points -Z (a sitter faces +Z).</summary>

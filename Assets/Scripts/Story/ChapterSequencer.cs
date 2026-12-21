@@ -66,6 +66,7 @@ namespace Cybertrace.Story
             for (int i = startIndex; i < chapters.Length; i++)
             {
                 if (chapters[i] == null) continue;
+                ShowAdriansBody(chapters[i].ChapterNumber == 1);
                 yield return chapters[i].Run(fromSave && i == startIndex);
 
                 // This chapter continues in another scene (e.g. Chapter 2 -> ServerRoom)?
@@ -79,6 +80,18 @@ namespace Cybertrace.Story
             if (CinematicTextUI.Instance != null) CinematicTextUI.Instance.Hide();
             if (ScreenFader.Instance != null) yield return ScreenFader.Instance.FadeIn(1f);
             Objectives.Set("To be continued. Feel free to look around.");
+        }
+
+        private GameObject adriansBody;
+
+        /// <summary>
+        /// Adrian's body is only in his office during Chapter 1 (the crime scene). From Chapter 2 on it has been taken
+        /// away, so it is hidden (the crime tape stays: the office is still a sealed scene).
+        /// </summary>
+        private void ShowAdriansBody(bool show)
+        {
+            if (adriansBody == null) adriansBody = GameObject.Find("AdrianCross_BodySpot");
+            if (adriansBody != null) adriansBody.SetActive(show);
         }
 
         private static bool TryLoad(string sceneName)

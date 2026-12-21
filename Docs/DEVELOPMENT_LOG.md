@@ -283,3 +283,9 @@ relaxed arms (LateUpdate bone tweak), Talking clip while that NPC speaks (`Dialo
 idles. `CharacterSetupTool.RefreshNpcIdleController` rebuilds AC_NPC_Idle in place (Idle + optional Talking + IdleVarN).
 New `SeatSnap` on seated staff: measures the hips at runtime and moves the body so they sit on the chair seat.
 Includes Step 7v (attacker).
+
+## Step 7x: body after Ch1, cups, CEO sofa (2026-12-21)
+User: Adrian's body stayed in the office for the whole game; cup behind the archive monitor; CEO sofa facing the wall; (boardroom
+screenshots: cup past the table edge). ChapterSequencer hides `AdrianCross_BodySpot` for chapters > 1. Meeting/archive table props
+use requireHit and sit inside the table / in front of the screen. `PolishTool.TurnBackTo` turns the placed sofa so the side with
+more high vertices (backrest) faces the wall.

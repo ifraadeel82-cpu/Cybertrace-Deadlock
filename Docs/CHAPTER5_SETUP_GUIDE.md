@@ -229,3 +229,14 @@ Steps: unzip `Step7w_AliveNPCs_Seating.zip` with **Replace**. (Optional: put the
 Open **Headquarters**, run **CYBERTRACE > Apply HQ Dressing**, Ctrl+S. Console: `CYBERTRACE: AC_NPC_Idle ready. ...`
 (it lists Talking and how many extra idles it found). Open **ServerRoom**, run **CYBERTRACE > Apply Server Room Characters**,
 Ctrl+S. Then **Set Up Full Game** and Play.
+
+## S. Step 7x: crime scene after Chapter 1, cups, CEO sofa
+
+- **Adrian's body** is only in his office during Chapter 1. From Chapter 2 on it is gone (the crime tape stays).
+- **Cups**: the boardroom/conference cups and notepad sit well inside the table edge and are only placed where the table
+  really is (one was floating past the edge). In the executive archive the cup and stationery are in front of the records
+  screen, not behind it.
+- **CEO office sofa** faced the wall: after placing it, the model is checked (backrest side) and turned to face into the room.
+
+Steps: unzip `Step7x_Body_Cups_Sofa.zip` with **Replace** (includes Step 7w). Open **Headquarters**, run
+**CYBERTRACE > Apply HQ Dressing**, Ctrl+S. Then **Set Up Full Game** and Play.
