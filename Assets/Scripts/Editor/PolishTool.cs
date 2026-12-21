@@ -28,7 +28,7 @@ namespace Cybertrace.EditorTools
     ///  5. Voices: links the AI voice clips to every dialogue line.
     /// Safe to run again. Afterwards: Generate Lighting (and wait for it to finish before pressing Play).
     /// </summary>
-    public static class PolishTool
+    public static partial class PolishTool
     {
         public const string PropRoot = "Assets/Art/Props/PolyHaven";
         public const string PropPrefabs = "Assets/Prefabs/Props";
@@ -309,6 +309,7 @@ namespace Cybertrace.EditorTools
             CharacterSetupTool.PrepareMixamo();
             CharacterSetupTool.RefreshNpcIdleController(); // story NPCs: Talking + extra idles if downloaded
             Physics.SyncTransforms(); // furniture just placed: let the raycasts below see it
+            List<Transform> mice = PlaceMice(root, p); // beside every keyboard; typists get theirs under the hand
             bool itWing = GameObject.Find(HeadquartersChapter2Builder.WingName) != null;
             bool ch4Wing = GameObject.Find(HeadquartersChapter4Builder.WingName) != null;
 
@@ -316,7 +317,7 @@ namespace Cybertrace.EditorTools
             // (Reception waiting-area chairs and tea set removed at the user's request.)
             OnTable(root, p.coffeeCup, new Vector3(-3.55f, 0f, 7.85f), 30f, 0f, true);   // reception desk
             OnTable(root, p.coffeeCup, new Vector3(-2.75f, 0f, 15.95f), -40f, 0f, true); // guard desk
-            HeadquartersBuilder.Place(root, p.coffeeCart, new Vector3(-6.45f, 0f, 3.4f), 90f);
+            // (Coffee trolley removed from reception at the user's request: it had no purpose there.)
             Transform drinkers = HeadquartersBuilder.Group(root, "CoffeeDrinkers");
             // (Coffee-drinking people removed at the user's request: the drinking animation didn't look right.)
             HeadquartersBuilder.Place(root, p.wallClock, new Vector3(6.89f, 2.35f, 5.4f), -90f);
@@ -354,7 +355,7 @@ namespace Cybertrace.EditorTools
                 HeadquartersBuilder.Place(root, p.visitorChair, new Vector3(-5.15f, 0f, 25.55f), -75f);
                 HeadquartersBuilder.Place(root, p.visitorChair, new Vector3(-2.95f, 0f, 28.2f), -90f);
                 Physics.SyncTransforms();
-                // Ethan stands at his usual spot (user: people Alex talks to are not seated or animated beyond idle).
+                // Ethan stands at the network operations wall, watching it (turns to Alex when he walks up).
                 StandNpc("NPC_Ethan", p.ethan, HeadquartersChapter2Builder.EthanSpot, HeadquartersChapter2Builder.EthanYaw);
 
                 // Staff typing at the free IT desks and one research desk
@@ -367,7 +368,10 @@ namespace Cybertrace.EditorTools
                     for (int i = 0; i < seats.Count; i++)
                     {
                         GameObject prefab = p.officeWorkers[i % p.officeWorkers.Length];
-                        if (prefab != null && PlaceSeated(staff, prefab, OnChair(root, p, Seat(seats[i]), 0f), 0f) != null) placed++;
+                        GameObject worker = prefab != null ? PlaceSeated(staff, prefab, OnChair(root, p, Seat(seats[i]), 0f), 0f) : null;
+                        if (worker == null) continue;
+                        HookUpDeskHands(worker, root, mice);
+                        placed++;
                     }
                 if (placed == 0) Object.DestroyImmediate(staff.gameObject);
             }
@@ -382,11 +386,20 @@ namespace Cybertrace.EditorTools
                 OnTable(root, p.coffeeCup, records + new Vector3(-0.28f, 0f, -0.45f), 15f, 0.75f, true);
                 OnTable(root, p.stationery, records + new Vector3(-0.28f, 0f, 0.4f), 90f, 0.75f, true);
 
-                // Chapter 4 suspects: standing idle at their own spots, as the user asked (no sitting/typing).
+                // Olivia checks the server racks. Victoria and Marcus wait seated at their meeting tables: when Alex
+                // questions them he sits down opposite (user asked for an interrogation-style seated meeting with Marcus).
                 if (itWing) StandNpc("NPC_Olivia", p.olivia, HeadquartersChapter4Builder.OliviaSpot, HeadquartersChapter4Builder.OliviaYaw);
-                StandNpc("NPC_Victoria", p.victoria, HeadquartersChapter4Builder.VictoriaSpot, HeadquartersChapter4Builder.VictoriaYaw);
-                StandNpc("NPC_Marcus", p.marcus, HeadquartersChapter4Builder.MarcusSpot, HeadquartersChapter4Builder.MarcusYaw);
+                if (p.victoriaSeated == null || p.marcusSeated == null) MakeSeatedCharacters(p, new StringBuilder());
+                SeatForMeeting(root, p, "NPC_Victoria", p.victoriaSeated, p.victoria,
+                               new Vector3(5.2f, 0f, 24f), -90f, new Vector3(3.3f, 0f, 24f), 90f, false);
+                SeatForMeeting(root, p, "NPC_Marcus", p.marcusSeated, p.marcus,
+                               new Vector3(5.2f, 0f, 32f), -90f, new Vector3(3.3f, 0f, 32f), 90f, true);
             }
+
+            // ---- Furnished CEO office and reception, screens that show work
+            DressCeoOffice(root, p);
+            DressReception(root, p);
+            AddScreenContent(root, p);
         }
 
         /// <summary>Places a prop on whatever surface is under it (desk, table). Skips if requireHit and nothing is there.</summary>
@@ -579,6 +592,9 @@ namespace Cybertrace.EditorTools
         {
             GameObject spot = GameObject.Find(spotName);
             if (spot == null) return;
+            // Standing now: no seat snapping or seated meeting left over from an earlier layout.
+            foreach (SeatSnap old in spot.GetComponents<SeatSnap>()) Object.DestroyImmediate(old);
+            foreach (SeatedMeeting old in spot.GetComponents<SeatedMeeting>()) Object.DestroyImmediate(old);
             spot.transform.SetPositionAndRotation(spotPosition, Quaternion.Euler(0f, yaw, 0f));
             if (standingPrefab != null) HeadquartersBuilder.PlaceCharacter(spotName, standingPrefab);
         }
@@ -694,8 +710,7 @@ namespace Cybertrace.EditorTools
             for (int row = 0; row < 5; row++)
                 for (int c = 0; c < 4; c++)
                     keys.Add(Key(cube, 0.1f + c * pitch, z0 + row * pitch, key, key));
-            // Mouse to the right
-            body.Add(Part(sphere, new Vector3(0.27f, 0.012f, 0f), new Vector3(0.06f, 0.026f, 0.1f)));
+            // (The mouse is a separate prop now, Desk_Mouse, so a typist's hand can rest on it.)
 
             Mesh bodyMesh = new Mesh(); bodyMesh.CombineMeshes(body.ToArray(), true, true);
             Mesh keyMesh = new Mesh(); keyMesh.CombineMeshes(keys.ToArray(), true, true);
@@ -838,7 +853,8 @@ namespace Cybertrace.EditorTools
             p.wallClock  = MakeProp("wall_clock", "PH_WallClock", null, Fit.Wall, 0.6f, false, report);
             p.handCup    = MakeProp("tea_set_01", "PH_HandCup", new[] { "cup_small_01" }, Fit.Floor, 0.2f, false, report);
             p.visitorChair = MakeProp("modern_arm_chair_01", "PH_VisitorChair", null, Fit.Floor, 1.1f, true, report);
-            if (p.keyboard == null) p.keyboard = MakeKeyboard(report); // the desks place it (typing needs a keyboard)
+            if (p.keyboard == null || p.keyboard.name == "Desk_Keyboard") p.keyboard = MakeKeyboard(report); // the desks place it (typing needs a keyboard)
+            ImportOfficeProps(p, report); // desk lamp, photo frame, wall art, books, plants, desk phone, mouse
             if (p.meetingTable == null || p.meetingTable.name == "Meeting_Table")
                 p.meetingTable = MakeMeetingTable(p, report); // cups and tea sets need a table (ours is refreshed each run)
             if (p.officeChair == null && p.visitorChair != null)
@@ -888,7 +904,10 @@ namespace Cybertrace.EditorTools
             if (largest > expectedSize * 20f) inst.transform.localScale *= 0.01f;          // exported in centimetres
             else if (largest < expectedSize * 0.05f) inst.transform.localScale *= 100f;   // exported in kilometres (unlikely)
 
-            if (fit == Fit.Wall) FaceForward(root, inst);
+            if (prefabName == "PH_CoffeeCup") StackCupOnSaucer(inst); // the tea set has them side by side: cup goes in the saucer
+            if (fit == Fit.Wall) { if (prefabName == "PH_WallArt") ArtworkToFront(root, inst, true); else FaceForward(root, inst); }
+            else if (prefabName == "PH_PhotoFrame") ArtworkToFront(root, inst, false);
+            else if (prefabName == "PH_Books") LongSideAlongX(root, inst);
             else if (prefabName == "PH_CoffeeCart") LongSideAlongX(root, inst);
             else if (prefabName.Contains("Chair") || prefabName.Contains("Sofa")) FrontFromBackrest(root, inst);
             else if (prefabName == "PH_CoffeeTable") LongSideAlongX(root, inst);
@@ -945,6 +964,7 @@ namespace Cybertrace.EditorTools
             {
                 string key = Path.GetFileName(sub).ToLowerInvariant();
                 Material m = EditorUtil.CreateMaterialFromTextureFolder(sub, $"M_PH_{asset}_{key}", settings, false);
+                if (m != null && key == "leaves") CutoutLeaves(m, sub); // plant leaves: alpha-cut (PNG with alpha)
                 if (m != null) map[key] = m;
             }
             map["glass"] = EditorUtil.Glass("PH_ClockGlass", new Color(0.9f, 0.95f, 1f, 0.18f));
@@ -992,33 +1012,46 @@ namespace Cybertrace.EditorTools
 
         /// <summary>
         /// Checks a placed seat (sofa, chair) in the scene and turns it round if its backrest is not on the side of
-        /// backDir. The backrest side is the side with more high vertices (armrests are on both sides, so they cancel out).
+        /// backDir. Only the middle of the seat is measured (armrests, which can be as tall as the back, are left out):
+        /// there the back side is tall (backrest) and the front side is low (cushion).
         /// </summary>
         internal static void TurnBackTo(GameObject placed, Vector3 backDir)
         {
             if (placed == null) return;
             Bounds b = BoundsOf(placed);
             if (b.size.y < 0.1f) return;
-            float high = b.min.y + b.size.y * 0.6f;
             backDir.y = 0f;
             backDir.Normalize();
-            int back = 0, front = 0;
-            foreach (MeshFilter mf in placed.GetComponentsInChildren<MeshFilter>(true))
-            {
-                if (mf.sharedMesh == null) continue;
-                foreach (Vector3 v in mf.sharedMesh.vertices)
+            Vector3 lateral = Vector3.Cross(Vector3.up, backDir);
+            float halfLat = Mathf.Abs(b.extents.x * lateral.x) + Mathf.Abs(b.extents.z * lateral.z);
+            float halfDepth = Mathf.Abs(b.extents.x * backDir.x) + Mathf.Abs(b.extents.z * backDir.z);
+            float maxBack = float.MinValue, maxFront = float.MinValue;
+            foreach (KeyValuePair<Mesh, Transform> part in Meshes(placed))
+                foreach (Vector3 v in part.Key.vertices)
                 {
-                    Vector3 w = mf.transform.TransformPoint(v);
-                    if (w.y < high) continue;
-                    float d = Vector3.Dot(w - b.center, backDir);
-                    if (d > 0.05f) back++; else if (d < -0.05f) front++;
+                    Vector3 w = part.Value.TransformPoint(v);
+                    Vector3 rel = w - b.center;
+                    if (Mathf.Abs(Vector3.Dot(rel, lateral)) > halfLat * 0.35f) continue; // armrests
+                    float d = Vector3.Dot(rel, backDir);
+                    if (d > halfDepth * 0.2f) maxBack = Mathf.Max(maxBack, w.y);
+                    else if (d < -halfDepth * 0.2f) maxFront = Mathf.Max(maxFront, w.y);
                 }
-            }
-            if (front > back * 1.2f)
+            if (maxFront > maxBack + 0.05f)
             {
                 placed.transform.RotateAround(new Vector3(b.center.x, 0f, b.center.z), Vector3.up, 180f);
-                Debug.Log($"CYBERTRACE: turned {placed.name} round so it faces into the room.");
+                Debug.Log($"CYBERTRACE: turned {placed.name} round so its seat faces into the room.");
             }
+        }
+
+        /// <summary>Every mesh of an object (static and skinned) with the transform it is drawn with.</summary>
+        internal static List<KeyValuePair<Mesh, Transform>> Meshes(GameObject go)
+        {
+            var list = new List<KeyValuePair<Mesh, Transform>>();
+            foreach (MeshFilter mf in go.GetComponentsInChildren<MeshFilter>(true))
+                if (mf.sharedMesh != null) list.Add(new KeyValuePair<Mesh, Transform>(mf.sharedMesh, mf.transform));
+            foreach (SkinnedMeshRenderer sr in go.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                if (sr.sharedMesh != null) list.Add(new KeyValuePair<Mesh, Transform>(sr.sharedMesh, sr.transform));
+            return list;
         }
 
         /// <summary>Chair: the backrest is the tallest part. Turn the chair so its back points -Z (a sitter faces +Z).</summary>

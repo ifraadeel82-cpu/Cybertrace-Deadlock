@@ -20,6 +20,9 @@ namespace Cybertrace.Player
 
         public void SetAnimator(Animator newAnimator) => animator = newAnimator;
 
+        /// <summary>Alex's Animator (on the character model, a child of the Player).</summary>
+        public Animator Animator => animator;
+
         private void Start()
         {
             if (animator != null && animator.runtimeAnimatorController == null)

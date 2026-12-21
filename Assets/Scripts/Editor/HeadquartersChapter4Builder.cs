@@ -39,8 +39,8 @@ namespace Cybertrace.EditorTools
         public const float VictoriaYaw = -50f;   // looking toward the conference room door
         public static readonly Vector3 MarcusSpot = new Vector3(5.5f, 0f, 29.6f);
         public const float MarcusYaw = -90f;  // looking toward the boardroom door
-        public static readonly Vector3 OliviaSpot = new Vector3(-7.4f, 0f, 24.9f);
-        public const float OliviaYaw = 105f;     // looking toward the IT door
+        public static readonly Vector3 OliviaSpot = new Vector3(-10.4f, 0f, 22.3f);
+        public const float OliviaYaw = -90f;     // checking the server racks (turns to Alex when he walks up)
         public static readonly Vector3 RecordsDesk = new Vector3(10.6f, 0f, 30.2f);
 
         [MenuItem("CYBERTRACE/Add Chapter 4 To Open Headquarters", priority = 22)]

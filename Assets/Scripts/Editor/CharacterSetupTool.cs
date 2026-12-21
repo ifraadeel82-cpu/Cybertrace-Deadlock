@@ -334,6 +334,23 @@ namespace Cybertrace.EditorTools
                 back.exitTime = 0.85f;
                 back.duration = 0.2f;
             }
+
+            // Chapter 4 interrogation: Alex sits at the table opposite Marcus (SeatedMeeting sets "Seated").
+            AnimationClip sitting = FindClip("sitting idle", "sitting");
+            if (sitting != null)
+            {
+                controller.AddParameter("Seated", AnimatorControllerParameterType.Bool);
+                AnimatorStateMachine sm = controller.layers[0].stateMachine;
+                AnimatorState seated = sm.AddState("Seated");
+                seated.motion = sitting;
+                AnimatorStateTransition sitDown = sm.AddAnyStateTransition(seated);
+                sitDown.AddCondition(AnimatorConditionMode.If, 0f, "Seated");
+                sitDown.canTransitionToSelf = false;
+                sitDown.duration = 0.25f;
+                AnimatorStateTransition standUp = seated.AddTransition(locomotion);
+                standUp.AddCondition(AnimatorConditionMode.IfNot, 0f, "Seated");
+                standUp.duration = 0.25f;
+            }
             EnableIKPass(controller);
             return controller;
         }

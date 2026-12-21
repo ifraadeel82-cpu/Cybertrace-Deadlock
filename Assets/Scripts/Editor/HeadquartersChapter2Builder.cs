@@ -39,8 +39,8 @@ namespace Cybertrace.EditorTools
         };
         public static readonly Vector3 EthanDesk = new Vector3(-4.2f, 0f, 28.6f);
         public static readonly Vector3[] ResearchDesks = { new Vector3(-7.0f, 0f, 37.2f), new Vector3(-4.4f, 0f, 37.2f) };
-        public static readonly Vector3 EthanSpot = new Vector3(-5.5f, 0f, 27.6f);
-        public const float EthanYaw = 145f; // looking toward the IT door
+        public static readonly Vector3 EthanSpot = new Vector3(-7.6f, 0f, 28.8f);
+        public const float EthanYaw = 0f;   // watching the network operations wall (turns to Alex when he walks up)
 
         // Server racks along the IT west wall (front faces +X).
         public static List<Vector3> RackSpots()

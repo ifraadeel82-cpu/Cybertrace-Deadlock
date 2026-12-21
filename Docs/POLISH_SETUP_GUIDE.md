@@ -73,3 +73,11 @@ bottom right is gone, THEN press Play. Same for ServerRoom.
 Unzip (replace), open Headquarters, run **CYBERTRACE > Apply Polish (All Scenes)** (it saves the scenes), then Generate Lighting.
 Check: Victoria and Marcus sit back from the table, Ethan sits beside his desk, coffee drinkers stand holding a cup.
 
+
+## Step 8: office essentials, Marcus interrogation, night ending
+1. Close Play mode. Unzip `Step8_Office_Meeting_Night.zip` into the project folder, choose **Replace all**.
+2. Make sure `Assets/Animations/Mixamo/Sitting Idle.fbx` exists (Humanoid, Loop Time on). Alex needs it to sit opposite Marcus.
+3. **CYBERTRACE > Apply Polish (All Scenes)** (re-makes the cup prefab, adds the new props, screens, seats).
+4. **CYBERTRACE > Set Up Full Game**, then Play from Chapter 1 (or ChapterSequencer > Test Start Chapter 4 / 6).
+Check: cups on saucers, CEO sofa faces the coffee table, phone on the reception desk, screens show pictures, Marcus sits and Alex
+sits opposite under a lamp when you question him, the sky gets darker each chapter, and the ending is at night.

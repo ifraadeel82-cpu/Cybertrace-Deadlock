@@ -752,9 +752,7 @@ namespace Cybertrace.EditorTools
 
             // Reception
             Place(root, p.receptionDesk, new Vector3(-4f, 0f, 8f), 0f);
-            Place(root, p.sofa, new Vector3(5.2f, 0f, 3.6f), -90f);
-            Place(root, p.sofa, new Vector3(5.2f, 0f, 7.2f), -90f);
-            Place(root, p.coffeeTable, new Vector3(3.9f, 0f, 5.4f), 0f);
+            // (Waiting sofa + table: PolishTool.DressReception, against the east wall, checked to face the lobby.)
             Place(root, p.plant, new Vector3(6.3f, 0f, 0.8f), 0f);
             Place(root, p.plant, new Vector3(-6.3f, 0f, 0.8f), 0f);
             Place(root, p.plant, new Vector3(6.3f, 0f, 11.2f), 0f);

@@ -136,7 +136,13 @@ namespace Cybertrace.Story
             busy = true;
             who.ClearAction(); // no double-trigger while talking
             MusicManager.Push(this, MusicMood.Interrogation);
-            if (dialogue != null) yield return DialogueUI.Instance.PlayAndWait(dialogue);
+            SeatedMeeting meeting = MeetingOf(who);
+            if (dialogue != null)
+            {
+                // Victoria/Marcus: Alex sits down opposite them (Marcus: dim interrogation light) for the talk.
+                if (meeting != null) yield return meeting.Run(DialogueUI.Instance.PlayAndWait(dialogue));
+                else yield return DialogueUI.Instance.PlayAndWait(dialogue);
+            }
             MusicManager.Pop(this);
             busy = false;
             StoryFlags.Set(flagWhenDone);
@@ -156,8 +162,25 @@ namespace Cybertrace.Story
             {
                 if (chosen == null) return; // backed out
                 if (chosen.id == rightId) StartCoroutine(Talk(who, right, flagWhenDone));
-                else if (wrong != null) DialogueUI.Instance.Play(wrong);
+                else if (wrong != null) StartCoroutine(Wrong(who, wrong));
             });
+        }
+
+        private IEnumerator Wrong(ScriptedInteractable who, DialogueData wrong)
+        {
+            if (busy) yield break;
+            busy = true;
+            SeatedMeeting meeting = MeetingOf(who);
+            if (meeting != null) yield return meeting.Run(DialogueUI.Instance.PlayAndWait(wrong));
+            else yield return DialogueUI.Instance.PlayAndWait(wrong);
+            busy = false;
+        }
+
+        private static SeatedMeeting MeetingOf(ScriptedInteractable who)
+        {
+            if (who == null) return null;
+            SeatedMeeting m = who.GetComponentInParent<SeatedMeeting>();
+            return m != null ? m : who.GetComponentInChildren<SeatedMeeting>();
         }
 
         /// <summary>Marcus ends the interview: short fade, and he is gone.</summary>

@@ -240,3 +240,14 @@ A: The sequencer saves, sets `ContinueFromSave`, and calls `SceneManager.LoadSce
 - **1D blend tree pitfall**: a Speed value between idle (0) and walk (2.4) mixes both poses; good for short transitions, bad if held.
 - **Asset references are GUIDs**: a scene stores the .meta GUID of the controller, not its name. Deleting and re-creating a file with
   the same name gives a new GUID, so old references break ("Missing"). Edit assets in place to keep references.
+
+## Step 8: lighting as storytelling, seated interrogation
+- **DayCycle**: one static class changes the directional light (rotation, colour, intensity), a runtime *copy* of the skybox
+  material (`_Exposure`, `_Tint`) and `RenderSettings.ambientIntensity`, then `DynamicGI.UpdateEnvironment()`. Copying the material
+  means the asset on disk never changes. The player feels the day pass from morning to night without a clock.
+- **SeatedMeeting**: a coroutine that wraps another coroutine (the dialogue). It turns off the CharacterController (otherwise the
+  capsule pushes Alex out of the chair), sets an Animator bool, then moves the model so the hips bone sits on the cushion.
+- **Interrogation mood**: a global URP Volume (lower exposure, more contrast, less colour, vignette) whose `weight` is faded 0 to 1,
+  plus a realtime spot light over the table. Post-processing as atmosphere.
+- **Epilogue close-up**: a CinemachineCamera created in code with a higher Priority, so the Brain switches to it; destroying it
+  hands control back.

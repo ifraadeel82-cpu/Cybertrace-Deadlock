@@ -29,6 +29,7 @@ namespace Cybertrace.Gameplay
         private static readonly int TalkingHash = Animator.StringToHash("Talking");
 
         private Animator animator;
+        private bool seated;
         private Transform head, neck, player, turnRoot;
         private Transform lUpper, lLower, lHand, rUpper, rLower, rHand;
         private float weight, glanceUntil, nextGlance, armWeight, breathPhase;
@@ -65,6 +66,8 @@ namespace Cybertrace.Gameplay
         {
             animator = GetComponent<Animator>();
             turnRoot = NpcRoot(transform);
+            // Someone on a chair must not spin round or have standing-arm tweaks.
+            seated = GetComponentInParent<SeatSnap>() != null || GetComponentInParent<SeatedMeeting>() != null;
             head = animator.GetBoneTransform(HumanBodyBones.Head);
             neck = animator.GetBoneTransform(HumanBodyBones.Neck);
             lUpper = animator.GetBoneTransform(HumanBodyBones.LeftUpperArm);
@@ -96,7 +99,7 @@ namespace Cybertrace.Gameplay
             if (animator == null || animator.runtimeAnimatorController == null) return;
             UpdateTalking();
             UpdateVariants();
-            UpdateTurn();
+            if (!seated) UpdateTurn();
         }
 
         private void UpdateTalking()
@@ -156,7 +159,7 @@ namespace Cybertrace.Gameplay
 
         private void LateUpdate()
         {
-            RelaxArms();
+            if (!seated) RelaxArms();
             LookAround();
         }
 

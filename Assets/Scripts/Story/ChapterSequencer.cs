@@ -67,6 +67,7 @@ namespace Cybertrace.Story
             {
                 if (chapters[i] == null) continue;
                 ShowAdriansBody(chapters[i].ChapterNumber == 1);
+                DayCycle.Apply(chapters[i].ChapterNumber); // one day: morning -> night
                 yield return chapters[i].Run(fromSave && i == startIndex);
 
                 // This chapter continues in another scene (e.g. Chapter 2 -> ServerRoom)?

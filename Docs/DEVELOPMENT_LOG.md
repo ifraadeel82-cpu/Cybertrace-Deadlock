@@ -299,3 +299,18 @@ on all states of AC_Marcus / AC_AttackerCalm / AC_NPC_Idle / Alex's controller.
 User: Alex stood with arms out in Headquarters after applying 7y in all three scenes. BuildLocomotionController deleted and re-created
 AC_Alex on every AttachAlex, giving it a new GUID; the scenes applied earlier pointed to the deleted asset. Now uses FreshController
 (clear in place) for AC_Alex, AC_DeadPose and every fighter controller. PlayerAnimator logs an error if the controller is missing.
+
+## Step 8: CEO office, reception, Marcus interrogation, one-day timeline (2026-12-21)
+User: cups beside saucers; CEO sofa still facing away; CEO office too bare; typist's hand off the mouse; blank screens; Ethan/Olivia
+"numb"/floating, Victoria/Marcus standing at random spots; wants a seated interrogation with Marcus under dim light; telephone at
+reception, no trolley, real reception furniture; a night ending with emotion; the case lasts one day.
+- Props (Poly Haven CC0): desk lamp, photo frame, wall art, encyclopedia books, floor/desk plants; code-made desk phone and mouse
+  (`PolishTool.Office.cs`). `PlaceOnSurface` keeps props inside a surface and away from each other.
+- Cups stacked on saucers (`StackCupOnSaucer`). Sofa facing: backrest found by central-band height, not vertex count.
+- Screens: 8 generated 1024x576 images (Tools/ScreenGen) as URP Unlit materials, chosen by room (`AddScreenContent`).
+- `SeatSnap.FollowHand` keeps the mouse under the typist's palm.
+- Ethan at the network wall, Olivia at the server racks; Victoria and Marcus seated at their tables.
+- `SeatedMeeting`: fade, Alex sits opposite (new "Seated" state in AC_Alex, Sitting Idle clip), conversation, stand up. Marcus:
+  spot lamp + dark mood volume. ConversationCamera/NpcLife don't turn seated people.
+- `DayCycle` per chapter: morning, noon, afternoon, golden hour, dusk, night (sun, sky exposure/tint, ambient).
+- Epilogue: "11:42 PM" card, silent close-up, slow turn, walk out, looks back at the building, message, THE END. No new dialogue.

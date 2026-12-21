@@ -90,13 +90,14 @@ namespace Cybertrace.UI
 
             // Alex faces the person (he may have walked in looking elsewhere)...
             Vector3 toOther = Flat(other.position - alex.position);
-            if (toOther.sqrMagnitude > 0.01f) alex.rotation = Quaternion.LookRotation(toOther);
+            bool seated = Cybertrace.Gameplay.SeatedMeeting.Active; // seated: nobody spins off their chair
+            if (!seated && toOther.sqrMagnitude > 0.01f) alex.rotation = Quaternion.LookRotation(toOther);
             PlayerLook look = alex.GetComponentInChildren<PlayerLook>();
             if (look == null) look = FindAnyObjectByType<PlayerLook>();
             if (look != null) look.LookAtPoint(Head(other));
 
             // ...and the person turns to face Alex (smoothly, in Update).
-            otherRoot = RootOf(other);
+            otherRoot = seated ? null : RootOf(other);
             if (otherRoot != null)
             {
                 Vector3 to = Flat(alex.position - otherRoot.position);
