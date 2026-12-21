@@ -314,3 +314,21 @@ reception, no trolley, real reception furniture; a night ending with emotion; th
   spot lamp + dark mood volume. ConversationCamera/NpcLife don't turn seated people.
 - `DayCycle` per chapter: morning, noon, afternoon, golden hour, dusk, night (sun, sky exposure/tint, ambient).
 - Epilogue: "11:42 PM" card, silent close-up, slow turn, walk out, looks back at the building, message, THE END. No new dialogue.
+
+## Step 9: refinement pass (2026-12-21)
+User list (screenshots): Ethan/Olivia "T-pose" and robotic turning; Victoria/Marcus floating, standing up, walking, drinking in a
+loop; Alex should walk to his chair and stay seated with them; laptops; mirrored/upside-down screens; live CCTV wall; server-room
+logs; green research terminals; DEADLOCK defence wall; AI-lab screens; coffee trolley looked like lab equipment; company sign
+clipped; tables/photo frame; dark gunshot scene; Alex should speak for Adrian at the end, camera pulls away; Marcus walked in a curve.
+- Cause of the seated loop: the sitting clip was picked by "contains sitting" and never updated (first clip found stayed in
+  the controller forever). Now `FindSittingIdle` (strict) + controllers refilled in place every Apply. Victoria/Marcus use
+  AC_NPC_SeatedWork (Seated = typing on a laptop, SitIdle when Alex is there). AC_NPC_Idle only takes standing idles.
+- NpcLife: turning with small steps (TurnStep = walk clip at 0.55 speed, eased), arms brought in (no "A" pose), avatar/clip checks.
+- SeatedMeeting: Alex walks round the table (corner waypoints from the table bounds), sits (hips snapped, camera lowered), both
+  stay seated for the whole conversation. Mouse no longer follows the typist's hand.
+- Screens: picture quads on the front face of every screen box (`BoxOverlay`), monitor models measured in their own axes.
+  ScreenScroll = running logs. CctvWall = 12 live RenderTexture feeds, 2 cameras per frame, only near the wall.
+- IT corner: network cabinet + printer (code-made). Logo centred above the checkpoint opening. Coffee tables centred on sofas.
+- Ch5: fill lights + dark zones off for the final scene. EnemyAI walks only once facing the point (straight line).
+- Epilogue: step turns (no spin), Alex's farewell (DLG_Epilogue_Farewell, written by Claude at the user's request, Piper voice),
+  face close-up, crane pull-out with the last message.

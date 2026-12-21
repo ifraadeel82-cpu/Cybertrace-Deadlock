@@ -3,6 +3,7 @@ using UnityEngine;
 using Unity.Cinemachine;
 using Cybertrace.Cameras;
 using Cybertrace.Core;
+using Cybertrace.Gameplay;
 using Cybertrace.Player;
 using Cybertrace.UI;
 
@@ -29,6 +30,8 @@ namespace Cybertrace.Story
         [SerializeField] private string senderTitle = "UNKNOWN SENDER";
         [TextArea(1, 3)] [SerializeField] private string senderMessage = "You stopped one operation. You haven't seen the whole system.";
         [SerializeField] private AudioClip phoneSound;
+        [Tooltip("Alex's last words for Adrian, outside, before the camera pulls away (DLG_Epilogue_Farewell).")]
+        [SerializeField] private DialogueData farewell;
 
         private void Reset()
         {
@@ -68,9 +71,9 @@ namespace Cybertrace.Story
             yield return ScreenFader.Instance.FadeIn(2.5f);
             yield return new WaitForSecondsRealtime(3.5f);   // a long, silent moment
 
-            // 2. He slowly turns away from it.
-            yield return Turn(alex, exitDir, 2.4f);
-            yield return new WaitForSecondsRealtime(0.8f);
+            // 2. He turns away from it (a few slow steps, not a spin on the spot).
+            yield return StepTurn(exitDir, 1.4f);
+            yield return new WaitForSecondsRealtime(0.6f);
 
             // 3. Outside: the camera waits at the entrance, police lights, and he walks out into the night.
             yield return ScreenFader.Instance.FadeOut(0.8f);
@@ -78,24 +81,42 @@ namespace Cybertrace.Story
             Vector3 camStartPos = cinematicCamera.transform.position;
             Quaternion camStartRot = cinematicCamera.transform.rotation;
             cinematicCamera.enabled = true;
-            StartCoroutine(PushIn(camStartPos, camStartRot, walkSeconds + 9f));
+            Coroutine push = StartCoroutine(PushIn(camStartPos, camStartRot, walkSeconds + 3f));
             yield return ScreenFader.Instance.FadeIn(1.2f);
             playerMovement.SetScriptedMove(new Vector2(0f, 1f));
             yield return new WaitForSeconds(walkSeconds);
             playerMovement.SetScriptedMove(Vector2.zero);
-            yield return new WaitForSeconds(0.4f);
+            yield return new WaitForSeconds(0.5f);
             playerMovement.ClearScriptedMove();
 
-            // 4. He stops, and looks back at the building one last time.
-            yield return new WaitForSecondsRealtime(0.6f);
-            yield return Turn(alex, buildingDir, 2f);
-            yield return new WaitForSecondsRealtime(3f);
-
-            // One final notification on his phone.
+            // 4. He stops, and turns back to look at the building one last time.
+            yield return new WaitForSecondsRealtime(0.8f);
+            yield return StepTurn(buildingDir, 1.2f);
             yield return new WaitForSecondsRealtime(1.2f);
+            StopCoroutine(push);
+
+            // 5. His words for Adrian (close on his face, the building's lights in front of him).
+            CinemachineCamera shot = MakeShot("Epilogue_Face", FaceShotPosition(alex), Head(alex));
+            yield return new WaitForSecondsRealtime(1.5f);
+            if (farewell != null) yield return DialogueUI.Instance.PlayAndWait(farewell);
+            yield return new WaitForSecondsRealtime(1.5f);
+
+            // 6. The camera slowly pulls away and up: Alex, small, alone in front of NEXUS at night.
+            Vector3 craneStart = alex.position - buildingDir * 1.7f + alex.right * 0.5f + Vector3.up * 1.75f;
+            Vector3 craneEnd = alex.position - buildingDir * 15f + Vector3.up * 7.5f;
+            Vector3 lookStart = alex.position + buildingDir * 6f + Vector3.up * 2.2f;
+            Vector3 lookEnd = alex.position + buildingDir * 4f + Vector3.up * 1.5f;
+            if (shot != null) Destroy(shot.gameObject);
+            shot = MakeShot("Epilogue_Crane", craneStart, lookStart);
+            Coroutine crane = StartCoroutine(Crane(shot, craneStart, craneEnd, lookStart, lookEnd, 11f));
+
+            // One final notification on his phone, while the camera pulls away.
+            yield return new WaitForSecondsRealtime(4f);
             if (phoneSound != null) AudioSource.PlayClipAtPoint(phoneSound, playerMovement.transform.position + Vector3.up, 0.8f);
             NotificationUI.Instance.Show(senderTitle, senderMessage);
             yield return new WaitForSecondsRealtime(5.5f);
+            yield return ScreenFader.Instance.FadeOut(2f);
+            StopCoroutine(crane);
 
             // The screen turns black.
             MusicManager.SetBase(MusicMood.None);
@@ -109,17 +130,56 @@ namespace Cybertrace.Story
             while (true) yield return null; // stay on THE END (Esc opens the pause menu)
         }
 
-        /// <summary>Slow on-the-spot turn (the body only; the walking direction is set separately).</summary>
-        private static IEnumerator Turn(Transform who, Vector3 toDir, float seconds)
+        /// <summary>
+        /// Turning round the way people do: a few slow steps while the body comes round (walk animation at low speed),
+        /// instead of rotating stiffly on the spot.
+        /// </summary>
+        private IEnumerator StepTurn(Vector3 toDir, float seconds)
         {
-            Quaternion from = who.rotation;
-            Quaternion to = Quaternion.LookRotation(toDir);
-            for (float t = 0f; t < seconds; t += Time.deltaTime)
+            Transform alex = playerMovement.transform;
+            playerLook.LookAtPoint(alex.position + toDir * 10f + Vector3.up * 1.6f);
+            playerMovement.SetScriptedMove(new Vector2(0f, 0.3f));
+            yield return new WaitForSeconds(seconds);
+            playerMovement.SetScriptedMove(Vector2.zero);
+            yield return new WaitForSeconds(0.35f);
+            playerMovement.ClearScriptedMove();
+        }
+
+        private static Vector3 Head(Transform alex)
+        {
+            Animator animator = alex.GetComponentInChildren<Animator>();
+            Transform headBone = animator != null && animator.isHuman ? animator.GetBoneTransform(HumanBodyBones.Head) : null;
+            return headBone != null ? headBone.position + Vector3.up * 0.05f : alex.position + Vector3.up * 1.62f;
+        }
+
+        private static Vector3 FaceShotPosition(Transform alex)
+        {
+            return Head(alex) + alex.forward * 1.35f - alex.right * 0.3f - Vector3.up * 0.1f;
+        }
+
+        /// <summary>A runtime CinemachineCamera that wins over the others while it exists.</summary>
+        private CinemachineCamera MakeShot(string name, Vector3 position, Vector3 lookAt)
+        {
+            GameObject go = new GameObject(name);
+            go.transform.SetPositionAndRotation(position, Quaternion.LookRotation(lookAt - position));
+            CinemachineCamera cam = go.AddComponent<CinemachineCamera>();
+            LensSettings lens = cinematicCamera.Lens;
+            lens.FieldOfView = 32f;
+            lens.NearClipPlane = 0.05f;
+            cam.Lens = lens;
+            cam.Priority = cinematicCamera.Priority.Value + 10;
+            return cam;
+        }
+
+        private static IEnumerator Crane(CinemachineCamera cam, Vector3 fromPos, Vector3 toPos, Vector3 fromLook, Vector3 toLook, float seconds)
+        {
+            for (float t = 0f; t < seconds && cam != null; t += Time.deltaTime)
             {
-                who.rotation = Quaternion.Slerp(from, to, Mathf.SmoothStep(0f, 1f, t / seconds));
+                float k = Mathf.SmoothStep(0f, 1f, t / seconds);
+                Vector3 p = Vector3.Lerp(fromPos, toPos, k);
+                cam.transform.SetPositionAndRotation(p, Quaternion.LookRotation(Vector3.Lerp(fromLook, toLook, k) - p));
                 yield return null;
             }
-            who.rotation = to;
         }
 
         /// <summary>A close camera in front of Alex's face, made at runtime (nothing to set up in the scene).</summary>

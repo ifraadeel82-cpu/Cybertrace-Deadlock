@@ -251,3 +251,12 @@ A: The sequencer saves, sets `ContinueFromSave`, and calls `SceneManager.LoadSce
   plus a realtime spot light over the table. Post-processing as atmosphere.
 - **Epilogue close-up**: a CinemachineCamera created in code with a higher Priority, so the Brain switches to it; destroying it
   hands control back.
+
+## Step 9: render textures, UV-safe screens, scripted paths
+- **CCTV wall**: each Camera renders into a RenderTexture shown on a quad. Only 2 cameras render per frame (round robin) and
+  only when the player is near: the classic way to keep many cameras cheap.
+- **Screen quads**: a Unity cube's faces have their own UV directions (some upside down). Putting a Quad on the face, rotated
+  with `Quaternion.LookRotation(-front, up)`, guarantees the picture reads correctly from the front.
+- **Scrolling logs**: only the material's texture offset changes (`_BaseMap_ST`), stepped by whole lines like a terminal.
+- **Walking round a table**: line-vs-bounds test, then two corner waypoints. Simple path finding without a NavMesh.
+- **Animation selection**: choosing clips by strict rules matters: a wrong "sitting" clip made characters stand up and drink.

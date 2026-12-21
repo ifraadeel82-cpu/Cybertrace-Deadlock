@@ -74,7 +74,10 @@ namespace Cybertrace.EditorTools
                 if (path == HeadquartersBuilder.ScenePath && GameObject.Find("Dressing") != null)
                     HeadquartersBuilder.ApplyDressing(p); // places props + people, then tunes the scene
                 else
+                {
                     TuneOpenScene();
+                    AddScreenContent(null, p); // server room: running logs; AI lab: DEADLOCK defence wall + AI screens
+                }
                 EditorSceneManager.SaveScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene());
                 report.AppendLine($"[OK]   {path}: props, people, mood lighting, movement");
             }
@@ -120,7 +123,7 @@ namespace Cybertrace.EditorTools
             for (int i = 0; i < models.Count; i++) models[i] = AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GetAssetPath(models[i]));
 
             CharacterSetupTool.PrepareMixamo();
-            AnimatorController typing = SeatedController(TypingController, "typing");
+            AnimatorController typing = SeatedController(TypingController, CharacterSetupTool.FindClip("typing"), null);
             if (typing == null)
             {
                 EditorUtility.DisplayDialog("CYBERTRACE", "Typing.fbx is missing. Download the Mixamo animation \"Typing\" " +
@@ -135,7 +138,7 @@ namespace Cybertrace.EditorTools
                 prefabs.Add(CharacterSetupTool.SaveCharacterPrefab(models[i], "OfficeWorker_" + (i + 1), typing, SeatedExtras));
 
             var drinkers = new List<GameObject>();
-            AnimatorController drinking = SeatedController(DrinkingController, "drinking", "drink", "sipping");
+            AnimatorController drinking = null; // (coffee drinkers removed at the user's request)
             if (drinking != null)
             {
                 for (int k = 0; k < 2; k++)
@@ -333,8 +336,12 @@ namespace Cybertrace.EditorTools
                 OnTable(root, p.notepads, new Vector3(3.95f, 0f, zc + 1.0f), 90f, 0.75f, true);
             }
             // CEO coffee table: two cups, as if a meeting was interrupted (the full tea set looked like a shop display).
-            OnTable(root, p.coffeeCup, new Vector3(3.2f, 0f, 40.25f), 25f, 0.45f, true);
-            OnTable(root, p.coffeeCup, new Vector3(3.4f, 0f, 40.95f), 200f, 0.45f, true);
+            // The table is first centred in front of the sofa, then the cups go on it (not at fixed spots).
+            GameObject ceoTable = AlignCoffeeTable(root, new Vector3(4.5f, 0f, 40.6f), new Vector3(3.3f, 0f, 40.6f));
+            Physics.SyncTransforms();
+            Vector3 tc = ceoTable != null ? BoundsOf(ceoTable).center : new Vector3(3.3f, 0f, 40.6f);
+            OnTable(root, p.coffeeCup, new Vector3(tc.x - 0.1f, 0f, tc.z - 0.32f), 25f, 0.45f, true);
+            OnTable(root, p.coffeeCup, new Vector3(tc.x + 0.1f, 0f, tc.z + 0.32f), 200f, 0.45f, true);
 
             // ---- IT department and research office: every desk looks used
             if (itWing)
@@ -350,7 +357,8 @@ namespace Cybertrace.EditorTools
                 }
                 foreach (Vector3 d in HeadquartersChapter2Builder.ResearchDesks)
                     OnTable(root, p.binder, d + new Vector3(0.62f, 0f, 0.22f), 175f, 0.75f, false);
-                HeadquartersBuilder.Place(root, p.coffeeCart, new Vector3(-11.35f, 0f, 28.3f), 90f);
+                // (The coffee trolley here looked like hospital/lab equipment: an IT network cabinet and a printer instead.)
+                PlaceItEquipment(root);
                 // Visitor chairs: beside Olivia's desk and Ethan's desk, turned toward the person sitting there
                 HeadquartersBuilder.Place(root, p.visitorChair, new Vector3(-5.15f, 0f, 25.55f), -75f);
                 HeadquartersBuilder.Place(root, p.visitorChair, new Vector3(-2.95f, 0f, 28.2f), -90f);
@@ -399,7 +407,10 @@ namespace Cybertrace.EditorTools
             // ---- Furnished CEO office and reception, screens that show work
             DressCeoOffice(root, p);
             DressReception(root, p);
+            AlignCoffeeTable(root, new Vector3(6.2f, 0f, 5.4f), new Vector3(5.0f, 0f, 5.4f));
+            RepositionLogo();
             AddScreenContent(root, p);
+            SetUpFarewell();
         }
 
         /// <summary>Places a prop on whatever surface is under it (desk, table). Skips if requireHit and nothing is there.</summary>
@@ -615,35 +626,24 @@ namespace Cybertrace.EditorTools
             if (go.GetComponent<AnimatorRandomStart>() == null) go.AddComponent<AnimatorRandomStart>();
         }
 
-        /// <summary>Controller with one looping seated clip. Null if the Mixamo clip isn't downloaded.</summary>
-        private static AnimatorController SeatedController(string name, params string[] clipKeywords)
-        {
-            AnimationClip clip = CharacterSetupTool.FindClip(clipKeywords);
-            if (clip == null) return null;
-            string path = $"{CharacterSetupTool.ControllerFolder}/{name}.controller";
-            EditorUtil.EnsureFolder(CharacterSetupTool.ControllerFolder);
-            AnimatorController controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(path);
-            if (controller == null)
-            {
-                controller = AnimatorController.CreateAnimatorControllerAtPath(path);
-                controller.layers[0].stateMachine.AddState("Seated").motion = clip;
-            }
-            return controller;
-        }
-
         /// <summary>Seated versions of Olivia (typing), Victoria and Marcus (sitting idle), from their standing prefabs.</summary>
         private static void MakeSeatedCharacters(HQDressingProfile p, StringBuilder report)
         {
             CharacterSetupTool.PrepareMixamo();
-            AnimatorController typing = SeatedController(TypingController, "typing");
-            AnimatorController sitting = SeatedController(SittingController, "sitting idle", "sitting");
+            AnimationClip typingClip = CharacterSetupTool.FindClip("typing");
+            AnimationClip sitIdle = CharacterSetupTool.FindSittingIdle(); // strict: never a stand-up / drinking clip
+            AnimatorController typing = SeatedController(TypingController, typingClip, null);
+            AnimatorController sitting = SeatedController(SittingController, sitIdle, null);
+            // Victoria and Marcus: working on a laptop (typing), and they stop typing when Alex sits down with them.
+            AnimatorController work = SeatedController(SeatedWorkController, typingClip != null ? typingClip : sitIdle, sitIdle);
 
-            if (typing == null) report.AppendLine("[MISS] Typing.fbx (Mixamo) not in Assets/Animations/Mixamo: no typing staff, Olivia stands");
-            if (sitting == null) report.AppendLine("[MISS] Sitting Idle.fbx (Mixamo) not in Assets/Animations/Mixamo: Victoria and Marcus stand");
+            report.AppendLine("[INFO] Mixamo files: " + CharacterSetupTool.MixamoFileList());
+            report.AppendLine($"[INFO] typing clip: {(typingClip != null ? typingClip.name : "NONE")}, sitting clip: {(sitIdle != null ? sitIdle.name : "NONE (optional: Mixamo \"Sitting Idle\")")}");
+            if (typing == null) report.AppendLine("[MISS] Typing.fbx (Mixamo) not in Assets/Animations/Mixamo: no typing staff, no laptop work");
 
             p.oliviaSeated = SeatedVariant(p.olivia, "OliviaPark_Seated", typing, report);
-            p.victoriaSeated = SeatedVariant(p.victoria, "VictoriaHayes_Seated", sitting, report);
-            p.marcusSeated = SeatedVariant(p.marcus, "MarcusReed_Seated", sitting, report);
+            p.victoriaSeated = SeatedVariant(p.victoria, "VictoriaHayes_Seated", work, report);
+            p.marcusSeated = SeatedVariant(p.marcus, "MarcusReed_Seated", work, report);
             p.ethanSeated = SeatedVariant(p.ethan, "EthanCole_Seated", sitting, report);
             if (p.officeWorkers == null || p.officeWorkers.Length == 0)
                 report.AppendLine("[MISS] office workers: select 2-5 Rocketbox people, then Characters > 11");
@@ -906,7 +906,7 @@ namespace Cybertrace.EditorTools
 
             if (prefabName == "PH_CoffeeCup") StackCupOnSaucer(inst); // the tea set has them side by side: cup goes in the saucer
             if (fit == Fit.Wall) { if (prefabName == "PH_WallArt") ArtworkToFront(root, inst, true); else FaceForward(root, inst); }
-            else if (prefabName == "PH_PhotoFrame") ArtworkToFront(root, inst, false);
+            else if (prefabName == "PH_PhotoFrame") PhotoToFront(root, inst);
             else if (prefabName == "PH_Books") LongSideAlongX(root, inst);
             else if (prefabName == "PH_CoffeeCart") LongSideAlongX(root, inst);
             else if (prefabName.Contains("Chair") || prefabName.Contains("Sofa")) FrontFromBackrest(root, inst);

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UnityEditor;
@@ -231,21 +232,28 @@ namespace Cybertrace.EditorTools
             if (idleClip != null) idle.motion = idleClip;
             sm.defaultState = idle;
 
-            AnimationClip talking = FindClip("talking", "talk");
+            AnimationClip talking = FindStandingTalk();
             if (talking != null) sm.AddState("Talking").motion = talking;
 
             int n = 0;
             foreach (string guid in AssetDatabase.FindAssets("t:Model", new[] { MixamoFolder }))
             {
                 string file = Path.GetFileNameWithoutExtension(AssetDatabase.GUIDToAssetPath(guid)).ToLower();
-                bool standingIdle = file != "idle" && file.Contains("idle") &&
-                                    !file.Contains("sit") && !file.Contains("fight") && !file.Contains("typing") && !file.Contains("box");
-                bool extra = file.Contains("weight shift") || file.Contains("thinking") || file.Contains("bored") || file.Contains("looking around");
-                if (!standingIdle && !extra) continue;
+                if (!IsStandingIdle(file)) continue;
                 AnimationClip clip = AssetDatabase.LoadAllAssetsAtPath(AssetDatabase.GUIDToAssetPath(guid))
                     .OfType<AnimationClip>().FirstOrDefault(c => !c.name.StartsWith("__preview__"));
                 if (clip == null || clip == idleClip) continue;
                 sm.AddState("IdleVar" + (++n)).motion = clip;
+            }
+
+            // Turning with small steps (NpcLife): the walk clip, slowed down, while the body comes round.
+            foreach (ChildAnimatorState c in sm.states.ToArray()) if (c.state.name == "TurnStep") sm.RemoveState(c.state);
+            AnimationClip walk = FindClip("walking", "walk");
+            if (walk != null)
+            {
+                AnimatorState step = sm.AddState("TurnStep");
+                step.motion = walk;
+                step.speed = 0.55f;
             }
             EnableFootIK(controller);
             EditorUtility.SetDirty(controller);
@@ -336,13 +344,17 @@ namespace Cybertrace.EditorTools
             }
 
             // Chapter 4 interrogation: Alex sits at the table opposite Marcus (SeatedMeeting sets "Seated").
-            AnimationClip sitting = FindClip("sitting idle", "sitting");
+            // A still sitting clip; without one, the typing clip slowed right down (hands resting on the table).
+            AnimationClip sitting = FindSittingIdle();
+            float sitSpeed = 1f;
+            if (sitting == null) { sitting = FindClip("typing"); sitSpeed = 0.12f; }
             if (sitting != null)
             {
                 controller.AddParameter("Seated", AnimatorControllerParameterType.Bool);
                 AnimatorStateMachine sm = controller.layers[0].stateMachine;
                 AnimatorState seated = sm.AddState("Seated");
                 seated.motion = sitting;
+                seated.speed = sitSpeed;
                 AnimatorStateTransition sitDown = sm.AddAnyStateTransition(seated);
                 sitDown.AddCondition(AnimatorConditionMode.If, 0f, "Seated");
                 sitDown.canTransitionToSelf = false;
@@ -519,6 +531,76 @@ namespace Cybertrace.EditorTools
         }
 
         /// <summary>Finds the first animation clip in the Mixamo folder whose FILE name contains any keyword.</summary>
+        /// <summary>
+        /// A standing idle that is safe to mix in (weight shift, thinking, bored, breathing idle...). Anything with
+        /// sitting, walking, drinking, typing, fighting or turning in it is NOT: those made people walk, sit down and drink.
+        /// </summary>
+        internal static bool IsStandingIdle(string file)
+        {
+            string[] never = { "sit", "seat", "walk", "run", "drink", "typing", "type", "fight", "box", "punch", "kick", "talk", "turn",
+                               "stand up", "standing up", "to stand", "dying", "death", "dead", "fall", "jump", "pick", "button", "reach",
+                               "dodge", "block", "hit", "knock", "crouch", "aim", "pistol", "gun", "dance", "wave", "clap" };
+            foreach (string w in never) if (file.Contains(w)) return false;
+            if (file == "idle") return false; // the base idle itself
+            return file.Contains("idle") || file.Contains("weight shift") || file.Contains("thinking") || file.Contains("bored") ||
+                   file.Contains("looking around");
+        }
+
+        /// <summary>
+        /// A seated, still "sitting idle" clip, chosen strictly. Clips like Sit To Stand, Sitting Drinking or Stand To Sit
+        /// move the whole body (they made Victoria and Marcus stand up, walk and drink in a loop). Null if none.
+        /// </summary>
+        internal static AnimationClip FindSittingIdle()
+        {
+            string[] best = { "sitting idle", "sitting", "sit idle", "seated idle", "sitting talking", "sitting thinking" };
+            string[] never = { "stand", "to sit", "sit to", "drink", "walk", "typing", "laugh", "clap", "point", "dying", "fall",
+                               "rubbing", "cross", "yell", "victory", "disbelief", "angry", "dance", "car", "transition" };
+            var candidates = new List<KeyValuePair<string, string>>();
+            foreach (string guid in AssetDatabase.FindAssets("t:Model", new[] { MixamoFolder }))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                string file = Path.GetFileNameWithoutExtension(path).ToLower();
+                if (!file.Contains("sit") && !file.Contains("seated")) continue;
+                bool bad = false;
+                foreach (string w in never) if (file.Contains(w)) bad = true;
+                if (!bad) candidates.Add(new KeyValuePair<string, string>(file, path));
+            }
+            foreach (string want in best)
+                foreach (KeyValuePair<string, string> c in candidates)
+                    if (c.Key == want || c.Key.StartsWith(want)) return FirstClip(c.Value);
+            return candidates.Count > 0 ? FirstClip(candidates[0].Value) : null;
+        }
+
+        /// <summary>Standing talking clip (never "Sitting Talking", which would sit a standing person in mid-air).</summary>
+        private static AnimationClip FindStandingTalk()
+        {
+            AnimationClip exact = null, any = null;
+            foreach (string guid in AssetDatabase.FindAssets("t:Model", new[] { MixamoFolder }))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                string file = Path.GetFileNameWithoutExtension(path).ToLower();
+                if (!file.Contains("talk") || file.Contains("sit") || file.Contains("phone") || file.Contains("walk")) continue;
+                if (file == "talking") exact = FirstClip(path);
+                else if (any == null) any = FirstClip(path);
+            }
+            return exact != null ? exact : any;
+        }
+
+        private static AnimationClip FirstClip(string path)
+        {
+            return AssetDatabase.LoadAllAssetsAtPath(path).OfType<AnimationClip>().FirstOrDefault(c => !c.name.StartsWith("__preview__"));
+        }
+
+        /// <summary>The Mixamo files in the project, for the report (helps find a wrong or missing clip quickly).</summary>
+        internal static string MixamoFileList()
+        {
+            var names = new List<string>();
+            foreach (string guid in AssetDatabase.FindAssets("t:Model", new[] { MixamoFolder }))
+                names.Add(Path.GetFileNameWithoutExtension(AssetDatabase.GUIDToAssetPath(guid)));
+            names.Sort();
+            return string.Join(", ", names);
+        }
+
         internal static AnimationClip FindClip(params string[] keywords)
         {
             // Pass 1: exact file name ("idle" finds Idle.fbx, not FightIdle.fbx). Pass 2: name contains the keyword.

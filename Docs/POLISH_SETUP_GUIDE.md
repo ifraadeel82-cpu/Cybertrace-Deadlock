@@ -81,3 +81,10 @@ Check: Victoria and Marcus sit back from the table, Ethan sits beside his desk, 
 4. **CYBERTRACE > Set Up Full Game**, then Play from Chapter 1 (or ChapterSequencer > Test Start Chapter 4 / 6).
 Check: cups on saucers, CEO sofa faces the coffee table, phone on the reception desk, screens show pictures, Marcus sits and Alex
 sits opposite under a lamp when you question him, the sky gets darker each chapter, and the ending is at night.
+
+## Step 9: refinement pass
+1. Close Play mode. Unzip `Step9_Refinement.zip` into the project folder, choose **Replace all**.
+2. **CYBERTRACE > Apply Polish (All Scenes)** (re-makes the seated controllers, screens in all 3 scenes, the CCTV wall).
+3. **CYBERTRACE > Set Up Full Game**, then Play.
+4. If a character still stands in a stiff pose, copy the Console lines starting with `CYBERTRACE:` (the report lists your
+   Mixamo files and which clips were chosen).

@@ -23,7 +23,10 @@ namespace Cybertrace.UI
         private CameraManager cameraManager;
         private ViewMode viewBefore;
         private bool active;
-        private Quaternion otherTurnGoal;
+        private Quaternion otherTurnGoal, alexTurnGoal;
+        private Transform alexRoot;
+        private PlayerLook alexLook;
+        private Vector3 otherHead;
         private Transform otherRoot;
 
         private void OnEnable() => DialogueUI.LineStarted += OnLineStarted;
@@ -91,24 +94,45 @@ namespace Cybertrace.UI
             // Alex faces the person (he may have walked in looking elsewhere)...
             Vector3 toOther = Flat(other.position - alex.position);
             bool seated = Cybertrace.Gameplay.SeatedMeeting.Active; // seated: nobody spins off their chair
-            if (!seated && toOther.sqrMagnitude > 0.01f) alex.rotation = Quaternion.LookRotation(toOther);
+            // Alex turns to the person smoothly (in Update), not with a robotic snap.
+            alexRoot = !seated && toOther.sqrMagnitude > 0.01f ? alex : null;
+            if (alexRoot != null) alexTurnGoal = Quaternion.LookRotation(toOther);
             PlayerLook look = alex.GetComponentInChildren<PlayerLook>();
             if (look == null) look = FindAnyObjectByType<PlayerLook>();
-            if (look != null) look.LookAtPoint(Head(other));
+            if (look != null && alexRoot == null) look.LookAtPoint(Head(other));
+            alexLook = look;
+            otherHead = Head(other);
 
             // ...and the person turns to face Alex (smoothly, in Update).
             otherRoot = seated ? null : RootOf(other);
             if (otherRoot != null)
             {
-                Vector3 to = Flat(alex.position - otherRoot.position);
-                otherTurnGoal = to.sqrMagnitude > 0.01f ? Quaternion.LookRotation(to) : otherRoot.rotation;
+                // A story NPC turns with small steps (NpcLife); anyone else turns smoothly here.
+                Cybertrace.Gameplay.NpcLife life = otherRoot.GetComponentInChildren<Cybertrace.Gameplay.NpcLife>();
+                if (life != null) { life.FaceTowards(alex.position); otherRoot = null; }
+                else
+                {
+                    Vector3 to = Flat(alex.position - otherRoot.position);
+                    otherTurnGoal = to.sqrMagnitude > 0.01f ? Quaternion.LookRotation(to) : otherRoot.rotation;
+                }
             }
         }
 
         private void Update()
         {
-            if (!active || otherRoot == null) return;
-            otherRoot.rotation = Quaternion.RotateTowards(otherRoot.rotation, otherTurnGoal, 160f * Time.deltaTime);
+            if (!active) return;
+            if (alexRoot != null)
+            {
+                alexRoot.rotation = Quaternion.Slerp(alexRoot.rotation, alexTurnGoal, 1f - Mathf.Exp(-6f * Time.deltaTime));
+                // The view follows the body (first person: the body follows the view, so both must turn together).
+                if (alexLook != null)
+                {
+                    float d = Mathf.Max(0.5f, Flat(otherHead - alexRoot.position).magnitude);
+                    alexLook.LookAtPoint(alexRoot.position + alexRoot.forward * d + Vector3.up * (otherHead.y - alexRoot.position.y));
+                }
+                if (Quaternion.Angle(alexRoot.rotation, alexTurnGoal) < 0.5f) alexRoot = null;
+            }
+            if (otherRoot != null) otherRoot.rotation = Quaternion.Slerp(otherRoot.rotation, otherTurnGoal, 1f - Mathf.Exp(-5f * Time.deltaTime));
         }
 
         /// <summary>Camera behind 'near' (over the shoulder), looking at 'far's face.</summary>

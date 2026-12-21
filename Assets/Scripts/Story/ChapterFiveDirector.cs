@@ -391,6 +391,7 @@ namespace Cybertrace.Story
             UIFocus.Open(this); // no controls from here on
             playerMovement.SetCanMove(false);
             cameraManager.SetView(ViewMode.ThirdPerson);
+            LightTheScene(); // the lab around them must be visible in the shots, not a black void
 
             // Marcus attacks and tries to reach a weapon. Alex struggles free. (Wide two-shot.)
             TwoShot();
@@ -459,6 +460,34 @@ namespace Cybertrace.Story
             CinematicTextUI.Instance.Hide();
             yield return ScreenFader.Instance.FadeOut(1.5f);
             cinematicCamera.enabled = false;
+        }
+
+        /// <summary>
+        /// Film lighting for the final scene: the dark-zone post-processing is switched off and soft fill lights show the
+        /// lab (server racks, core, walls) behind Alex and Marcus. Realtime, made at runtime, no baking needed.
+        /// </summary>
+        private void LightTheScene()
+        {
+            GameObject dark = GameObject.Find("DarkZones");
+            if (dark != null) dark.SetActive(false);
+            Vector3 alex = playerMovement.transform.position;
+            Vector3 mid = marcus != null ? (alex + marcus.transform.position) * 0.5f : alex;
+            Fill("CinematicFill_Key", mid + new Vector3(0f, 2.7f, 0f), new Color(0.75f, 0.85f, 1f), 2.2f, 9f);
+            Fill("CinematicFill_Room", new Vector3(0f, 2.8f, 9f), new Color(0.45f, 0.65f, 0.8f), 2.5f, 16f);
+            Fill("CinematicFill_Back", new Vector3(0f, 2.4f, 15.5f), new Color(0.2f, 0.75f, 0.8f), 2f, 10f);
+            RenderSettings.ambientIntensity = Mathf.Max(RenderSettings.ambientIntensity, 1.2f);
+            RenderSettings.ambientLight = Color.Lerp(RenderSettings.ambientLight, new Color(0.25f, 0.3f, 0.38f), 0.6f);
+        }
+
+        private static void Fill(string name, Vector3 position, Color color, float intensity, float range)
+        {
+            Light l = new GameObject(name).AddComponent<Light>();
+            l.transform.position = position;
+            l.type = LightType.Point;
+            l.color = color;
+            l.intensity = intensity;
+            l.range = range;
+            l.shadows = LightShadows.None;
         }
 
         private void ShotOverShoulder()

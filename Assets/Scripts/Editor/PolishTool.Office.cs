@@ -380,94 +380,6 @@ namespace Cybertrace.EditorTools
             return found;
         }
 
-        // ================================================================== Screens
-
-        /// <summary>
-        /// Monitors show work: code, dashboards, logs, mail, spreadsheets (IT/research), CCTV at the checkpoint, the visitor
-        /// log at reception, a lock screen in the CEO office. Built-in screens get the picture; monitor models get a screen.
-        /// </summary>
-        internal static void AddScreenContent(Transform root, HQDressingProfile p)
-        {
-            int n = 0;
-            foreach (Renderer r in Object.FindObjectsByType<Renderer>(FindObjectsInactive.Include))
-            {
-                string name = r.gameObject.name;
-                if (name == "MonitorScreen" || name == "NetworkWall_Screen" || name == "CCTV_Screen")
-                {
-                    r.sharedMaterial = ScreenMaterial(name == "NetworkWall_Screen" ? "Screen_Dashboard" : ScreenFor(r.bounds.center, n++));
-                }
-            }
-            if (p.monitor == null) return;
-            foreach (Transform child in root)
-            {
-                if (PrefabUtility.GetCorrespondingObjectFromSource(child.gameObject) != p.monitor) continue;
-                AddScreenQuad(child.gameObject, ScreenMaterial(ScreenFor(child.position, n++)));
-            }
-        }
-
-        private static string ScreenFor(Vector3 at, int index)
-        {
-            if (at.z < 12f) return "Screen_VisitorLog";                         // reception
-            if (at.z < 18f) return "Screen_CCTV";                               // security checkpoint
-            if (at.z > 38f && at.x > -5f && at.x < 5f) return "Screen_Locked";  // CEO office (Adrian's PC is locked)
-            if (at.x > 7f) return "Screen_Spreadsheet";                         // executive archive
-            if (at.z > 30f) return index % 2 == 0 ? "Screen_Spreadsheet" : "Screen_Inbox"; // research office
-            string[] it = { "Screen_Code", "Screen_SecurityLog", "Screen_Dashboard", "Screen_Inbox" };
-            return it[index % it.Length];
-        }
-
-        private static Material ScreenMaterial(string image)
-        {
-            string path = $"{ScreensFolder}/M_{image}.mat";
-            Material m = AssetDatabase.LoadAssetAtPath<Material>(path);
-            Texture2D tex = AssetDatabase.LoadAssetAtPath<Texture2D>($"{ScreensFolder}/{image}.png");
-            if (m == null)
-            {
-                Shader unlit = Shader.Find("Universal Render Pipeline/Unlit");
-                m = new Material(unlit != null ? unlit : Shader.Find("Unlit/Texture"));
-                AssetDatabase.CreateAsset(m, path);
-            }
-            if (m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", tex);
-            m.mainTexture = tex;
-            if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", new Color(0.85f, 0.85f, 0.85f)); // not blinding in dark rooms
-            EditorUtility.SetDirty(m);
-            return m;
-        }
-
-        /// <summary>A screen picture on the front of a monitor model (front = the side the nearest keyboard/chair is on).</summary>
-        private static void AddScreenQuad(GameObject monitor, Material material)
-        {
-            Bounds b = BoundsOf(monitor);
-            bool thinX = b.size.x < b.size.z;
-            Vector3 axis = thinX ? Vector3.right : Vector3.forward;
-            float lateral = thinX ? b.size.z : b.size.x;
-            // Front: toward the person (the keyboard in front of the monitor), else the side the prefab faces.
-            float sign = Mathf.Sign(Vector3.Dot(-monitor.transform.forward, axis));
-            float best = 1.2f;
-            foreach (Renderer r in Object.FindObjectsByType<Renderer>())
-            {
-                string n = r.gameObject.name.ToLowerInvariant();
-                if (!n.Contains("keyboard") && !n.Contains("chair")) continue;
-                Vector3 d = r.bounds.center - b.center; d.y = 0f;
-                if (d.magnitude < best) { best = d.magnitude; sign = Mathf.Sign(Vector3.Dot(d, axis)); }
-            }
-            Vector3 front = axis * sign;
-            float width = lateral * 0.92f;
-            float height = Mathf.Min(width * 0.58f, b.size.y * 0.62f);
-            GameObject quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            Object.DestroyImmediate(quad.GetComponent<Collider>());
-            quad.name = "ScreenContent";
-            quad.transform.SetParent(monitor.transform, true);
-            Vector3 faceCentre = b.center + front * (Vector3.Dot(b.extents, new Vector3(Mathf.Abs(front.x), 0f, Mathf.Abs(front.z))) + 0.004f);
-            quad.transform.position = new Vector3(faceCentre.x, b.max.y - lateral * 0.035f - height * 0.5f, faceCentre.z);
-            quad.transform.rotation = Quaternion.LookRotation(-front); // a quad is seen from its -Z side
-            Vector3 parentScale = monitor.transform.lossyScale;
-            quad.transform.localScale = new Vector3(width / parentScale.x, height / parentScale.y, 1f / Mathf.Max(0.0001f, parentScale.z));
-            MeshRenderer mr = quad.GetComponent<MeshRenderer>();
-            mr.sharedMaterial = material;
-            mr.shadowCastingMode = ShadowCastingMode.Off;
-        }
-
         // ================================================================== Typists: mouse under the hand
 
         /// <summary>A mouse beside every code-made keyboard (the keyboard no longer has one built in). Not static: it can move.</summary>
@@ -547,6 +459,13 @@ namespace Cybertrace.EditorTools
             if (meeting == null) meeting = spot.AddComponent<SeatedMeeting>();
             meeting.alexSeat = marker.transform;
             meeting.interrogation = interrogation;
+            // The table, so Alex walks round it to his chair (never through it).
+            GameObject table = FindTableNear(root, (npcChair + alexChair) * 0.5f);
+            Bounds tb = table != null ? BoundsOf(table) : new Bounds((npcChair + alexChair) * 0.5f, new Vector3(1.1f, 0.75f, 2.4f));
+            meeting.tableCenter = tb.center;
+            meeting.tableSize = tb.size;
+            // They are working on a laptop when Alex comes in (user: "Victoria/Marcus working on laptop").
+            PlaceLaptop(root, seat, npcYaw, interrogation ? "Screen_Spreadsheet" : "Screen_Inbox");
             if (interrogation)
             {
                 Vector3 mid = (npcChair + alexChair) * 0.5f;

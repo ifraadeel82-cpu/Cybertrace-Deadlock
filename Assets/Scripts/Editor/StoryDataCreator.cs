@@ -334,6 +334,23 @@ namespace Cybertrace.EditorTools
             Debug.Log("CYBERTRACE: Chapter 5 story data ready in Assets/Data.");
         }
 
+        /// <summary>
+        /// Alex's last words outside NEXUS, for his friend Adrian (user asked for them, 2026-12-21; written by Claude,
+        /// editable in Assets/Data/Dialogue/DLG_Epilogue_Farewell). Used by the EpilogueDirector.
+        /// </summary>
+        public static DialogueData CreateEpilogueFarewell()
+        {
+            EditorUtil.EnsureFolder(DialogueFolder);
+            Dialogue("DLG_Epilogue_Farewell",
+                ("Alex", "It's over, Adrian."),
+                ("Alex", "You saw what Marcus was doing, and you tried to stop him on your own. I wish you'd called me."),
+                ("Alex", "Everything you built, everything you protected... the truth is out now. They can't bury it."),
+                ("Alex", "Rest easy, my friend. I'll take it from here."));
+            AssetDatabase.SaveAssets();
+            VoiceLinker.LinkAll();
+            return LoadDialogue("DLG_Epilogue_Farewell");
+        }
+
         private static void Evidence(string id, string title, string foundIn, string summary, string readable)
         {
             string path = $"{EvidenceFolder}/{id}_{title.Replace(" ", "")}.asset";

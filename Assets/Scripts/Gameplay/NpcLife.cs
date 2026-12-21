@@ -5,40 +5,48 @@ using Cybertrace.UI;
 namespace Cybertrace.Gameplay
 {
     /// <summary>
-    /// Makes a standing story character look alive instead of a statue:
-    ///  - turns to face Alex when he walks up (a slow turn, like a person noticing someone),
-    ///  - the head and neck follow Alex; otherwise an occasional glance to the side,
-    ///  - relaxed arms: elbows a little bent and arms slightly away from the body (no "soldier" arms),
-    ///  - plays the Talking clip while this person speaks, and now and then an extra idle
-    ///    (weight shift, thinking...) when those Mixamo files are downloaded,
-    ///  - each person's idle runs at a slightly different speed and starts at a different moment.
-    /// The bones are adjusted in LateUpdate, after the Animator, so it works on top of any idle clip.
+    /// Makes a story character look alive instead of a statue.
+    /// Standing people:
+    ///  - turn to face Alex when he walks up, WITH stepping feet (the walk clip plays slowly while they turn),
+    ///    never a stiff spin on the spot,
+    ///  - head and neck follow Alex; otherwise an occasional glance to the side,
+    ///  - arms hang close to the body (some idle clips hold them out like an "A" pose),
+    ///  - the Talking clip while this person speaks, now and then an extra idle (weight shift, thinking...).
+    /// Seated people (Victoria, Marcus at their laptops): keep working ("Seated" = typing); when Alex comes to the table
+    /// or talks to them they stop typing ("SitIdle", or typing slowed right down if there is no sitting-idle clip).
     /// Added automatically at runtime to every story character under an NPC_* object (no setup).
     /// </summary>
     public class NpcLife : MonoBehaviour
     {
         [SerializeField] private float noticeDistance = 5f;
-        [SerializeField] private float turnDistance = 3.5f;
-        [SerializeField] private float turnSpeed = 90f;
+        [SerializeField] private float turnDistance = 3.2f;
+        [SerializeField] private float turnSpeed = 110f;   // degrees per second at full speed (eased in and out)
         [SerializeField] private float maxYaw = 65f;
         [SerializeField] private float maxPitch = 20f;
-        [SerializeField] private float armOut = 7f;      // degrees the upper arm moves away from the body
-        [SerializeField] private float elbowBend = 16f;  // degrees the forearm bends forward
+        [SerializeField] private float maxArmOut = 7f;     // arms further out than this are brought in
 
         private static readonly int IdleHash = Animator.StringToHash("Idle");
         private static readonly int TalkingHash = Animator.StringToHash("Talking");
+        private static readonly int TurnStepHash = Animator.StringToHash("TurnStep");
+        private static readonly int SeatedHash = Animator.StringToHash("Seated");
+        private static readonly int SitIdleHash = Animator.StringToHash("SitIdle");
 
         private Animator animator;
-        private bool seated;
+        private bool seated, hasSitIdle, attentive;
         private Transform head, neck, player, turnRoot;
-        private Transform lUpper, lLower, lHand, rUpper, rLower, rHand;
-        private float weight, glanceUntil, nextGlance, armWeight, breathPhase;
+        private Transform lUpper, lLower, rUpper, rLower;
+        private float weight, glanceUntil, nextGlance, armWeight = 1f;
         private Vector3 glanceDirection;
-        private bool turning, hasTalking, talking;
+        private bool hasTalking, talking, hasTurnStep;
         private int variants, currentState;
-        private float nextVariant, variantUntil, stopTalkingAt = -1f;
+        private float nextVariant, variantUntil, stopTalkingAt = -1f, checkAt;
         private string lastSpeaker;
         private bool iAmSpeaker;
+        // Turning
+        private bool turning;
+        private Quaternion turnFrom, turnTo;
+        private float turnT, turnDuration;
+        private Vector3? faceRequest;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Install()
@@ -51,8 +59,14 @@ namespace Cybertrace.Gameplay
         {
             foreach (Animator a in FindObjectsByType<Animator>(FindObjectsInactive.Include))
             {
-                if (!a.isHuman || a.GetComponent<NpcLife>() != null) continue;
-                if (NpcRoot(a.transform) != null) a.gameObject.AddComponent<NpcLife>();
+                if (a.GetComponent<NpcLife>() != null || NpcRoot(a.transform) == null) continue;
+                if (!a.isHuman)
+                {
+                    Debug.LogError($"CYBERTRACE: {NpcRoot(a.transform).name} has no Humanoid avatar, so no animation can play (it stands in " +
+                                   "its model pose). Select its .fbx > Rig > Animation Type: Humanoid > Apply, then Apply Polish (All Scenes).", a);
+                    continue;
+                }
+                a.gameObject.AddComponent<NpcLife>();
             }
         }
 
@@ -62,34 +76,42 @@ namespace Cybertrace.Gameplay
             return null;
         }
 
+        /// <summary>Ask this person to turn (with steps) toward a point, e.g. when a conversation starts.</summary>
+        public void FaceTowards(Vector3 point)
+        {
+            if (!seated) faceRequest = point;
+        }
+
         private void Start()
         {
             animator = GetComponent<Animator>();
             turnRoot = NpcRoot(transform);
-            // Someone on a chair must not spin round or have standing-arm tweaks.
-            seated = GetComponentInParent<SeatSnap>() != null || GetComponentInParent<SeatedMeeting>() != null;
+            seated = GetComponentInParent<SeatSnap>() != null || GetComponentInParent<SeatedMeeting>() != null ||
+                     (animator.runtimeAnimatorController != null && animator.HasState(0, SeatedHash));
             head = animator.GetBoneTransform(HumanBodyBones.Head);
             neck = animator.GetBoneTransform(HumanBodyBones.Neck);
             lUpper = animator.GetBoneTransform(HumanBodyBones.LeftUpperArm);
             lLower = animator.GetBoneTransform(HumanBodyBones.LeftLowerArm);
-            lHand = animator.GetBoneTransform(HumanBodyBones.LeftHand);
             rUpper = animator.GetBoneTransform(HumanBodyBones.RightUpperArm);
             rLower = animator.GetBoneTransform(HumanBodyBones.RightLowerArm);
-            rHand = animator.GetBoneTransform(HumanBodyBones.RightHand);
             GameObject p = GameObject.FindWithTag("Player");
             if (p != null) player = p.transform;
 
             if (animator.runtimeAnimatorController != null)
             {
-                animator.speed = Random.Range(0.9f, 1.1f);
-                animator.Play(0, 0, Random.value); // everyone at a different point of their idle
-                hasTalking = animator.HasState(0, TalkingHash);
-                while (variants < 10 && animator.HasState(0, Animator.StringToHash("IdleVar" + (variants + 1)))) variants++;
+                animator.speed = Random.Range(0.92f, 1.08f);
+                animator.Play(0, 0, Random.value); // everyone at a different point of their loop
+                hasTalking = !seated && animator.HasState(0, TalkingHash);
+                hasTurnStep = animator.HasState(0, TurnStepHash);
+                hasSitIdle = animator.HasState(0, SitIdleHash);
+                if (!seated)
+                    while (variants < 10 && animator.HasState(0, Animator.StringToHash("IdleVar" + (variants + 1)))) variants++;
             }
-            currentState = IdleHash;
-            breathPhase = Random.value * 10f;
+            else Debug.LogError($"CYBERTRACE: {name} has no Animator Controller (it will stand in its model pose). Run Apply Polish (All Scenes).", this);
+            currentState = seated ? SeatedHash : IdleHash;
             nextGlance = Time.time + Random.Range(3f, 7f);
             nextVariant = Time.time + Random.Range(6f, 14f);
+            checkAt = Time.time + 1f;
         }
 
         // ------------------------------------------------------------------ Animation choice and turning
@@ -97,9 +119,33 @@ namespace Cybertrace.Gameplay
         private void Update()
         {
             if (animator == null || animator.runtimeAnimatorController == null) return;
+            CheckPlaying();
+            if (seated) { UpdateSeated(); return; }
             UpdateTalking();
             UpdateVariants();
-            if (!seated) UpdateTurn();
+            UpdateTurn();
+        }
+
+        /// <summary>A second after start: if no clip is playing the person is in the model pose. Say why, try to recover.</summary>
+        private void CheckPlaying()
+        {
+            if (checkAt < 0f || Time.time < checkAt) return;
+            checkAt = -1f;
+            if (animator.GetCurrentAnimatorClipInfoCount(0) > 0) return;
+            Debug.LogError($"CYBERTRACE: {(turnRoot != null ? turnRoot.name : name)} plays no animation clip (controller " +
+                           $"{animator.runtimeAnimatorController.name}). Check Idle.fbx / Typing.fbx in Assets/Animations/Mixamo, then Apply Polish.", this);
+            animator.Play(seated ? SeatedHash : IdleHash, 0, 0f);
+        }
+
+        /// <summary>Seated: work at the laptop; look up and stop typing when Alex comes to the table or talks.</summary>
+        private void UpdateSeated()
+        {
+            bool near = player != null && (player.position - transform.position).sqrMagnitude < 3.2f * 3.2f;
+            bool want = near || SeatedMeeting.Active || DialogueUI.CurrentSpeaker != null;
+            if (want == attentive) return;
+            attentive = want;
+            if (hasSitIdle) CrossFade(attentive ? SitIdleHash : SeatedHash, 0.6f);
+            else animator.speed = attentive ? 0.25f : Random.Range(0.92f, 1.08f); // hands rest on the keys
         }
 
         private void UpdateTalking()
@@ -112,7 +158,7 @@ namespace Cybertrace.Gameplay
             }
             bool speakingNow = iAmSpeaker && DialogueUI.Speaking;
             if (speakingNow) stopTalkingAt = Time.time + 0.6f; // short pause between sentences: keep gesturing
-            bool want = hasTalking && Time.time < stopTalkingAt;
+            bool want = hasTalking && Time.time < stopTalkingAt && !turning;
             if (want == talking) return;
             talking = want;
             CrossFade(talking ? TalkingHash : IdleHash, talking ? 0.35f : 0.6f);
@@ -120,7 +166,7 @@ namespace Cybertrace.Gameplay
 
         private void UpdateVariants()
         {
-            if (variants == 0 || talking || DialogueUI.CurrentSpeaker != null) return;
+            if (variants == 0 || talking || turning || DialogueUI.CurrentSpeaker != null) return;
             if (currentState != IdleHash && Time.time > variantUntil)
             {
                 CrossFade(IdleHash, 0.8f);
@@ -140,53 +186,83 @@ namespace Cybertrace.Gameplay
             currentState = hash;
         }
 
-        /// <summary>Alex walks up: the person turns (slowly) to face him, like someone noticing a visitor.</summary>
+        /// <summary>
+        /// Alex walks up (or a conversation asks for it): the person turns toward him like a real person would, with a few
+        /// small steps (walk clip, slowed down) and an eased turn, instead of rotating stiffly on the spot.
+        /// </summary>
         private void UpdateTurn()
         {
-            if (player == null || turnRoot == null) return;
-            Vector3 to = player.position - turnRoot.position;
+            if (turnRoot == null) return;
+            if (turning)
+            {
+                turnT += Time.deltaTime / turnDuration;
+                float k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(turnT));
+                turnRoot.rotation = Quaternion.Slerp(turnFrom, turnTo, k);
+                if (turnT >= 1f)
+                {
+                    turning = false;
+                    if (hasTurnStep) CrossFade(IdleHash, 0.35f);
+                }
+                return;
+            }
+
+            Vector3? target = faceRequest;
+            faceRequest = null;
+            if (target == null && player != null)
+            {
+                Vector3 toPlayer = player.position - turnRoot.position;
+                toPlayer.y = 0f;
+                if (toPlayer.magnitude <= turnDistance) target = player.position;
+            }
+            if (target == null) return;
+            Vector3 to = target.Value - turnRoot.position;
             to.y = 0f;
-            if (to.magnitude > turnDistance || to.sqrMagnitude < 0.01f) { turning = false; return; }
-            float angle = Vector3.SignedAngle(turnRoot.forward, to, Vector3.up);
-            if (!turning && Mathf.Abs(angle) > 40f) turning = true;
-            if (!turning) return;
-            float step = Mathf.Clamp(angle, -turnSpeed * Time.deltaTime, turnSpeed * Time.deltaTime);
-            turnRoot.Rotate(0f, step, 0f, Space.World);
-            if (Mathf.Abs(angle - step) < 4f) turning = false;
+            if (to.sqrMagnitude < 0.01f) return;
+            float angle = Vector3.Angle(turnRoot.forward, to);
+            if (angle < 50f) return; // the head and shoulders cover small angles (LookAround)
+
+            turning = true;
+            turnT = 0f;
+            turnFrom = turnRoot.rotation;
+            turnTo = Quaternion.LookRotation(to);
+            turnDuration = Mathf.Max(0.7f, angle / turnSpeed);
+            if (hasTurnStep) CrossFade(TurnStepHash, 0.25f); // small steps while turning
         }
 
         // ------------------------------------------------------------------ Bones (after the Animator)
 
         private void LateUpdate()
         {
-            if (!seated) RelaxArms();
+            if (!seated) CloseArms();
             LookAround();
         }
 
-        /// <summary>Arms that hang dead straight look like a mannequin: bend the elbows a little and let the arms breathe.</summary>
-        private void RelaxArms()
+        /// <summary>
+        /// Some idle clips hold the arms well away from the body (looks like an "A" pose on these characters).
+        /// Hanging arms are brought in to at most a few degrees from the body. Gestures (talking) are left alone.
+        /// </summary>
+        private void CloseArms()
         {
-            armWeight = Mathf.MoveTowards(armWeight, talking ? 0f : 1f, Time.deltaTime * 2f); // talking clip has its own gestures
+            armWeight = Mathf.MoveTowards(armWeight, talking || turning ? 0f : 1f, Time.deltaTime * 2f);
             if (armWeight <= 0.001f) return;
-            float breathe = Mathf.Sin((Time.time + breathPhase) * 1.6f) * 1.5f; // tiny movement in time with breathing
-            Relax(lUpper, lLower, lHand, -transform.right, breathe);
-            Relax(rUpper, rLower, rHand, transform.right, -breathe);
+            CloseArm(lUpper, lLower, -transform.right);
+            CloseArm(rUpper, rLower, transform.right);
         }
 
-        private void Relax(Transform upper, Transform lower, Transform hand, Vector3 outward, float breathe)
+        private void CloseArm(Transform upper, Transform lower, Vector3 outward)
         {
-            if (upper == null || lower == null || hand == null) return;
-            Vector3 upperDir = (lower.position - upper.position).normalized;
-            // Only arms hanging by the side (a clip with crossed arms or a gesture is left as it is).
-            float hang = Mathf.InverseLerp(0.8f, 0.95f, Vector3.Dot(upperDir, Vector3.down)) * armWeight;
-            if (hang <= 0.001f) return;
-            Vector3 outAxis = Vector3.Cross(upperDir, outward);
-            if (outAxis.sqrMagnitude > 1e-4f)
-                upper.rotation = Quaternion.AngleAxis((armOut + breathe) * hang, outAxis.normalized) * upper.rotation;
-            Vector3 foreDir = (hand.position - lower.position).normalized;
-            Vector3 bendAxis = Vector3.Cross(foreDir, transform.forward);
-            if (bendAxis.sqrMagnitude > 1e-4f)
-                lower.rotation = Quaternion.AngleAxis(elbowBend * hang, bendAxis.normalized) * lower.rotation;
+            if (upper == null || lower == null) return;
+            Vector3 dir = (lower.position - upper.position).normalized;
+            float hang = Vector3.Dot(dir, Vector3.down);
+            if (hang < 0.6f) return; // arm raised for a gesture: leave it
+            // Angle away from the body, measured in the plane of the body's side.
+            Vector3 side = Vector3.ProjectOnPlane(dir, transform.forward);
+            float outAngle = Vector3.SignedAngle(Vector3.down, side, transform.forward) * Mathf.Sign(Vector3.Dot(outward, transform.right));
+            if (outAngle <= maxArmOut) return;
+            float fix = (outAngle - maxArmOut) * armWeight * Mathf.InverseLerp(0.6f, 0.8f, hang);
+            Vector3 axis = Vector3.Cross(dir, -outward);
+            if (axis.sqrMagnitude < 1e-4f) return;
+            upper.rotation = Quaternion.AngleAxis(fix, axis.normalized) * upper.rotation;
         }
 
         private void LookAround()
@@ -201,11 +277,12 @@ namespace Cybertrace.Gameplay
             if (player != null)
             {
                 Vector3 alexHead = player.position + Vector3.up * 1.6f;
+                if (SeatedMeeting.Active) alexHead = player.position + Vector3.up * 1.15f; // Alex is sitting too
                 Vector3 to = alexHead - headPos;
                 Vector3 flat = new Vector3(to.x, 0f, to.z);
                 if (flat.magnitude < noticeDistance && Vector3.Angle(body.forward, flat) < 110f) { target = alexHead; looking = true; }
             }
-            if (!looking)
+            if (!looking && !(seated && !attentive)) // people at work look at their screen, not around
             {
                 if (Time.time > nextGlance)
                 {

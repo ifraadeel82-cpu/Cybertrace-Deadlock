@@ -33,7 +33,7 @@
 | CEO office desk, sofa, coffee table, shelves, cabinet (used when the profile slot is empty) | Ulan Cabanilla, Kirill Sannikov, Amin, James Ray Cock: polyhaven.com/a/metal_office_desk, /sofa_02, /modern_coffee_table_01, /wooden_display_shelves_01, /drawer_cabinet | CC0 |
 | Service pistol (Alex, Chapter 5 ending) | Mateusz Sadek, polyhaven.com/a/service_pistol | CC0 |
 | Desk lamp, photo frame, wall art, encyclopedia books, floor plant, desk plant (CEO office, reception) | Yann Kervran, Kuutti Siitonen, James Ray Cock, John Malcolm, Rico Cilliers: polyhaven.com/a/desk_lamp_arm_01, /standing_picture_frame_01, /hanging_picture_frame_02, /book_encyclopedia_set_01, /potted_plant_01, /potted_plant_04 | CC0 |
-| Computer screen images, desk phone, computer mouse | Made for this project (generated in code / by script) | Project |
+| Computer screen images (incl. green terminals, DEADLOCK defence wall, AI screens, scrolling logs), desk phone, computer mouse, laptop, network cabinet, printer, CCTV domes | Made for this project (generated in code / by script: Tools/ScreenGen) | Project |
 | Blood pool texture, blood spray + muzzle flash | Made by us (Python script / `ShotEffects.cs`) | Our own |
 | Desk keyboard + mouse, meeting table | Modelled in code (`PolishTool.MakeKeyboard`, `MakeMeetingTable`) | Our own |
 | Alarm siren, punch, block, whoosh | Generated in code (`ProceduralAudio.cs`) | Our own |

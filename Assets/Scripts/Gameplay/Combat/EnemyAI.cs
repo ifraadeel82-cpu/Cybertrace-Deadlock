@@ -138,6 +138,7 @@ namespace Cybertrace.Gameplay
             SetState(State.Scripted);
             FacePlayer = false;
             walking = true;
+            bool stepping = false;
             Vector3 lastCheck = transform.position;
             float checkTime = -0.5f; // first check after 1 s (he may need to turn round first)
             for (float timeout = 15f; timeout > 0f; timeout -= Time.deltaTime) // never wait forever if blocked
@@ -162,7 +163,11 @@ namespace Cybertrace.Gameplay
                 // In between values blended the idle and the walk: short shuffling steps with the legs splayed/tilted.
                 Turn(to);
                 float facing = Vector3.Dot(transform.forward, to / distance);
-                if (facing < 0.85f)
+                // Walk only when (almost) facing the point: then the body and the path line up and he walks in a
+                // straight line. (Starting at 30 degrees off made him crab-walk in a curve out of the lift.)
+                if (facing > 0.985f) stepping = true;
+                else if (facing < 0.9f) stepping = false;
+                if (!stepping)
                 {
                     pendingMove = Vector3.zero;
                     SetSpeed(0f);
