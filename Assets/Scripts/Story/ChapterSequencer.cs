@@ -17,6 +17,9 @@ namespace Cybertrace.Story
         /// <summary>Set by the main menu's Continue button before loading the scene.</summary>
         public static bool ContinueFromSave;
 
+        /// <summary>Set by the main menu's Chapter Select (0 = none): start at this chapter.</summary>
+        public static int RequestedChapter;
+
         [SerializeField] private ChapterDirector[] chapters = new ChapterDirector[0];
         [Tooltip("Testing: start at this chapter number (0 = normal: first chapter in this scene, or the save when continuing).")]
         [SerializeField] private int testStartChapter = 0;
@@ -36,9 +39,11 @@ namespace Cybertrace.Story
             // Coming from the previous scene (or Continue): always the save, so a Test Start Chapter left in this scene
             // can never break the chapter-by-chapter play-through. Test Start Chapter only applies when you press Play here.
             int startChapter = chapters[0].ChapterNumber;
-            if (ContinueFromSave && save != null) startChapter = save.chapter;
+            if (RequestedChapter > 0) startChapter = RequestedChapter;
+            else if (ContinueFromSave && save != null) startChapter = save.chapter;
             else if (testStartChapter > 0) startChapter = testStartChapter;
             ContinueFromSave = false;
+            RequestedChapter = 0;
 
             startIndex = 0;
             for (int i = 0; i < chapters.Length; i++)
@@ -99,7 +104,7 @@ namespace Cybertrace.Story
         {
             if (string.IsNullOrEmpty(sceneName) || !Application.CanStreamedLevelBeLoaded(sceneName)) return false;
             ContinueFromSave = true;
-            SceneManager.LoadScene(sceneName);
+            LoadingScreen.Load(sceneName); // "case file" loading screen while the next scene loads
             return true;
         }
 

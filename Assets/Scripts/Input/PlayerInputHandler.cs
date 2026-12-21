@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using Cybertrace.Core;
 
 namespace Cybertrace.Controls
 {
@@ -24,7 +25,7 @@ namespace Cybertrace.Controls
                             attack, block, dodge, inventory, pause, switchView;
 
         // UI actions stay on while menus/dialogue are open (gameplay actions are off then).
-        private InputAction uiSubmit, uiBack, uiLeft, uiRight;
+        private InputAction uiSubmit, uiBack, uiLeft, uiRight, uiUp, uiDown, anyPress;
 
         private InputAction[] gameplayActions;
 
@@ -46,6 +47,11 @@ namespace Cybertrace.Controls
         /// <summary>Left/right arrows or A/D: turn dials in puzzles.</summary>
         public bool UILeftPressedThisFrame => uiLeft.WasPressedThisFrame();
         public bool UIRightPressedThisFrame => uiRight.WasPressedThisFrame();
+        /// <summary>Up/down arrows, W/S or d-pad: move through the main menu.</summary>
+        public bool UIUpPressedThisFrame => uiUp.WasPressedThisFrame();
+        public bool UIDownPressedThisFrame => uiDown.WasPressedThisFrame();
+        /// <summary>Any key, click, tap or gamepad button (skips the intro).</summary>
+        public bool AnyPressedThisFrame => anyPress.WasPressedThisFrame();
 
         /// <summary>How many degrees to turn this frame (x = left/right, y = up/down).</summary>
         public Vector2 LookDelta
@@ -55,7 +61,8 @@ namespace Cybertrace.Controls
                 Vector2 delta = (TouchControls.Active ? Vector2.zero : lookMouse.ReadValue<Vector2>() * mouseSensitivity)
                               + lookStick.ReadValue<Vector2>() * stickSensitivity * Time.unscaledDeltaTime
                               + TouchLookArea.ConsumeDegrees(); // finger drag on a phone (TouchControls)
-                if (invertY) delta.y = -delta.y;
+                delta *= GameSettings.LookSensitivity;               // main menu > Settings
+                if (invertY != GameSettings.InvertY) delta.y = -delta.y;
                 return delta;
             }
         }
@@ -92,6 +99,14 @@ namespace Cybertrace.Controls
             uiLeft.AddBinding("<Keyboard>/a");
             uiRight = MakeButton("UIRight", "<Keyboard>/rightArrow", "<Gamepad>/dpad/right");
             uiRight.AddBinding("<Keyboard>/d");
+            uiUp = MakeButton("UIUp", "<Keyboard>/upArrow", "<Gamepad>/dpad/up");
+            uiUp.AddBinding("<Keyboard>/w");
+            uiDown = MakeButton("UIDown", "<Keyboard>/downArrow", "<Gamepad>/dpad/down");
+            uiDown.AddBinding("<Keyboard>/s");
+            anyPress = MakeButton("AnyPress", "<Keyboard>/anyKey", "<Gamepad>/buttonSouth");
+            anyPress.AddBinding("<Mouse>/leftButton");
+            anyPress.AddBinding("<Touchscreen>/primaryTouch/press");
+            anyPress.AddBinding("<Gamepad>/start");
 
             gameplayActions = new[] { move, lookMouse, lookStick, run, jump, interact,
                                       attack, block, dodge, inventory, switchView };
@@ -112,6 +127,9 @@ namespace Cybertrace.Controls
             uiBack.Enable();
             uiLeft.Enable();
             uiRight.Enable();
+            uiUp.Enable();
+            uiDown.Enable();
+            anyPress.Enable();
         }
 
         private void OnDisable()
@@ -122,6 +140,9 @@ namespace Cybertrace.Controls
             uiBack.Disable();
             uiLeft.Disable();
             uiRight.Disable();
+            uiUp.Disable();
+            uiDown.Disable();
+            anyPress.Disable();
         }
 
         private void OnDestroy()
@@ -132,6 +153,9 @@ namespace Cybertrace.Controls
             uiBack.Dispose();
             uiLeft.Dispose();
             uiRight.Dispose();
+            uiUp.Dispose();
+            uiDown.Dispose();
+            anyPress.Dispose();
         }
 
         /// <summary>

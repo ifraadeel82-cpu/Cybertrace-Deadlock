@@ -110,6 +110,10 @@ namespace Cybertrace.Core
             if (Instance != null && Instance != this) { Destroy(this); return; }
             Instance = this;
 
+            // Coming back from the main menu: forget moods/ducks owned by objects of the old scene.
+            overlays.RemoveAll(o => o.Key is UnityEngine.Object u && u == null);
+            duckers.RemoveWhere(o => o is UnityEngine.Object u && u == null);
+
             sources = new AudioSource[2];
             level = new float[2];
             for (int i = 0; i < 2; i++)
@@ -214,7 +218,8 @@ namespace Cybertrace.Core
             if (sources == null) return;
             float target = duckers.Count > 0 ? duckVolume : 1f;
             duck = Mathf.MoveTowards(duck, target, Time.unscaledDeltaTime * 3f);
-            for (int i = 0; i < sources.Length; i++) sources[i].volume = level[i] * duck;
+            float setting = GameSettings.MusicVolume; // Settings > Music volume (main menu)
+            for (int i = 0; i < sources.Length; i++) sources[i].volume = level[i] * duck * setting;
         }
 
         // Clears leftovers between Play sessions (needed if "Enter Play Mode Options" skip domain reload).

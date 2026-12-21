@@ -340,3 +340,11 @@ clipped; tables/photo frame; dark gunshot scene; Alex should speak for Adrian at
 - AndroidBuildTool menus: Apply Android Settings (IL2CPP, ARM64, landscape), Build APK, Build And Run.
 - Guide: Docs/ANDROID_GUIDE.md. Untested on a device.
 - 10b: user saw portrait on the phone. Landscape now forced before every Android build (IPreprocessBuildWithReport) and at game start (MobileSettings.LockLandscape).
+
+## Step 11 — Intro cinematic + main menu (2026-12-21)
+- User shared a concept (dark investigation room, CCTV wall, cyan/red, menu 01–06) and an intro plan (boot sequence, CCTV breach, case file, glitch title).
+- New MainMenu scene built by CYBERTRACE > Build Main Menu: 3D room from Poly Haven props + code-made props; CCTV stills rendered from Headquarters cameras; post-processing (bloom, grain, vignette, chromatic aberration, DoF).
+- MainMenuController: intro timeline (skippable), menu with New Investigation / Continue / Chapter Select / Evidence Archive / Settings / Exit; keyboard, mouse, gamepad, touch.
+- LoadingScreen (LoadSceneAsync) used for every scene change; Pause > Main Menu; THE END returns to the menu.
+- SaveSystem remembers furthest chapter + all evidence ever found (PlayerPrefs) for Chapter Select / Archive. GameSettings (volumes, look speed, invert).
+- Untested in Unity.

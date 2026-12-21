@@ -58,16 +58,24 @@ namespace Cybertrace.EditorTools
             foreach (string path in order) if (File.Exists(path)) first.Add(new EditorBuildSettingsScene(path, true));
             EditorBuildSettings.scenes = first.Concat(scenes).ToArray();
             report.AppendLine("[OK]   Build Settings: Headquarters, ServerRoom, AILab (in that order)");
+            if (File.Exists(PolishTool.MainMenuScenePath))
+            {
+                PolishTool.PutMainMenuFirstInBuild(); // the game starts at the main menu
+                report.AppendLine("[OK]   MainMenu is the first scene (intro + menu)");
+            }
+            else report.AppendLine("[INFO] No main menu yet: run CYBERTRACE > Build Main Menu (Intro + Menu)");
 
             Cybertrace.Core.SaveSystem.Delete();
             report.AppendLine("[OK]   Old save deleted: the game starts at Chapter 1");
 
-            if (File.Exists(HeadquartersBuilder.ScenePath))
+            bool hasMenu = File.Exists(PolishTool.MainMenuScenePath);
+            if (hasMenu) EditorSceneManager.OpenScene(PolishTool.MainMenuScenePath, OpenSceneMode.Single);
+            else if (File.Exists(HeadquartersBuilder.ScenePath))
                 EditorSceneManager.OpenScene(HeadquartersBuilder.ScenePath, OpenSceneMode.Single);
 
             Debug.Log("CYBERTRACE: full game set up.\n" + report);
             EditorUtility.DisplayDialog("CYBERTRACE",
-                (ok ? "Ready. Headquarters is open: press Play to play from Chapter 1 to THE END.\n\n"
+                (ok ? (hasMenu ? "Ready. MainMenu is open: press Play (intro, menu, then Chapter 1 to THE END).\n\n" : "Ready. Headquarters is open: press Play to play from Chapter 1 to THE END.\n\n")
                     : "Almost ready. Fix the [MISSING] lines, then run this menu again.\n\n") + report, "OK");
         }
 

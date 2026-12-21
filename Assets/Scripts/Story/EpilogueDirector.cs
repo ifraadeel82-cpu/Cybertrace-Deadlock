@@ -127,6 +127,13 @@ namespace Cybertrace.Story
             CinematicTextUI.Instance.Show("THE END", "", UITheme.Text);
             StoryFlags.Set("game_complete");
 
+            // Back to the main menu after a moment (stay on THE END if the game has no menu scene).
+            yield return new WaitForSecondsRealtime(7f);
+            if (Application.CanStreamedLevelBeLoaded(GameScenes.MainMenu))
+            {
+                LoadingScreen.Load(GameScenes.MainMenu, "CASE CLOSED");
+                yield break;
+            }
             while (true) yield return null; // stay on THE END (Esc opens the pause menu)
         }
 

@@ -50,6 +50,25 @@ namespace Cybertrace.Core
         /// <summary>True if this menu is the top one, so it alone should react to keys like Tab/E.</summary>
         public static bool IsTop(object owner) => openOwners.Count > 0 && ReferenceEquals(openOwners[openOwners.Count - 1], owner);
 
+        /// <summary>Removes menus whose object was destroyed (their scene was unloaded). Called after every scene load.</summary>
+        public static void PruneDestroyed()
+        {
+            int removed = openOwners.RemoveAll(o => o is UnityEngine.Object u && u == null);
+            if (removed == 0) return;
+            LastChangedFrame = Time.frameCount;
+            Changed?.Invoke(IsAnyOpen);
+            OwnersChanged?.Invoke();
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        private static void HookSceneLoads()
+        {
+            UnityEngine.SceneManagement.SceneManager.sceneLoaded -= OnSceneLoaded;
+            UnityEngine.SceneManagement.SceneManager.sceneLoaded += OnSceneLoaded;
+        }
+
+        private static void OnSceneLoaded(UnityEngine.SceneManagement.Scene scene, UnityEngine.SceneManagement.LoadSceneMode mode) => PruneDestroyed();
+
         // Clears leftovers between Play sessions (needed if "Enter Play Mode Options" skip domain reload).
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()

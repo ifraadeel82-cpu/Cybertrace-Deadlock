@@ -265,3 +265,11 @@ A: The sequencer saves, sets `ContinueFromSave`, and calls `SceneManager.LoadSce
 - **Why a virtual gamepad?** Unity's On-Screen Stick/Button pretend to be a gamepad. Our input script already had gamepad bindings from day one, so touch needed no changes in movement, combat or UI code. This is the benefit of one input script (single responsibility).
 - **Why IL2CPP + ARM64?** Google Play requires 64-bit apps; IL2CPP turns C# into native C++ code for that.
 - **Why render scale 0.8?** Phones have small screens but weak GPUs: drawing fewer pixels keeps 60 FPS with little visible loss.
+
+## Step 11 — Intro + main menu
+- **Scene management:** the menu is its own scene (index 0 in Build Settings). `SceneManager.LoadSceneAsync` loads the next scene in the background while the loading screen animates; `allowSceneActivation` waits until the bar is full.
+- **Static data between scenes:** `ChapterSequencer.RequestedChapter` / `ContinueFromSave` are static, so they survive the scene change and tell the new scene where to start.
+- **Persistence:** save file (JSON) for the current game; `PlayerPrefs` for settings and "furthest chapter / evidence ever found".
+- **Coroutines:** the intro is one coroutine (a timeline of waits, fades and camera moves); skipping = StopAllCoroutines + jump to the final state.
+- **Render to texture:** the CCTV pictures were taken by an editor script with a camera rendering into a RenderTexture, then saved as PNG.
+- **Post-processing (URP Volume):** bloom, film grain, vignette, chromatic aberration, depth of field give the cinematic look.
