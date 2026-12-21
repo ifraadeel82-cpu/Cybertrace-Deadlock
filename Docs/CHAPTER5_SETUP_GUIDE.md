@@ -202,3 +202,12 @@ Steps: unzip `Step7s_ConversationCamera.zip` with **Replace**, wait for Unity to
 
 Steps: unzip `Step7t_Conversation_TeaSet.zip` with **Replace**. Open **Headquarters**, run **CYBERTRACE > Apply HQ Dressing**,
 Ctrl+S. Then **Set Up Full Game** and Play.
+
+## Q. Step 7v: Chapter 3 attacker movement
+
+- The attacker now gets the same fixes as Marcus: his own controller (`AC_AttackerCalm`, prefab `Attacker_Fighter`) with a normal
+  standing idle when he walks in and talks, and fists up only in the fight. Before, the boxing idle (feet shuffling) played the
+  whole time, so his legs moved while he stood. Walking uses the smooth movement from Step 7n.
+
+Steps: unzip `Step7v_Attacker.zip` with **Replace**. Open **ServerRoom**, run **CYBERTRACE > Apply Server Room Characters**, Ctrl+S.
+In the Console: `CYBERTRACE: Attacker_Fighter OK`. Then Test Start Chapter 3 (or Set Up Full Game) and Play.

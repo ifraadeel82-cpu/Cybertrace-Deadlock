@@ -505,12 +505,21 @@ namespace Cybertrace.EditorTools
             GameObject player = GameObject.FindWithTag("Player");
             if (player != null && p.alexModel != null) CharacterSetupTool.AttachAlex(player, p.alexModel);
 
-            PlaceCharacter("Enemy_Attacker", p.attacker);
+            // The attacker: his own calm/guard controller (normal stance on the walk-in and while talking, fists up only in
+            // the fight). The boxing idle everywhere made his feet shuffle while he stood still.
+            CharacterSetupTool.PrepareMixamo();
+            GameObject attackerPrefab = p.attacker; // read before saving assets (that can unload the profile object)
+            bool hasAttacker = attackerPrefab != null;
+            GameObject fighter = AILabBuilder.FighterVariant(attackerPrefab, "Attacker_Fighter", "AC_AttackerCalm");
+            PlaceCharacter("Enemy_Attacker", fighter != null ? fighter : attackerPrefab);
             GameObject enemy = GameObject.Find("Enemy_Attacker");
+            if (enemy != null && fighter != null)
+                EditorUtil.SetRef(enemy.GetComponent<EnemyAI>(), "fallbackController",
+                    AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>("Assets/Animations/Controllers/AC_AttackerCalm.controller"));
             if (enemy != null)
             {
                 Transform temp = enemy.transform.Find("TempBody (replaced by the attacker model)");
-                if (temp != null) temp.gameObject.SetActive(p.attacker == null);
+                if (temp != null) temp.gameObject.SetActive(!hasAttacker);
             }
         }
 

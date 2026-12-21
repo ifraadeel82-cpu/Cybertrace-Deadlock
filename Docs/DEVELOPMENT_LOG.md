@@ -270,3 +270,8 @@ Tea set replaced by two PH_CoffeeCup on the CEO table; removed from meeting tabl
 User: the paper evidence (E02) was not visible or collectable. The Poly Haven desk top (0.79 m) was above the paper (0.765 m),
 so it was hidden inside the desk. Apply HQ Dressing now lifts Evidence_E02_Note onto the measured desk top, A4-sized paper,
 bigger pick-up box.
+
+## Step 7v: Chapter 3 attacker (2026-12-21)
+User: attacker jittered and his legs moved while standing (during the ambush dialogue). Same cause as Marcus (FightIdle everywhere).
+`ServerRoomBuilder.ApplyCharacters` now makes `Attacker_Fighter` with `AC_AttackerCalm` via the shared
+`AILabBuilder.FighterVariant(standing, name, controller)`; profile values read before asset saves.

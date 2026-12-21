@@ -572,11 +572,16 @@ namespace Cybertrace.EditorTools
             else if (p.marcusFighter != null && temp != null) Object.DestroyImmediate(temp.gameObject);
         }
 
-        private static GameObject FighterVariant(GameObject standing, string name)
+        private static GameObject FighterVariant(GameObject standing, string name) => FighterVariant(standing, name, "AC_Marcus");
+
+        /// <summary>
+        /// A fighter copy of a character prefab with its own controller (rebuilt each time, only this prefab uses it):
+        /// normal idle when walking/talking, fists up only in the fight. Used for Marcus (Ch5) and the attacker (Ch3).
+        /// </summary>
+        internal static GameObject FighterVariant(GameObject standing, string name, string controllerName)
         {
             if (standing == null) return null;
-            // His own controller (rebuilt each time, only this prefab uses it): normal idle when talking, fists only in the fight.
-            AnimatorController controller = CharacterSetupTool.BuildFighterController("AC_Marcus", true);
+            AnimatorController controller = CharacterSetupTool.BuildFighterController(controllerName, true);
 
             GameObject instance = (GameObject)PrefabUtility.InstantiatePrefab(standing);
             Animator animator = instance.GetComponentInChildren<Animator>();
