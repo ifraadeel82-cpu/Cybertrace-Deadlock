@@ -235,3 +235,6 @@ A: The sequencer saves, sets `ContinueFromSave`, and calls `SceneManager.LoadSce
 - **Animator.CrossFade**: switching Idle -> Talking -> Idle with a blend time, chosen from code (no transition arrows needed).
 - **Measuring instead of guessing**: `SeatSnap` reads the real hip bone position after the animation has run and moves the
   body so it lands on the seat, so any sitting clip / character size works.
+- **Foot IK on a state**: humanoid retargeting moves a clip to a body with different proportions; "Foot IK" corrects the legs so
+  the feet land where they did in the original clip (no splayed or crossed legs).
+- **1D blend tree pitfall**: a Speed value between idle (0) and walk (2.4) mixes both poses; good for short transitions, bad if held.

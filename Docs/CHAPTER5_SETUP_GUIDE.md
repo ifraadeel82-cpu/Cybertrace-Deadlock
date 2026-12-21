@@ -240,3 +240,14 @@ Ctrl+S. Then **Set Up Full Game** and Play.
 
 Steps: unzip `Step7x_Body_Cups_Sofa.zip` with **Replace** (includes Step 7w). Open **Headquarters**, run
 **CYBERTRACE > Apply HQ Dressing**, Ctrl+S. Then **Set Up Full Game** and Play.
+
+## T. Step 7y: natural walking legs
+
+- Walking characters (Marcus, the attacker) had tilted, splayed legs. Two causes, both fixed:
+  1. While turning or slowing down they played a **mix of the idle and the walk** (short shuffling steps, legs apart). Now they
+     turn on the spot with the idle, then walk with the full walk clip, at the speed the clip's own feet move (no sliding).
+  2. **Foot IK** is now on in every character controller: Mixamo clips are made for a different body than the Rocketbox people,
+     and Foot IK puts the feet where the clip's feet were, so the legs line up.
+
+Steps: unzip `Step7y_WalkingLegs.zip` with **Replace** (includes 7w and 7x). Run **Apply HQ Dressing** (Headquarters),
+**Apply Server Room Characters** (ServerRoom) and **Apply AI Lab Characters** (AILab), Ctrl+S after each. Then Set Up Full Game, Play.

@@ -289,3 +289,8 @@ User: Adrian's body stayed in the office for the whole game; cup behind the arch
 screenshots: cup past the table edge). ChapterSequencer hides `AdrianCross_BodySpot` for chapters > 1. Meeting/archive table props
 use requireHit and sit inside the table / in front of the screen. `PolishTool.TurnBackTo` turns the placed sofa so the side with
 more high vertices (backrest) faces the wall.
+
+## Step 7y: walking legs (2026-12-21)
+User: walking characters' legs tilted (Marcus entering the AI lab). EnemyAI.WalkTo no longer blends idle+walk (turn in place at
+Speed 0, then full walk); scripted walk speed taken from the walk clip's averageSpeed x humanScale. Foot IK (AnimatorState.iKOnFeet)
+on all states of AC_Marcus / AC_AttackerCalm / AC_NPC_Idle / Alex's controller.

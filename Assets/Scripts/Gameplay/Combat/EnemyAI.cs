@@ -95,6 +95,24 @@ namespace Cybertrace.Gameplay
             {
                 animator.applyRootMotion = false;                        // this script moves the body, not the clips
                 animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                MatchWalkSpeedToClip();
+            }
+        }
+
+        /// <summary>
+        /// Moves at exactly the speed the walk clip's feet move (its root motion), so the feet don't slide or skate.
+        /// Humanoid clip speeds are stored per "human scale", so they are multiplied by this character's size.
+        /// </summary>
+        private void MatchWalkSpeedToClip()
+        {
+            if (animator.runtimeAnimatorController == null) return;
+            foreach (AnimationClip clip in animator.runtimeAnimatorController.animationClips)
+            {
+                if (clip == null || !clip.name.ToLowerInvariant().Contains("walk")) continue;
+                Vector3 v = clip.averageSpeed;
+                float speed = new Vector2(v.x, v.z).magnitude * (animator.isHuman ? animator.humanScale : 1f);
+                if (speed > 0.8f && speed < 2.2f) scriptedWalkSpeed = speed; // ignore "In Place" walks (no root motion)
+                return;
             }
         }
 
@@ -122,7 +140,7 @@ namespace Cybertrace.Gameplay
             walking = true;
             Vector3 lastCheck = transform.position;
             float checkTime = -0.5f; // first check after 1 s (he may need to turn round first)
-            for (float timeout = 8f; timeout > 0f; timeout -= Time.deltaTime) // never wait forever if blocked
+            for (float timeout = 15f; timeout > 0f; timeout -= Time.deltaTime) // never wait forever if blocked
             {
                 Vector3 to = point - transform.position;
                 to.y = 0f;
@@ -140,14 +158,22 @@ namespace Cybertrace.Gameplay
                     checkTime = 0f;
                 }
 
-                // Slow down over the last half metre so he doesn't stop dead mid-stride.
-                // Turn first, then walk: no sliding sideways (or backwards) while he turns round.
-                float k = Mathf.Clamp01(distance / 0.5f);
+                // Turn on the spot first (standing idle), then walk with the FULL walk clip at the clip's own speed.
+                // In between values blended the idle and the walk: short shuffling steps with the legs splayed/tilted.
                 Turn(to);
-                float facing = Mathf.Clamp01(Vector3.Dot(transform.forward, to / distance) * 1.5f - 0.5f);
-                float pace = Mathf.Lerp(0.5f, 1f, k) * facing;
-                pendingMove = to / distance * scriptedWalkSpeed * pace;
-                SetSpeed(walkAnimValue * Mathf.Max(pace, facing < 1f ? 0.35f : 0f));
+                float facing = Vector3.Dot(transform.forward, to / distance);
+                if (facing < 0.85f)
+                {
+                    pendingMove = Vector3.zero;
+                    SetSpeed(0f);
+                    lastCheck = transform.position; // turning on the spot is not "stuck"
+                    checkTime = -0.5f;
+                }
+                else
+                {
+                    pendingMove = to / distance * scriptedWalkSpeed;
+                    SetSpeed(walkAnimValue);
+                }
                 yield return null;
             }
             pendingMove = Vector3.zero;

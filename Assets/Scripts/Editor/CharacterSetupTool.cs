@@ -248,6 +248,7 @@ namespace Cybertrace.EditorTools
                 if (clip == null || clip == idleClip) continue;
                 sm.AddState("IdleVar" + (++n)).motion = clip;
             }
+            EnableFootIK(controller);
             EditorUtility.SetDirty(controller);
             AssetDatabase.SaveAssets();
             Debug.Log($"CYBERTRACE: AC_NPC_Idle ready. Idle: {(idleClip != null ? idleClip.name : "MISSING (Idle.fbx)")}, " +
@@ -344,10 +345,22 @@ namespace Cybertrace.EditorTools
         internal static void EnableIKPass(AnimatorController controller)
         {
             if (controller == null) return;
+            EnableFootIK(controller);
             AnimatorControllerLayer[] layers = controller.layers;
             if (layers.Length == 0 || layers[0].iKPass) return;
             layers[0].iKPass = true;
             controller.layers = layers; // layers is a copy: assign it back to save the change
+            EditorUtility.SetDirty(controller);
+        }
+
+        /// <summary>
+        /// "Foot IK" on every state: Mixamo clips are made for a different body than the Rocketbox people, and without it
+        /// the retargeted legs come out tilted / splayed. With it, Unity puts the feet where the clip's feet were.
+        /// </summary>
+        internal static void EnableFootIK(AnimatorController controller)
+        {
+            if (controller == null || controller.layers.Length == 0) return;
+            foreach (ChildAnimatorState c in controller.layers[0].stateMachine.states) c.state.iKOnFeet = true;
             EditorUtility.SetDirty(controller);
         }
 
