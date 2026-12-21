@@ -332,3 +332,10 @@ clipped; tables/photo frame; dark gunshot scene; Alex should speak for Adrian at
 - Ch5: fill lights + dark zones off for the final scene. EnemyAI walks only once facing the point (straight line).
 - Epilogue: step turns (no spin), Alex's farewell (DLG_Epilogue_Farewell, written by Claude at the user's request, Piper voice),
   face close-up, crane pull-out with the last message.
+
+## Step 10 — Android / phone controls (2026-12-21)
+- TouchControls (runtime, auto on phones): OnScreenStick + OnScreenButtons act as a virtual gamepad, so PlayerInputHandler's existing gamepad bindings drive the game. Three layouts: explore, fight (when CombatHUD shows), menu (when UIFocus is open).
+- TouchLookArea: finger drag on the right of the screen for looking. Full stick = run.
+- MobileSettings: render scale 0.8, 60 FPS, no sleep (phone builds only). CCTV wall cheaper on phones.
+- AndroidBuildTool menus: Apply Android Settings (IL2CPP, ARM64, landscape), Build APK, Build And Run.
+- Guide: Docs/ANDROID_GUIDE.md. Untested on a device.

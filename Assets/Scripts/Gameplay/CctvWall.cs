@@ -26,6 +26,11 @@ namespace Cybertrace.Gameplay
         {
             GameObject p = GameObject.FindWithTag("Player");
             if (p != null) player = p.transform;
+            if (Application.isMobilePlatform) // phones: smaller pictures, one camera per frame
+            {
+                resolution = new Vector2Int(256, 144);
+                camerasPerFrame = 1;
+            }
             int n = Mathf.Min(cameras.Length, screens.Length);
             for (int i = 0; i < n; i++)
             {

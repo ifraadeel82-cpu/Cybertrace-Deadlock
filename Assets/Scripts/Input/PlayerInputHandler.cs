@@ -29,7 +29,8 @@ namespace Cybertrace.Controls
         private InputAction[] gameplayActions;
 
         public Vector2 MoveInput => move.ReadValue<Vector2>();
-        public bool RunHeld => run.IsPressed();
+        /// <summary>Shift / stick click. On a phone: push the move stick all the way to run.</summary>
+        public bool RunHeld => run.IsPressed() || (TouchControls.Active && MoveInput.sqrMagnitude > 0.85f);
         public bool BlockHeld => block.IsPressed();
         public bool JumpPressedThisFrame => jump.WasPressedThisFrame();
         public bool InteractPressedThisFrame => interact.WasPressedThisFrame();
@@ -51,8 +52,9 @@ namespace Cybertrace.Controls
         {
             get
             {
-                Vector2 delta = lookMouse.ReadValue<Vector2>() * mouseSensitivity
-                              + lookStick.ReadValue<Vector2>() * stickSensitivity * Time.unscaledDeltaTime;
+                Vector2 delta = (TouchControls.Active ? Vector2.zero : lookMouse.ReadValue<Vector2>() * mouseSensitivity)
+                              + lookStick.ReadValue<Vector2>() * stickSensitivity * Time.unscaledDeltaTime
+                              + TouchLookArea.ConsumeDegrees(); // finger drag on a phone (TouchControls)
                 if (invertY) delta.y = -delta.y;
                 return delta;
             }

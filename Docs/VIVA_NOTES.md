@@ -260,3 +260,8 @@ A: The sequencer saves, sets `ContinueFromSave`, and calls `SceneManager.LoadSce
 - **Scrolling logs**: only the material's texture offset changes (`_BaseMap_ST`), stepped by whole lines like a terminal.
 - **Walking round a table**: line-vs-bounds test, then two corner waypoints. Simple path finding without a NavMesh.
 - **Animation selection**: choosing clips by strict rules matters: a wrong "sitting" clip made characters stand up and drink.
+
+## Step 10 — Phone controls
+- **Why a virtual gamepad?** Unity's On-Screen Stick/Button pretend to be a gamepad. Our input script already had gamepad bindings from day one, so touch needed no changes in movement, combat or UI code. This is the benefit of one input script (single responsibility).
+- **Why IL2CPP + ARM64?** Google Play requires 64-bit apps; IL2CPP turns C# into native C++ code for that.
+- **Why render scale 0.8?** Phones have small screens but weak GPUs: drawing fewer pixels keeps 60 FPS with little visible loss.

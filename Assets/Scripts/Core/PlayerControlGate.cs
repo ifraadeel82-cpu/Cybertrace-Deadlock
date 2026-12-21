@@ -25,8 +25,9 @@ namespace Cybertrace.Core
         private void Apply(bool anyMenuOpen)
         {
             if (input != null) input.SetGameplayEnabled(!anyMenuOpen);
-            Cursor.lockState = anyMenuOpen ? CursorLockMode.None : CursorLockMode.Locked;
-            Cursor.visible = anyMenuOpen;
+            bool freeCursor = anyMenuOpen || Cybertrace.Controls.TouchControls.Active; // phones: never lock
+            Cursor.lockState = freeCursor ? CursorLockMode.None : CursorLockMode.Locked;
+            Cursor.visible = freeCursor;
         }
     }
 }
