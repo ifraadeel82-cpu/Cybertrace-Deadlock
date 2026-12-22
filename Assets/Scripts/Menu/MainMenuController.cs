@@ -40,6 +40,11 @@ namespace Cybertrace.Menu
         /// <summary>The full intro plays once per launch; coming back from the game shows the menu straight away.</summary>
         private static bool introSeen;
 
+        // Unity's "Enter Play Mode Options" can keep static values between Play presses in the editor.
+        // Reset them, so every Play (and every game launch) starts with the full boot + intro again.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => introSeen = false;
+
         private static readonly Color Cyan = new Color(0.153f, 0.784f, 0.91f);
         private static readonly Color Red = new Color(0.847f, 0.235f, 0.27f);
         private static readonly Color White = new Color(0.92f, 0.95f, 0.98f);

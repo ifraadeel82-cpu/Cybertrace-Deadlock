@@ -20,6 +20,13 @@ namespace Cybertrace.Story
         /// <summary>Set by the main menu's Chapter Select (0 = none): start at this chapter.</summary>
         public static int RequestedChapter;
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            ContinueFromSave = false;
+            RequestedChapter = 0;
+        }
+
         [SerializeField] private ChapterDirector[] chapters = new ChapterDirector[0];
         [Tooltip("Testing: start at this chapter number (0 = normal: first chapter in this scene, or the save when continuing).")]
         [SerializeField] private int testStartChapter = 0;

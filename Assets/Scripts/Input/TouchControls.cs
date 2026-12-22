@@ -28,6 +28,13 @@ namespace Cybertrace.Controls
         /// <summary>Hide every touch button (main menu, loading screen): those screens are tapped directly.</summary>
         public static bool Suppressed { get; set; }
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            Active = false;
+            Suppressed = false;
+        }
+
         private GameObject explore, fight, menu, always;
         private static Sprite circle;
 

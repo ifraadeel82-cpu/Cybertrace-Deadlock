@@ -16,6 +16,9 @@ namespace Cybertrace.UI
         public static bool IsLoading => instance != null;
         private static LoadingScreen instance;
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => instance = null;
+
         private static readonly string[] Status =
         {
             "DECRYPTING EVIDENCE VAULT",

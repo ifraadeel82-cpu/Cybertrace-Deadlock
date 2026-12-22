@@ -348,3 +348,4 @@ clipped; tables/photo frame; dark gunshot scene; Alex should speak for Adrian at
 - LoadingScreen (LoadSceneAsync) used for every scene change; Pause > Main Menu; THE END returns to the menu.
 - SaveSystem remembers furthest chapter + all evidence ever found (PlayerPrefs) for Chapter Select / Archive. GameSettings (volumes, look speed, invert).
 - Untested in Unity.
+- 11b: intro boot/log screen only showed on the first Play: static introSeen survived between Play presses (Enter Play Mode Options, no domain reload). Statics now reset at SubsystemRegistration.
