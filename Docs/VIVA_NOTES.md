@@ -277,4 +277,7 @@ A: The sequencer saves, sets `ContinueFromSave`, and calls `SceneManager.LoadSce
 ## Step 12 — Difficulty and emotion
 - **Game balance through data:** fight difficulty is a handful of numbers on EnemyAI (damage taken, block chance, combo chance, aggression), so it can be tuned in the Inspector without code changes.
 - **Randomness:** `Random.value < guardChance` makes the enemy less predictable; the player has to read wind-ups instead of spamming punches.
-- **Audio-visual storytelling:** the alert combines UI (flashing edges), sound (siren) and lighting (red light) to create urgency; the farewell uses music, rain, slower voice and desaturation (post-processing Volume weight) to create sadness.
+- **Audio-visual storytelling:** the alert combines UI (flashing edges), sound (siren) and lighting (red light) to create urgency; the farewell uses music, slower voice and desaturation (post-processing Volume weight) to create sadness.
+
+**Q: How do you stop a character losing its animation in a cutscene?**
+A: Animator culling mode AlwaysAnimate (Unity can stop animating characters it thinks are off-screen), and a watchdog coroutine that checks every frame that a clip is playing; if not, `Animator.Rebind()` restarts it.

@@ -8,68 +8,13 @@ namespace Cybertrace.Story
 {
     /// <summary>
     /// The mood of Alex's farewell (added at runtime by EpilogueDirector, nothing to set up):
-    /// night rain around the camera with its sound, a soft sad piano, and the picture slowly losing its colour.
-    /// Sounds are in Assets/Resources/Audio (CC0, see Assets/Audio/LICENSE.txt).
+    /// a soft sad piano and the picture slowly losing its colour (no rain: the user asked for none).
+    /// The music is in Assets/Resources/Audio (CC0, see Assets/Audio/LICENSE.txt).
     /// </summary>
     public class EpilogueMood : MonoBehaviour
     {
-        private AudioSource music, rain;
-        private ParticleSystem drops;
+        private AudioSource music;
         private Volume grade;
-        private Transform follow;
-
-        public void StartRain()
-        {
-            Camera cam = Camera.main;
-            follow = cam != null ? cam.transform : null;
-
-            rain = gameObject.AddComponent<AudioSource>();
-            rain.clip = Resources.Load<AudioClip>("Audio/rain_city_loop");
-            rain.loop = true;
-            rain.spatialBlend = 0f;
-            rain.volume = 0f;
-            if (rain.clip != null) { rain.Play(); StartCoroutine(Fade(rain, 0.55f, 3f)); }
-
-            GameObject go = new GameObject("Epilogue_Rain");
-            go.transform.SetParent(transform, false);
-            go.transform.rotation = Quaternion.Euler(90f, 0f, 0f); // emit downwards
-            drops = go.AddComponent<ParticleSystem>();
-            drops.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-            var main = drops.main;
-            main.loop = true;
-            main.startLifetime = 1.1f;
-            main.startSpeed = 13f;
-            main.startSize = 0.018f;
-            main.startColor = new Color(0.75f, 0.8f, 0.9f, 0.32f);
-            main.maxParticles = Application.isMobilePlatform ? 700 : 1800;
-            main.simulationSpace = ParticleSystemSimulationSpace.World;
-            var emission = drops.emission;
-            emission.rateOverTime = Application.isMobilePlatform ? 550 : 1400;
-            var shape = drops.shape;
-            shape.shapeType = ParticleSystemShapeType.Box;
-            shape.scale = new Vector3(18f, 18f, 0.2f);
-            ParticleSystemRenderer r = go.GetComponent<ParticleSystemRenderer>();
-            r.renderMode = ParticleSystemRenderMode.Stretch;
-            r.velocityScale = 0.035f;
-            r.lengthScale = 1f;
-            r.shadowCastingMode = ShadowCastingMode.Off;
-            Shader shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
-            if (shader != null)
-            {
-                Material m = new Material(shader);
-                m.SetFloat("_Surface", 1f);
-                m.SetFloat("_Blend", 0f);
-                m.SetOverrideTag("RenderType", "Transparent");
-                m.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
-                m.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
-                m.SetFloat("_ZWrite", 0f);
-                m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-                m.renderQueue = (int)RenderQueue.Transparent;
-                m.SetColor("_BaseColor", Color.white);
-                r.sharedMaterial = m;
-            }
-            drops.Play();
-        }
 
         /// <summary>The sad piano, fading in (the game's mood music is switched off first).</summary>
         public void StartMusic(float volume = 0.6f, float seconds = 4f)
@@ -107,12 +52,6 @@ namespace Cybertrace.Story
         public void FadeOutAll(float seconds)
         {
             if (music != null) StartCoroutine(Fade(music, 0f, seconds));
-            if (rain != null) StartCoroutine(Fade(rain, 0f, seconds));
-        }
-
-        private void LateUpdate()
-        {
-            if (drops != null && follow != null) drops.transform.position = follow.position + Vector3.up * 7f;
         }
 
         private IEnumerator Weight(float seconds)

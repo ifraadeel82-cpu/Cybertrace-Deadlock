@@ -54,6 +54,7 @@ namespace Cybertrace.Story
             // Third person, so Alex's body is drawn.
             cameraManager.SetView(ViewMode.ThirdPerson);
             Transform alex = playerMovement.transform;
+            StartCoroutine(KeepAlexAnimated(alex.GetComponentInChildren<Animator>()));
             Vector3 exitDir = Vector3.back;     // the doors are behind him (-Z)
             Vector3 buildingDir = Vector3.forward;
 
@@ -75,10 +76,9 @@ namespace Cybertrace.Story
             yield return StepTurn(exitDir, 1.4f);
             yield return new WaitForSecondsRealtime(0.6f);
 
-            // 3. Outside: the camera waits at the entrance, police lights, and he walks out into the night (and the rain).
+            // 3. Outside: the camera waits at the entrance, police lights, and he walks out into the night.
             yield return ScreenFader.Instance.FadeOut(0.8f);
             EpilogueMood mood = gameObject.AddComponent<EpilogueMood>();
-            mood.StartRain();
             if (closeUp != null) Destroy(closeUp.gameObject);
             Vector3 camStartPos = cinematicCamera.transform.position;
             Quaternion camStartRot = cinematicCamera.transform.rotation;
@@ -198,6 +198,39 @@ namespace Cybertrace.Story
                 StartCoroutine(Crane(cam, from, Vector3.Lerp(from, head, 0.28f), head, head, 8f));
             }
             return cam;
+        }
+
+        /// <summary>
+        /// Safety net for the whole epilogue: Alex must always be animated (user saw him lose his animation now and then).
+        /// Clears leftover fight/seat states, keeps the Animator on, and restarts it if no animation is playing.
+        /// </summary>
+        private IEnumerator KeepAlexAnimated(Animator a)
+        {
+            if (a == null) yield break;
+            a.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            foreach (Behaviour b in a.GetComponents<Behaviour>())
+                if (b is AimPose || b is PoseFreezer) b.enabled = false; // leftovers from the Chapter 5 ending
+            foreach (AnimatorControllerParameter p in a.parameters)
+                if (p.type == AnimatorControllerParameterType.Bool && (p.name == "Seated" || p.name == "Block" || p.name == "KnockedOut" || p.name == "Guard"))
+                    a.SetBool(p.name, false);
+            float noClip = 0f;
+            while (true)
+            {
+                if (a == null) yield break;
+                if (!a.enabled) { a.enabled = true; Debug.LogWarning("CYBERTRACE: Alex's Animator was switched off in the epilogue: switched back on."); }
+                if (a.speed < 0.5f) a.speed = 1f;
+                bool playing = a.runtimeAnimatorController != null && (a.GetCurrentAnimatorClipInfoCount(0) > 0 || a.IsInTransition(0));
+                noClip = playing ? 0f : noClip + Time.unscaledDeltaTime;
+                if (noClip > 0.25f)
+                {
+                    Debug.LogWarning("CYBERTRACE: Alex had no animation playing in the epilogue (state " +
+                                     a.GetCurrentAnimatorStateInfo(0).fullPathHash + "): restarted his Animator.");
+                    a.Rebind();
+                    a.Update(0f);
+                    noClip = 0f;
+                }
+                yield return null;
+            }
         }
 
         private static Vector3 Head(Transform alex)
