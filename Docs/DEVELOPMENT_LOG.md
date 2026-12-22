@@ -349,3 +349,8 @@ clipped; tables/photo frame; dark gunshot scene; Alex should speak for Adrian at
 - SaveSystem remembers furthest chapter + all evidence ever found (PlayerPrefs) for Chapter Select / Archive. GameSettings (volumes, look speed, invert).
 - Untested in Unity.
 - 11b: intro boot/log screen only showed on the first Play: static introSeen survived between Play presses (Enter Play Mode Options, no domain reload). Statics now reset at SubsystemRegistration.
+
+## Step 12 — Harder fights, breach alert, emotional farewell (2026-12-22)
+- User: Ch3 attacker and Ch5 Marcus lose health too fast. EnemyAI "Challenge" fields (new fields, so existing scenes get the defaults): takes 55% damage, blocks 30% of punches then counters, 45% chance to power through a hit while winding up, 35% combo punch, +30% damage, attacks 1.5x as often.
+- User: Ch2 server warning should be a real alert with emergency sound. BreachAlertUI: full-screen red flashing edges, shaking SECURITY ALERT panel, intrusion log lines, siren (ProceduralAudio.Alarm), red pulsing light in the room, music ducked.
+- User: more emotion in Alex's goodbye. EpilogueMood: rain + city rain sound outside, sad piano (CC0 Freesound 330599), colour drains from the picture; farewell lines re-voiced slower/softer (Piper length 1.25, light echo); each line gets its own shot (face, push-in, over the shoulder up at the building, very close for the last goodbye) with pauses. Story lines unchanged.

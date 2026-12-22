@@ -67,6 +67,14 @@ def spoken(text):
     return text.replace("\n", " ").strip()
 
 
+# Lines that need a softer, slower, more emotional delivery (per dialogue asset).
+EMOTIONAL = {
+    "DLG_Epilogue_Farewell": {"length_scale": 1.25, "noise_scale": 0.75, "noise_w_scale": 1.0, "sentence_silence": 0.45,
+                              "chain": "highpass=f=80,equalizer=f=3500:t=q:w=1:g=-3,aecho=0.8:0.6:45|70:0.10|0.06,",
+                              "loudness": -18},
+}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", required=True)
@@ -89,15 +97,21 @@ def main():
         if os.path.exists(path) and not args.force:
             skipped += 1; continue
         c = cast[speaker]
-        cfg = SynthesisConfig(speaker_id=c["speaker"], length_scale=c.get("speed", 1.0))
+        emo = EMOTIONAL.get(dialogue)
+        if emo:
+            cfg = SynthesisConfig(speaker_id=c["speaker"], length_scale=c.get("speed", 1.0) * emo["length_scale"],
+                                  noise_scale=emo["noise_scale"], noise_w_scale=emo["noise_w_scale"],
+                                  sentence_silence=emo["sentence_silence"])
+        else:
+            cfg = SynthesisConfig(speaker_id=c["speaker"], length_scale=c.get("speed", 1.0))
         with tempfile.TemporaryDirectory() as tmp:
             wav = os.path.join(tmp, "line.wav")
             with wave.open(wav, "wb") as w:
                 voice.synthesize_wav(say, w, syn_config=cfg)
-            chain = "highpass=f=80,"
+            chain = emo["chain"] if emo else "highpass=f=80,"
             if c.get("radio"):
                 chain += "highpass=f=350,lowpass=f=3200,acrusher=bits=10:mix=0.25,"
-            chain += "adelay=60,apad=pad_dur=0.25,loudnorm=I=-16:TP=-1.5:LRA=7"
+            chain += "adelay=60,apad=pad_dur=0.25,loudnorm=I=%d:TP=-1.5:LRA=7" % (emo["loudness"] if emo else -16)
             subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", wav, "-af", chain,
                             "-ar", "44100", "-ac", "1", "-c:a", "libvorbis", "-q:a", "5", path], check=True)
         made += 1

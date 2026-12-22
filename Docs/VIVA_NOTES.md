@@ -273,3 +273,8 @@ A: The sequencer saves, sets `ContinueFromSave`, and calls `SceneManager.LoadSce
 - **Coroutines:** the intro is one coroutine (a timeline of waits, fades and camera moves); skipping = StopAllCoroutines + jump to the final state.
 - **Render to texture:** the CCTV pictures were taken by an editor script with a camera rendering into a RenderTexture, then saved as PNG.
 - **Post-processing (URP Volume):** bloom, film grain, vignette, chromatic aberration, depth of field give the cinematic look.
+
+## Step 12 — Difficulty and emotion
+- **Game balance through data:** fight difficulty is a handful of numbers on EnemyAI (damage taken, block chance, combo chance, aggression), so it can be tuned in the Inspector without code changes.
+- **Randomness:** `Random.value < guardChance` makes the enemy less predictable; the player has to read wind-ups instead of spamming punches.
+- **Audio-visual storytelling:** the alert combines UI (flashing edges), sound (siren) and lighting (red light) to create urgency; the farewell uses music, rain, slower voice and desaturation (post-processing Volume weight) to create sadness.

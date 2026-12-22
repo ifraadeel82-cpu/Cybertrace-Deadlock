@@ -40,6 +40,20 @@ namespace Cybertrace.Gameplay
         [SerializeField] private float recover = 0.5f;
         [SerializeField] private Vector2 pauseBetweenAttacks = new Vector2(0.6f, 1.4f);
 
+        [Header("Challenge (Step 12: fights were too easy)")]
+        [Tooltip("Share of Alex's punch damage he really takes (0.55 = about twice as many punches to win).")]
+        [SerializeField, Range(0.2f, 1f)] private float damageTakenScale = 0.55f;
+        [Tooltip("Chance he blocks a punch (takes only a little damage, no stagger, then hits back fast).")]
+        [SerializeField, Range(0f, 0.8f)] private float guardChance = 0.3f;
+        [Tooltip("Chance a punch can NOT interrupt his wind-up (he powers through).")]
+        [SerializeField, Range(0f, 1f)] private float powerThroughChance = 0.45f;
+        [Tooltip("Chance of a quick second punch right after the first.")]
+        [SerializeField, Range(0f, 1f)] private float comboChance = 0.35f;
+        [Tooltip("Multiplies his punch damage.")]
+        [SerializeField] private float damageDealtScale = 1.3f;
+        [Tooltip("Divides the pause between attacks (1.5 = attacks 50% more often).")]
+        [SerializeField] private float aggression = 1.5f;
+
         [Header("Reactions")]
         [SerializeField] private float staggerSeconds = 0.45f;
         [Tooltip("This many hits in a row makes the enemy back off.")]
@@ -317,10 +331,28 @@ namespace Cybertrace.Gameplay
             Vector3 toPlayer = player.position - transform.position;
             toPlayer.y = 0f;
             if (toPlayer.magnitude <= attackRange + 0.3f && Vector3.Angle(transform.forward, toPlayer) < 70f && playerHittable != null)
-                playerHittable.ReceiveHit(damage, transform);
+                playerHittable.ReceiveHit(damage * damageDealtScale, transform);
+
+            // Sometimes a fast follow-up punch (combo).
+            if (UnityEngine.Random.value < comboChance && playerHealth != null && !playerHealth.IsDead)
+            {
+                yield return new WaitForSeconds(0.2f);
+                IsWindingUp = true;
+                Trigger("Punch");
+                for (float t = 0f; t < windup * 0.6f; t += Time.deltaTime)
+                {
+                    if (player != null) Turn(player.position - transform.position);
+                    yield return null;
+                }
+                IsWindingUp = false;
+                toPlayer = player.position - transform.position;
+                toPlayer.y = 0f;
+                if (toPlayer.magnitude <= attackRange + 0.3f && Vector3.Angle(transform.forward, toPlayer) < 70f && playerHittable != null)
+                    playerHittable.ReceiveHit(damage * damageDealtScale * 0.8f, transform);
+            }
 
             yield return new WaitForSeconds(recover);
-            nextAttackTime = Time.time + UnityEngine.Random.Range(pauseBetweenAttacks.x, pauseBetweenAttacks.y);
+            nextAttackTime = Time.time + UnityEngine.Random.Range(pauseBetweenAttacks.x, pauseBetweenAttacks.y) / Mathf.Max(0.5f, aggression);
             action = null;
             SetState(State.Approach);
         }
@@ -330,10 +362,22 @@ namespace Cybertrace.Gameplay
         {
             if (CurrentState == State.Down || CurrentState == State.Scripted || health.IsDead) return false;
 
+            // He blocks some punches (not while winding up a punch himself): little damage, then a quick counter.
+            if (CurrentState != State.Attack && CurrentState != State.Stagger && UnityEngine.Random.value < guardChance)
+            {
+                health.TakeDamage(amount * damageTakenScale * 0.2f);
+                if (health.IsDead) return true;
+                nextAttackTime = Mathf.Min(nextAttackTime, Time.time + 0.15f);
+                return false; // Alex hears the "blocked" sound
+            }
+
             hitStreak = Time.time - lastHitTime < 2f ? hitStreak + 1 : 1;
             lastHitTime = Time.time;
-            health.TakeDamage(amount);
+            health.TakeDamage(amount * damageTakenScale);
             if (health.IsDead) return true; // OnDied takes over
+
+            // Winding up a punch: sometimes he powers through Alex's hit and still throws it.
+            if (IsWindingUp && UnityEngine.Random.value < powerThroughChance) return true;
 
             StopAction(); // a hit interrupts the wind-up: being aggressive pays off
             action = StartCoroutine(hitStreak >= hitsBeforeRetreat ? Retreat(attacker) : Stagger());

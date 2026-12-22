@@ -38,3 +38,9 @@ Speaker ids per character: Tools/VoiceGen/voices.json.
 SFX/sfx_gunshot.wav (Chapter 5 ending, shown on screen since Step 7m). CC0, downloaded 2026-12-19 as a Freesound
 high-quality preview: "Small pistol gunshot indoors" by acidsnowflake, https://freesound.org/s/402789/
 Edited: trimmed to one shot with its room tail, short fade-out, peak limiter, 44.1 kHz mono WAV.
+
+Resources/Audio/music_farewell.ogg (epilogue farewell, Step 12; in Assets/Resources so the game loads it by name). CC0, downloaded 2026-12-22 as a Freesound high-quality preview:
+  "The sad piano" by Dasgoat, https://freesound.org/s/330599/  Edited: loudness -20 LUFS, 1.5 s fade-in.
+Resources/Audio/rain_city_loop.ogg (epilogue rain, Step 12). CC0, downloaded 2026-12-22 as a Freesound high-quality preview:
+  "City rain 001 [3am].wav" by eloquentsleep, https://freesound.org/s/174648/  Edited: 0:20-1:23 cut, 3 s crossfade
+  into a seamless 60 s loop, loudness -24 LUFS.

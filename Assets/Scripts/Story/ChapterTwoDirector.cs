@@ -170,10 +170,9 @@ namespace Cybertrace.Story
         {
             Objectives.Set("");
             yield return new WaitForSeconds(0.8f);
-            if (sfxSource != null && alertSound != null) sfxSource.PlayOneShot(alertSound);
-            NotificationUI.Instance.Show("<color=#DB3845>SECURITY ALERT</color>",
-                "Repeated unauthorised connections: Restricted Server Facility");
-            yield return new WaitForSeconds(2.5f);
+            // Crime-thriller moment: full-screen alert, siren, the room flashes red.
+            yield return BreachAlertUI.Play("UNAUTHORISED ACCESS ATTEMPT", "TARGET: RESTRICTED SERVER FACILITY", 4.5f, alertSound);
+            yield return new WaitForSeconds(0.4f);
             yield return DialogueUI.Instance.PlayAndWait(endingDialogue);
 
             UIFocus.Open(this);

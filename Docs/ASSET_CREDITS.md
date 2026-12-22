@@ -39,5 +39,6 @@
 | Alarm siren, punch, block, whoosh | Generated in code (`ProceduralAudio.cs`) | Our own |
 | Main menu art: title logo, evidence board, case file, photos, city skyline, CCTV overlays, laptop screen; menu sounds (boot blip, glitch, breach alarm, title hit, menu clicks) | Made for this project (`Tools/MenuArt/make_menu_art.py`); CCTV stills rendered from our Headquarters scene | Project |
 | Fonts: Rajdhani (menu text), Share Tech Mono (terminal text), Saira (title logo picture) | Indian Type Foundry; Carrois Apostrophe; Omnibus-Type, via Google Fonts (github.com/google/fonts) | SIL Open Font License 1.1 (Assets/Resources/Fonts/OFL_*.txt, Tools/MenuArt/OFL_Saira.txt) |
+| Farewell piano "The sad piano" (Dasgoat, freesound.org/s/330599) and city rain ambience "City rain 001 [3am]" (eloquentsleep, freesound.org/s/174648) | Freesound | CC0 |
 
 Details and checksums: the `LICENSE.txt` in each asset folder.

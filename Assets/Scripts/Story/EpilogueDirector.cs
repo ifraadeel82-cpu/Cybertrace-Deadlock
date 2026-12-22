@@ -75,8 +75,10 @@ namespace Cybertrace.Story
             yield return StepTurn(exitDir, 1.4f);
             yield return new WaitForSecondsRealtime(0.6f);
 
-            // 3. Outside: the camera waits at the entrance, police lights, and he walks out into the night.
+            // 3. Outside: the camera waits at the entrance, police lights, and he walks out into the night (and the rain).
             yield return ScreenFader.Instance.FadeOut(0.8f);
+            EpilogueMood mood = gameObject.AddComponent<EpilogueMood>();
+            mood.StartRain();
             if (closeUp != null) Destroy(closeUp.gameObject);
             Vector3 camStartPos = cinematicCamera.transform.position;
             Quaternion camStartRot = cinematicCamera.transform.rotation;
@@ -91,15 +93,27 @@ namespace Cybertrace.Story
 
             // 4. He stops, and turns back to look at the building one last time.
             yield return new WaitForSecondsRealtime(0.8f);
+            mood.StartMusic();                            // the sad piano starts as he turns back
             yield return StepTurn(buildingDir, 1.2f);
             yield return new WaitForSecondsRealtime(1.2f);
             StopCoroutine(push);
 
-            // 5. His words for Adrian (close on his face, the building's lights in front of him).
+            // 5. His words for Adrian: slow, with long pauses, a different shot for each line, colour draining away.
             CinemachineCamera shot = MakeShot("Epilogue_Face", FaceShotPosition(alex), Head(alex));
-            yield return new WaitForSecondsRealtime(1.5f);
-            if (farewell != null) yield return DialogueUI.Instance.PlayAndWait(farewell);
-            yield return new WaitForSecondsRealtime(1.5f);
+            mood.StartGrade(14f);
+            yield return new WaitForSecondsRealtime(2.2f);   // silence first: he can't find the words
+            if (farewell != null && farewell.lines != null)
+            {
+                for (int i = 0; i < farewell.lines.Length; i++)
+                {
+                    shot = FarewellShot(shot, i, farewell.lines.Length, alex, buildingDir);
+                    DialogueData one = ScriptableObject.CreateInstance<DialogueData>();
+                    one.lines = new[] { farewell.lines[i] };
+                    yield return DialogueUI.Instance.PlayAndWait(one);
+                    Destroy(one);
+                    yield return new WaitForSecondsRealtime(i == farewell.lines.Length - 1 ? 2.8f : 1.3f);
+                }
+            }
 
             // 6. The camera slowly pulls away and up: Alex, small, alone in front of NEXUS at night.
             Vector3 craneStart = alex.position - buildingDir * 1.7f + alex.right * 0.5f + Vector3.up * 1.75f;
@@ -115,7 +129,8 @@ namespace Cybertrace.Story
             if (phoneSound != null) AudioSource.PlayClipAtPoint(phoneSound, playerMovement.transform.position + Vector3.up, 0.8f);
             NotificationUI.Instance.Show(senderTitle, senderMessage);
             yield return new WaitForSecondsRealtime(5.5f);
-            yield return ScreenFader.Instance.FadeOut(2f);
+            mood.FadeOutAll(3f);
+            yield return ScreenFader.Instance.FadeOut(2.5f);
             StopCoroutine(crane);
 
             // The screen turns black.
@@ -150,6 +165,39 @@ namespace Cybertrace.Story
             playerMovement.SetScriptedMove(Vector2.zero);
             yield return new WaitForSeconds(0.35f);
             playerMovement.ClearScriptedMove();
+        }
+
+        /// <summary>
+        /// The camera for each farewell line: his face; a slow push closer; over his shoulder looking up at the
+        /// building where Adrian worked; then very close on his face for the last goodbye.
+        /// </summary>
+        private CinemachineCamera FarewellShot(CinemachineCamera current, int line, int count, Transform alex, Vector3 buildingDir)
+        {
+            Vector3 head = Head(alex);
+            bool last = line == count - 1;
+            if (line == 0) return current;
+            if (current != null) Destroy(current.gameObject);
+            CinemachineCamera cam;
+            if (last)
+            {
+                Vector3 pos = head + alex.forward * 0.8f - alex.right * 0.12f - Vector3.up * 0.04f;
+                cam = MakeShot("Epilogue_Goodbye", pos, head);
+                StartCoroutine(Crane(cam, pos, head + alex.forward * 0.62f - alex.right * 0.1f - Vector3.up * 0.05f, head, head, 7f));
+            }
+            else if (line == count - 2 && count >= 3)
+            {
+                Vector3 pos = alex.position - buildingDir * 1.0f + alex.right * 0.5f + Vector3.up * 1.25f;
+                Vector3 look = alex.position + buildingDir * 8f + Vector3.up * 5.5f;
+                cam = MakeShot("Epilogue_Building", pos, look);
+                StartCoroutine(Crane(cam, pos, pos + Vector3.up * 0.25f, look, look + Vector3.up * 1.5f, 7f));
+            }
+            else
+            {
+                Vector3 from = FaceShotPosition(alex);
+                cam = MakeShot("Epilogue_PushIn", from, head);
+                StartCoroutine(Crane(cam, from, Vector3.Lerp(from, head, 0.28f), head, head, 8f));
+            }
+            return cam;
         }
 
         private static Vector3 Head(Transform alex)
