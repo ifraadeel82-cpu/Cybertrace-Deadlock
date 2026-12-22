@@ -35,7 +35,7 @@ Follow in order. Total: about 1–2 hours, mostly downloads and the lighting bak
 - After step C1, run **CYBERTRACE > Install Environment Assets (Textures, Sky, Audio)**. See `Docs/ENVIRONMENT_ASSETS.md`.
 
 ## C. Build the level
-1. **CYBERTRACE > Build Headquarters (Chapters 1-2)**. The **HQ_Dressing** profile gets selected in the Inspector.
+1. **CYBERTRACE > Build Headquarters (Chapters 1, 2, 4)**. The **HQ_Dressing** profile gets selected in the Inspector.
 2. Run **CYBERTRACE > Install Environment Assets** (fills materials, sky and sounds). Then fill the profile's furniture slots: drag in furniture prefabs (desk, chairs, sofa, plants, monitor, bookshelf...). Leave empty anything you don't have.
 3. Run **CYBERTRACE > Apply HQ Dressing** to place the furniture.
 4. Characters: select each Rocketbox model (the `.fbx` in its folder) in the Project window, then use:

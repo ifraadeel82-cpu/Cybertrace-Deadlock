@@ -13,6 +13,9 @@ namespace Cybertrace.UI
     {
         public static CombatHUD Instance { get; private set; }
 
+        /// <summary>True while the fight health bars are on screen (touch controls switch to fight buttons).</summary>
+        public bool IsShowing => root != null && root.activeSelf;
+
         private GameObject root;
         private RectTransform playerFill, enemyFill;
         private Text enemyLabel, warningText;

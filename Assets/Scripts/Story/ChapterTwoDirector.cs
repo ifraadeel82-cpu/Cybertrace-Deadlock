@@ -70,6 +70,7 @@ namespace Cybertrace.Story
         public override IEnumerator Run(bool startedFromSave)
         {
             ComputerUI.PuzzleRequested += OnPuzzleRequested;
+            MusicManager.SetBase(MusicMood.Calm);
 
             // ---- Title card, then fade in
             UIFocus.Open(this);
@@ -82,33 +83,35 @@ namespace Cybertrace.Story
             UIFocus.Close(this);
 
             // ---- 1. Ethan refuses
-            Objectives.Set("Visit the IT department and look into the altered access records.");
+            Objectives.Set("Visit the IT department and look into the altered access records.", "NPC_Ethan");
             ethan.SetAction("Talk to", "Ethan Cole", () => StartCoroutine(Talk(ethanRefuses, FlagEthanRefused)));
             yield return WaitForFlag(FlagEthanRefused);
 
             // ---- 2. Show him the right evidence
-            Objectives.Set("Convince Ethan: show him what Adrian left behind.");
+            Objectives.Set("Convince Ethan: show him what Adrian left behind.", "NPC_Ethan");
             ethan.SetAction("Show evidence to", "Ethan", AskForEvidence);
             yield return WaitForFlag(FlagEthanAgreed);
+            MusicManager.SetBase(MusicMood.Investigation);
             ethan.SetAction("Talk to", "Ethan", () => DialogueUI.Instance.Play(ethanHint));
 
             // ---- 3. Caesar cipher on Ethan's workstation
-            Objectives.Set("Decode the encrypted note on Ethan's workstation.");
+            Objectives.Set("Decode the encrypted note on Ethan's workstation.", "EthanWorkstation (E06)");
             yield return WaitForFlag(ComputerUI.SolvedFlag(PuzzleCaesar));
 
             // ---- 4. Login log analysis
-            Objectives.Set("Read the decrypted email, then analyse the admin login records.");
+            Objectives.Set("Read the decrypted email, then analyse the admin login records.", "EthanWorkstation (E06)");
             yield return WaitForFlag(ComputerUI.SolvedFlag(PuzzleLogs));
 
             // ---- 5. Research office
             while (UIFocus.IsAnyOpen) yield return null;
             StoryFlags.Set(FlagResearchUnlocked);
-            Objectives.Set("Search the research office computer for the deleted DEADLOCK files.");
+            Objectives.Set("Search the research office computer for the deleted DEADLOCK files.", "Door_ResearchOffice", "ResearchTerminal");
             yield return WaitForFlag(FlagIntrusion);
+            MusicManager.Push(this, MusicMood.Tension); // the hacker's message, until the chapter ends
             while (UIFocus.IsAnyOpen) yield return null;
 
             // ---- 6. Confront Ethan
-            Objectives.Set("Ask Ethan what he knows about the DEADLOCK modifications.");
+            Objectives.Set("Ask Ethan what he knows about the DEADLOCK modifications.", "NPC_Ethan");
             ethan.SetAction("Talk to", "Ethan Cole", () => StartCoroutine(Talk(ethanNervous, FlagConfronted)));
             yield return WaitForFlag(FlagConfronted);
             ethan.ClearAction();
@@ -167,13 +170,14 @@ namespace Cybertrace.Story
         {
             Objectives.Set("");
             yield return new WaitForSeconds(0.8f);
-            if (sfxSource != null && alertSound != null) sfxSource.PlayOneShot(alertSound);
-            NotificationUI.Instance.Show("<color=#DB3845>SECURITY ALERT</color>",
-                "Repeated unauthorised connections: Restricted Server Facility");
-            yield return new WaitForSeconds(2.5f);
+            // Crime-thriller moment: full-screen alert, siren, the room flashes red.
+            yield return BreachAlertUI.Play("UNAUTHORISED ACCESS ATTEMPT", "TARGET: RESTRICTED SERVER FACILITY", 4.5f, alertSound);
+            yield return new WaitForSeconds(0.4f);
             yield return DialogueUI.Instance.PlayAndWait(endingDialogue);
 
             UIFocus.Open(this);
+            MusicManager.Pop(this);
+            MusicManager.SetBase(MusicMood.Reveal);
             yield return ScreenFader.Instance.FadeOut(1.5f);
             CinematicTextUI.Instance.Show("CHAPTER 2 COMPLETE", "THE ENCRYPTED TRUTH", UITheme.Teal);
 

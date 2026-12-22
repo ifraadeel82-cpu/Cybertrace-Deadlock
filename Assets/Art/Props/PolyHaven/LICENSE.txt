@@ -1,0 +1,24 @@
+Poly Haven models (CC0 1.0, public domain: free for any use, credit not required)
+https://polyhaven.com/license
+
+Downloaded 2026-12-19 at 1k resolution (FBX + JPG colour / OpenGL normal / roughness maps).
+  tea_set_01           https://polyhaven.com/a/tea_set_01   (James Ray Cock, Rico Cilliers, Jurita Burger)
+  office_notepads      https://polyhaven.com/a/office_notepads   (Ulan Cabanilla)
+  stationery_supplies  https://polyhaven.com/a/stationery_supplies   (Mateusz Sadek)
+  binder_notebook      https://polyhaven.com/a/binder_notebook   (DaDrood)
+  wall_clock           https://polyhaven.com/a/wall_clock   (PierreB3D)
+  CoffeeCart_01        https://polyhaven.com/a/CoffeeCart_01   (Joe Seabuhr; cart, coffee mugs, props)
+  modern_arm_chair_01  https://polyhaven.com/a/modern_arm_chair_01   (Vibrant Nordic; PNG textures, legs + pillow)
+  service_pistol       https://polyhaven.com/a/service_pistol   (Mateusz Sadek; only the "a" pistol parts are used, Chapter 5 ending)
+  metal_office_desk    https://polyhaven.com/a/metal_office_desk   (Ulan Cabanilla; CEO office desk if the profile slot is empty)
+  sofa_02              https://polyhaven.com/a/sofa_02   (Kirill Sannikov; CEO office sofa if empty)
+  modern_coffee_table_01 https://polyhaven.com/a/modern_coffee_table_01   (Amin; CEO office coffee table if empty)
+  wooden_display_shelves_01 https://polyhaven.com/a/wooden_display_shelves_01   (James Ray Cock; CEO office shelves if empty)
+  drawer_cabinet       https://polyhaven.com/a/drawer_cabinet   (Ulan Cabanilla; CEO office cabinet if empty)
+  desk_lamp_arm_01     https://polyhaven.com/a/desk_lamp_arm_01   (Yann Kervran, Kuutti Siitonen; CEO desk lamp) [2026-12-21]
+  standing_picture_frame_01 https://polyhaven.com/a/standing_picture_frame_01   (James Ray Cock; photo frame on the CEO desk) [2026-12-21]
+  hanging_picture_frame_02 https://polyhaven.com/a/hanging_picture_frame_02   (James Ray Cock; wall art, CEO office + reception) [2026-12-21]
+  book_encyclopedia_set_01 https://polyhaven.com/a/book_encyclopedia_set_01   (John Malcolm; books on the CEO shelves) [2026-12-21]
+  potted_plant_01      https://polyhaven.com/a/potted_plant_01   (Rico Cilliers; floor plants; leaf alpha merged into the colour PNG) [2026-12-21]
+  potted_plant_04      https://polyhaven.com/a/potted_plant_04   (James Ray Cock; small desk plant) [2026-12-21]
+Materials (URP Lit) and prefabs are made by CYBERTRACE > Apply Polish (All Scenes) / Build AI Lab.

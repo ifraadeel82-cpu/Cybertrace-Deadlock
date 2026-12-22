@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
+using Cybertrace.Core;
 using Cybertrace.Gameplay;
 using Cybertrace.UI;
 
@@ -30,6 +31,8 @@ namespace Cybertrace.EditorTools
             if (manager == null) manager = new GameObject("GameSystems").AddComponent<EvidenceManager>();
             EditorUtil.SetRefArray(manager, "allEvidence", EditorUtil.FindAllAssets<EvidenceData>());
             if (manager.GetComponent<UIAudio>() == null) manager.gameObject.AddComponent<UIAudio>(); // UI click sounds
+            MusicInstaller.AddTo(); // situation-based music (MusicManager + mood tracks)
+            if (manager.GetComponent<PerformanceGuard>() == null) manager.gameObject.AddComponent<PerformanceGuard>(); // smooth frame rate
 
             if (Object.FindAnyObjectByType<JournalUI>() == null)
             {

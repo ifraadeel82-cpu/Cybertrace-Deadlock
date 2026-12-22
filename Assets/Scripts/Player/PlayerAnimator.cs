@@ -20,11 +20,31 @@ namespace Cybertrace.Player
 
         public void SetAnimator(Animator newAnimator) => animator = newAnimator;
 
+        /// <summary>Alex's Animator (on the character model, a child of the Player).</summary>
+        public Animator Animator => animator;
+
+        private void Start()
+        {
+            if (animator != null && animator.runtimeAnimatorController == null)
+                Debug.LogError("CYBERTRACE: Alex's model has no Animator Controller (he will stand in his model pose). " +
+                               "Run CYBERTRACE > Apply HQ Dressing in this scene (Apply Server Room / AI Lab Characters in those scenes), then Ctrl+S.");
+        }
+
         private void Update()
         {
             if (animator == null || movement == null) return;
-            animator.SetFloat(SpeedHash, movement.CurrentSpeed, speedDampTime, Time.deltaTime);
+            animator.SetFloat(SpeedHash, BlendSpeed(movement.CurrentSpeed), speedDampTime, Time.deltaTime);
             animator.SetBool(GroundedHash, movement.IsGrounded);
+        }
+
+        // The blend tree expects 2.5 = walk and 5 = run. Map the real speeds onto that, so changing
+        // walk/run speed in PlayerMovement never makes the feet slide or switches walk to jog.
+        private float BlendSpeed(float speed)
+        {
+            float walk = Mathf.Max(0.1f, movement.WalkSpeed);
+            float run = Mathf.Max(walk + 0.1f, movement.RunSpeed);
+            if (speed <= walk) return speed / walk * 2.5f;
+            return 2.5f + Mathf.Clamp01((speed - walk) / (run - walk)) * 2.5f;
         }
 
         /// <summary>Combat animations (Punch, Dodge, Hit triggers; Block, KnockedOut bools). Safe if missing.</summary>

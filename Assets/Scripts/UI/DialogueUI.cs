@@ -17,6 +17,12 @@ namespace Cybertrace.UI
         public static DialogueUI Instance { get; private set; }
 
         [SerializeField] private float charactersPerSecond = 45f;
+        [SerializeField, Range(0f, 1f)] private float voiceVolume = 1f;
+
+        private AudioSource voiceSource;
+        private LipSync lipSync;
+        private ConversationCamera conversationCamera;
+        private bool typing;
 
         private GameObject root;
         private Text speakerText, lineText;
@@ -25,12 +31,34 @@ namespace Cybertrace.UI
 
         public bool IsPlaying { get; private set; }
 
+        /// <summary>Fires with the speaker's name as each line starts (cutscenes use it to cut between camera shots).</summary>
+        public static event Action<string> LineStarted;
+
+        /// <summary>Who is saying the current line (null when no conversation is running). Read by NpcLife.</summary>
+        public static string CurrentSpeaker { get; private set; }
+
+        /// <summary>True while the current line is still being said (voice playing or text still typing).</summary>
+        public static bool Speaking => Instance != null && Instance.IsPlaying &&
+                                       (Instance.typing || (Instance.voiceSource != null && Instance.voiceSource.isPlaying));
+
         private void Awake()
         {
             Instance = this;
             UIFactory.Stretch((RectTransform)transform);
             BuildLayout();
             root.SetActive(false);
+
+            // 2D source for voice lines (not in the world, so it's never too quiet or too far).
+            voiceSource = gameObject.AddComponent<AudioSource>();
+            voiceSource.playOnAwake = false;
+            voiceSource.spatialBlend = 0f;
+            voiceSource.priority = 16;
+
+            // Mouths move with the voice (finds each speaker's jaw / mouth blend shape by itself).
+            lipSync = gameObject.AddComponent<LipSync>();
+            lipSync.Init(voiceSource, () => typing);
+            // Shot / reverse shot between Alex and whoever he is talking to.
+            conversationCamera = gameObject.AddComponent<ConversationCamera>();
         }
 
         private void Start()
@@ -42,6 +70,7 @@ namespace Cybertrace.UI
         {
             if (Instance == this) Instance = null;
             UIFocus.Close(this);
+            MusicManager.Duck(this, false);
         }
 
         public void Play(DialogueData dialogue, Action onComplete = null)
@@ -69,9 +98,13 @@ namespace Cybertrace.UI
             {
                 speakerText.text = line.speaker.ToUpper();
                 advanceRequested = false;
+                CurrentSpeaker = line.speaker;
+                LineStarted?.Invoke(line.speaker);
+                PlayVoice(line.voice);
 
                 // Typewriter: show one more character each step. A press shows the whole line.
                 float shown = 0f;
+                typing = true;
                 while (shown < line.text.Length)
                 {
                     if (AdvancePressed()) break;
@@ -80,16 +113,43 @@ namespace Cybertrace.UI
                     yield return null;
                 }
                 lineText.text = line.text;
+                typing = false;
                 yield return null;
 
-                while (!AdvancePressed()) yield return null;
+                while (!AdvancePressed())
+                {
+                    if (!voiceSource.isPlaying) MusicManager.Duck(this, false);
+                    yield return null;
+                }
                 yield return null;
             }
 
+            StopVoice();
+            typing = false;
+            CurrentSpeaker = null;
+            if (lipSync != null) lipSync.Stop();
+            if (conversationCamera != null) conversationCamera.End();
             root.SetActive(false);
             UIFocus.Close(this);
             IsPlaying = false;
             onComplete?.Invoke();
+        }
+
+        // Skipping a line cuts its voice; the next line starts its own clip.
+        private void PlayVoice(AudioClip clip)
+        {
+            voiceSource.Stop();
+            if (clip == null) { MusicManager.Duck(this, false); return; }
+            voiceSource.clip = clip;
+            voiceSource.volume = voiceVolume;
+            voiceSource.Play();
+            MusicManager.Duck(this, true);
+        }
+
+        private void StopVoice()
+        {
+            if (voiceSource != null) voiceSource.Stop();
+            MusicManager.Duck(this, false);
         }
 
         private bool AdvancePressed()

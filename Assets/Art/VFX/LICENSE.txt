@@ -1,0 +1,1 @@
+blood_pool.png: made by us (procedural, Python/NumPy script in the Step 7m commit). No third-party content.

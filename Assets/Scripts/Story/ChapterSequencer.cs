@@ -17,6 +17,16 @@ namespace Cybertrace.Story
         /// <summary>Set by the main menu's Continue button before loading the scene.</summary>
         public static bool ContinueFromSave;
 
+        /// <summary>Set by the main menu's Chapter Select (0 = none): start at this chapter.</summary>
+        public static int RequestedChapter;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            ContinueFromSave = false;
+            RequestedChapter = 0;
+        }
+
         [SerializeField] private ChapterDirector[] chapters = new ChapterDirector[0];
         [Tooltip("Testing: start at this chapter number (0 = normal: first chapter in this scene, or the save when continuing).")]
         [SerializeField] private int testStartChapter = 0;
@@ -33,10 +43,14 @@ namespace Cybertrace.Story
             SaveData save = SaveSystem.Load();
 
             // Default: the first chapter in this scene (1 in Headquarters, 3 in ServerRoom...).
+            // Coming from the previous scene (or Continue): always the save, so a Test Start Chapter left in this scene
+            // can never break the chapter-by-chapter play-through. Test Start Chapter only applies when you press Play here.
             int startChapter = chapters[0].ChapterNumber;
-            if (testStartChapter > 0) startChapter = testStartChapter;
+            if (RequestedChapter > 0) startChapter = RequestedChapter;
             else if (ContinueFromSave && save != null) startChapter = save.chapter;
+            else if (testStartChapter > 0) startChapter = testStartChapter;
             ContinueFromSave = false;
+            RequestedChapter = 0;
 
             startIndex = 0;
             for (int i = 0; i < chapters.Length; i++)
@@ -64,21 +78,41 @@ namespace Cybertrace.Story
             for (int i = startIndex; i < chapters.Length; i++)
             {
                 if (chapters[i] == null) continue;
+                ShowAdriansBody(chapters[i].ChapterNumber == 1);
+                DayCycle.Apply(chapters[i].ChapterNumber); // one day: morning -> night
                 yield return chapters[i].Run(fromSave && i == startIndex);
+
+                // This chapter continues in another scene (e.g. Chapter 2 -> ServerRoom)?
+                if (TryLoad(chapters[i].SceneAfter)) yield break;
             }
 
-            // Next scene (e.g. Headquarters -> ServerRoom): it continues from the save we just made.
-            if (!string.IsNullOrEmpty(nextSceneName) && Application.CanStreamedLevelBeLoaded(nextSceneName))
-            {
-                ContinueFromSave = true;
-                SceneManager.LoadScene(nextSceneName);
-                yield break;
-            }
+            // Next scene after the last chapter here: it continues from the save we just made.
+            if (TryLoad(nextSceneName)) yield break;
 
             // Nothing left yet.
             if (CinematicTextUI.Instance != null) CinematicTextUI.Instance.Hide();
             if (ScreenFader.Instance != null) yield return ScreenFader.Instance.FadeIn(1f);
             Objectives.Set("To be continued. Feel free to look around.");
+        }
+
+        private GameObject adriansBody;
+
+        /// <summary>
+        /// Adrian's body is only in his office during Chapter 1 (the crime scene). From Chapter 2 on it has been taken
+        /// away, so it is hidden (the crime tape stays: the office is still a sealed scene).
+        /// </summary>
+        private void ShowAdriansBody(bool show)
+        {
+            if (adriansBody == null) adriansBody = GameObject.Find("AdrianCross_BodySpot");
+            if (adriansBody != null) adriansBody.SetActive(show);
+        }
+
+        private static bool TryLoad(string sceneName)
+        {
+            if (string.IsNullOrEmpty(sceneName) || !Application.CanStreamedLevelBeLoaded(sceneName)) return false;
+            ContinueFromSave = true;
+            LoadingScreen.Load(sceneName); // "case file" loading screen while the next scene loads
+            return true;
         }
 
         private void MovePlayerTo(Transform point)

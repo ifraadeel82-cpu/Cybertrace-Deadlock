@@ -23,6 +23,9 @@ namespace Cybertrace.Cameras
         /// <summary>Left/right look angle in degrees. PlayerMovement uses it to move relative to the camera.</summary>
         public float Yaw => yaw;
 
+        /// <summary>The eye-height point both cameras follow (lowered while Alex sits down).</summary>
+        public Transform CameraTarget => cameraTarget;
+
         /// <summary>Cutscenes/combat: turn the view to look at a point (e.g. the attacker).</summary>
         public void LookAtPoint(Vector3 point)
         {

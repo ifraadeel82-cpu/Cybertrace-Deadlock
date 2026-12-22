@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UnityEditor;
@@ -18,7 +19,7 @@ namespace Cybertrace.EditorTools
     public static class CharacterSetupTool
     {
         private const string MixamoFolder = "Assets/Animations/Mixamo";
-        private const string ControllerFolder = "Assets/Animations/Controllers";
+        internal const string ControllerFolder = "Assets/Animations/Controllers";
         private const string PrefabFolder = "Assets/Prefabs/Characters";
 
         // ------------------------------------------------------------------ Menu items
@@ -34,7 +35,15 @@ namespace Cybertrace.EditorTools
                 if (!(AssetImporter.GetAtPath(path) is ModelImporter importer)) continue;
 
                 string file = Path.GetFileNameWithoutExtension(path).ToLower();
-                bool loop = file.Contains("idle") || file.Contains("walk") || file.Contains("run") || file.Contains("talk") || file.Contains("typing") || file.Contains("block");
+                bool loop = file.Contains("idle") || file.Contains("walk") || file.Contains("run") || file.Contains("talk") || file.Contains("typing") || file.Contains("sitting") || file.Contains("drink") || file.Contains("block") ||
+                            file.Contains("thinking") || file.Contains("weight shift") || file.Contains("bored") || file.Contains("looking around");
+
+                // Walk/run: XZ NOT baked into the pose. With root motion off, Unity then drops the forward motion and the
+                // body stays centred. Baking it (as before) made a non-"In Place" Mixamo walk drift forward and snap back
+                // every step cycle: the jitter seen on Marcus. Idles keep XZ baked (feet stay planted).
+                bool moving = file.Contains("walk") || file.Contains("run");
+                bool bakeXZ = loop && !moving;
+                if (importer.animationType == ModelImporterAnimationType.Human && AlreadyPrepared(importer, loop, bakeXZ)) continue;
 
                 importer.animationType = ModelImporterAnimationType.Human;
                 importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
@@ -46,13 +55,24 @@ namespace Cybertrace.EditorTools
                     clip.keepOriginalOrientation = true;
                     clip.lockRootHeightY = true;      // no bobbing up/down
                     clip.keepOriginalPositionY = true;
-                    clip.lockRootPositionXZ = loop;   // walking/running stay in place (our script moves the player)
+                    clip.lockRootPositionXZ = bakeXZ;
+                    clip.keepOriginalPositionXZ = false;
                 }
                 importer.clipAnimations = clips;
                 importer.SaveAndReimport();
                 count++;
             }
             Debug.Log($"CYBERTRACE: prepared {count} Mixamo animation file(s) in {MixamoFolder}.");
+        }
+
+        private static bool AlreadyPrepared(ModelImporter importer, bool loop, bool bakeXZ)
+        {
+            ModelImporterClipAnimation[] clips = importer.clipAnimations;
+            if (clips == null || clips.Length == 0) return false;
+            foreach (ModelImporterClipAnimation c in clips)
+                if (c.loopTime != loop || c.lockRootPositionXZ != bakeXZ || !c.lockRootRotation || !c.lockRootHeightY || c.keepOriginalPositionXZ)
+                    return false;
+            return true;
         }
 
         [MenuItem("CYBERTRACE/Characters/2. Set Up Alex (Player) From Selected Model", priority = 41)]
@@ -135,6 +155,15 @@ namespace Cybertrace.EditorTools
         [MenuItem("CYBERTRACE/Characters/6. Set Up Ethan Cole From Selected Model", priority = 45)]
         public static void SetUpEthan() => SetUpNpc("EthanCole", (p, prefab) => p.ethan = prefab);
 
+        [MenuItem("CYBERTRACE/Characters/8. Set Up Victoria Hayes (Chapter 4) From Selected Model", priority = 47)]
+        public static void SetUpVictoria() => SetUpNpc("VictoriaHayes", (p, prefab) => p.victoria = prefab);
+
+        [MenuItem("CYBERTRACE/Characters/9. Set Up Olivia Park (Chapter 4) From Selected Model", priority = 48)]
+        public static void SetUpOlivia() => SetUpNpc("OliviaPark", (p, prefab) => p.olivia = prefab);
+
+        [MenuItem("CYBERTRACE/Characters/10. Set Up Marcus Reed (Chapter 4) From Selected Model", priority = 49)]
+        public static void SetUpMarcus() => SetUpNpc("MarcusReed", (p, prefab) => p.marcus = prefab);
+
         [MenuItem("CYBERTRACE/Characters/5. Set Up Adrian Cross (Body) From Selected Model", priority = 44)]
         public static void SetUpAdrianBody()
         {
@@ -152,8 +181,7 @@ namespace Cybertrace.EditorTools
 
             EditorUtil.EnsureFolder(ControllerFolder);
             string controllerPath = $"{ControllerFolder}/AC_DeadPose.controller";
-            AssetDatabase.DeleteAsset(controllerPath);
-            AnimatorController controller = AnimatorController.CreateAnimatorControllerAtPath(controllerPath);
+            AnimatorController controller = FreshController(controllerPath); // kept, not deleted: scenes keep their link
             AnimatorState pose = controller.layers[0].stateMachine.AddState("Pose");
             pose.motion = deathClip;
 
@@ -172,21 +200,70 @@ namespace Cybertrace.EditorTools
             if (model == null) return;
             PrepareMixamo();
 
-            EditorUtil.EnsureFolder(ControllerFolder);
-            string controllerPath = $"{ControllerFolder}/AC_NPC_Idle.controller";
-            AnimatorController controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(controllerPath);
-            if (controller == null)
-            {
-                controller = AnimatorController.CreateAnimatorControllerAtPath(controllerPath);
-                AnimatorState idle = controller.layers[0].stateMachine.AddState("Idle");
-                idle.motion = FindClip("idle");
-            }
+            AnimatorController controller = RefreshNpcIdleController();
 
             GameObject prefab = SaveCharacterPrefab(model, role, controller, null);
             AssignToProfile(assign, prefab);
         }
 
-        private static GameObject SaveCharacterPrefab(GameObject model, string name, RuntimeAnimatorController controller,
+        /// <summary>
+        /// The standing controller every story NPC shares (AC_NPC_Idle). Always has "Idle". Adds, when the Mixamo
+        /// files are there: "Talking" (Talking.fbx, played while that person speaks) and "IdleVar1..n" (any other
+        /// standing idle such as Weight Shift, Thinking, Bored, Breathing Idle, Looking Around, Idle 2...), which
+        /// NpcLife plays now and then so people shift their weight instead of standing like statues.
+        /// Updated in place, so every NPC prefab that uses it picks up the new clips without being re-made.
+        /// </summary>
+        internal static AnimatorController RefreshNpcIdleController()
+        {
+            EditorUtil.EnsureFolder(ControllerFolder);
+            string path = $"{ControllerFolder}/AC_NPC_Idle.controller";
+            AnimatorController controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(path);
+            if (controller == null) controller = AnimatorController.CreateAnimatorControllerAtPath(path);
+            AnimatorStateMachine sm = controller.layers[0].stateMachine;
+
+            AnimationClip idleClip = FindClip("idle");
+            AnimatorState idle = null;
+            foreach (ChildAnimatorState c in sm.states.ToArray())
+            {
+                if (c.state.name == "Idle") idle = c.state;
+                else if (c.state.name == "Talking" || c.state.name.StartsWith("IdleVar")) sm.RemoveState(c.state);
+            }
+            if (idle == null) idle = sm.AddState("Idle");
+            if (idleClip != null) idle.motion = idleClip;
+            sm.defaultState = idle;
+
+            AnimationClip talking = FindStandingTalk();
+            if (talking != null) sm.AddState("Talking").motion = talking;
+
+            int n = 0;
+            foreach (string guid in AssetDatabase.FindAssets("t:Model", new[] { MixamoFolder }))
+            {
+                string file = Path.GetFileNameWithoutExtension(AssetDatabase.GUIDToAssetPath(guid)).ToLower();
+                if (!IsStandingIdle(file)) continue;
+                AnimationClip clip = AssetDatabase.LoadAllAssetsAtPath(AssetDatabase.GUIDToAssetPath(guid))
+                    .OfType<AnimationClip>().FirstOrDefault(c => !c.name.StartsWith("__preview__"));
+                if (clip == null || clip == idleClip) continue;
+                sm.AddState("IdleVar" + (++n)).motion = clip;
+            }
+
+            // Turning with small steps (NpcLife): the walk clip, slowed down, while the body comes round.
+            foreach (ChildAnimatorState c in sm.states.ToArray()) if (c.state.name == "TurnStep") sm.RemoveState(c.state);
+            AnimationClip walk = FindClip("walking", "walk");
+            if (walk != null)
+            {
+                AnimatorState step = sm.AddState("TurnStep");
+                step.motion = walk;
+                step.speed = 0.55f;
+            }
+            EnableFootIK(controller);
+            EditorUtility.SetDirty(controller);
+            AssetDatabase.SaveAssets();
+            Debug.Log($"CYBERTRACE: AC_NPC_Idle ready. Idle: {(idleClip != null ? idleClip.name : "MISSING (Idle.fbx)")}, " +
+                      $"Talking: {(talking != null ? talking.name : "none (optional Talking.fbx)")}, extra idles: {n}");
+            return controller;
+        }
+
+        internal static GameObject SaveCharacterPrefab(GameObject model, string name, RuntimeAnimatorController controller,
                                                       System.Action<GameObject> extra)
         {
             EditorUtil.EnsureFolder(PrefabFolder);
@@ -212,13 +289,13 @@ namespace Cybertrace.EditorTools
             EditorUtility.SetDirty(profile);
             AssetDatabase.SaveAssets();
 
-            if (GameObject.Find("Dressing") != null)
+            if (HeadquartersBuilder.HeadquartersIsOpen())
             {
                 HeadquartersBuilder.ApplyDressing(profile);
                 EditorSceneManager.MarkSceneDirty(UnityEngine.SceneManagement.SceneManager.GetActiveScene());
             }
             Debug.Log("CYBERTRACE: added to HQ_Dressing profile" +
-                      (GameObject.Find("Dressing") != null ? " and placed in the scene. Save the scene." : "."));
+                      (HeadquartersBuilder.HeadquartersIsOpen() ? " and placed in the scene. Save the scene." : "."));
         }
 
         // ------------------------------------------------------------------ Helpers
@@ -234,8 +311,9 @@ namespace Cybertrace.EditorTools
 
             EditorUtil.EnsureFolder(ControllerFolder);
             string path = $"{ControllerFolder}/{name}.controller";
-            AssetDatabase.DeleteAsset(path);
-            AnimatorController controller = AnimatorController.CreateAnimatorControllerAtPath(path);
+            // Cleared and refilled, NOT deleted and re-created: every scene (Headquarters, ServerRoom, AILab) links to this
+            // file. Deleting it gave it a new ID, so applying one scene broke Alex in the others (stuck in his model pose).
+            AnimatorController controller = FreshController(path);
             controller.AddParameter("Speed", AnimatorControllerParameterType.Float);
             controller.AddParameter("Grounded", AnimatorControllerParameterType.Bool);
             controller.AddParameter("Interact", AnimatorControllerParameterType.Trigger);
@@ -264,7 +342,55 @@ namespace Cybertrace.EditorTools
                 back.exitTime = 0.85f;
                 back.duration = 0.2f;
             }
+
+            // Chapter 4 interrogation: Alex sits at the table opposite Marcus (SeatedMeeting sets "Seated").
+            // A still sitting clip; without one, the typing clip slowed right down (hands resting on the table).
+            AnimationClip sitting = FindSittingIdle();
+            float sitSpeed = 1f;
+            if (sitting == null) { sitting = FindClip("typing"); sitSpeed = 0.12f; }
+            if (sitting != null)
+            {
+                controller.AddParameter("Seated", AnimatorControllerParameterType.Bool);
+                AnimatorStateMachine sm = controller.layers[0].stateMachine;
+                AnimatorState seated = sm.AddState("Seated");
+                seated.motion = sitting;
+                seated.speed = sitSpeed;
+                AnimatorStateTransition sitDown = sm.AddAnyStateTransition(seated);
+                sitDown.AddCondition(AnimatorConditionMode.If, 0f, "Seated");
+                sitDown.canTransitionToSelf = false;
+                sitDown.duration = 0.25f;
+                AnimatorStateTransition standUp = seated.AddTransition(locomotion);
+                standUp.AddCondition(AnimatorConditionMode.IfNot, 0f, "Seated");
+                standUp.duration = 0.25f;
+            }
+            EnableIKPass(controller);
             return controller;
+        }
+
+        /// <summary>
+        /// Turns on "IK Pass" on the base layer, so scripts can pose hands/head in OnAnimatorIK
+        /// (Chapter 5: AimPose raises Alex's arms with the pistol). Costs nothing when no script uses IK.
+        /// </summary>
+        internal static void EnableIKPass(AnimatorController controller)
+        {
+            if (controller == null) return;
+            EnableFootIK(controller);
+            AnimatorControllerLayer[] layers = controller.layers;
+            if (layers.Length == 0 || layers[0].iKPass) return;
+            layers[0].iKPass = true;
+            controller.layers = layers; // layers is a copy: assign it back to save the change
+            EditorUtility.SetDirty(controller);
+        }
+
+        /// <summary>
+        /// "Foot IK" on every state: Mixamo clips are made for a different body than the Rocketbox people, and without it
+        /// the retargeted legs come out tilted / splayed. With it, Unity puts the feet where the clip's feet were.
+        /// </summary>
+        internal static void EnableFootIK(AnimatorController controller)
+        {
+            if (controller == null || controller.layers.Length == 0) return;
+            foreach (ChildAnimatorState c in controller.layers[0].stateMachine.states) c.state.iKOnFeet = true;
+            EditorUtility.SetDirty(controller);
         }
 
         /// <summary>
@@ -323,32 +449,159 @@ namespace Cybertrace.EditorTools
             back.duration = 0.2f;
         }
 
-        /// <summary>The attacker: fight-idle/walk blend on Speed, plus the same combat states.</summary>
-        private static AnimatorController BuildFighterController()
+        /// <summary>
+        /// The attacker: fight-idle/walk blend on Speed, plus the same combat states.
+        /// calmIdle (Marcus, Chapter 5): he stands with the normal Idle while talking or walking, and only raises his fists
+        /// ("Guard" bool, set by EnemyAI while fighting). The boxing stance is turned sideways, which looked wrong in the
+        /// conversation and at the purge console.
+        /// </summary>
+        internal static AnimatorController BuildFighterController(string name = "AC_Attacker", bool calmIdle = false)
         {
-            AnimationClip idle = FindClip("fightidle", "fight idle", "boxing idle");
-            if (idle == null) idle = FindClip("idle");
+            AnimationClip fightIdle = FindClip("fightidle", "fight idle", "boxing idle");
+            AnimationClip idle = FindClip("idle");
+            if (fightIdle == null) fightIdle = idle;
+            if (idle == null) idle = fightIdle;
             AnimationClip walk = FindClip("walk");
 
             EditorUtil.EnsureFolder(ControllerFolder);
-            string path = $"{ControllerFolder}/AC_Attacker.controller";
-            AssetDatabase.DeleteAsset(path);
-            AnimatorController controller = AnimatorController.CreateAnimatorControllerAtPath(path);
+            string path = $"{ControllerFolder}/{name}.controller";
+            AnimatorController controller = FreshController(path); // never deleted: scenes and prefabs keep their link
             controller.AddParameter("Speed", AnimatorControllerParameterType.Float);
-            AnimatorState locomotion = controller.CreateBlendTreeInController("Locomotion", out BlendTree tree, 0);
-            tree.blendType = BlendTreeType.Simple1D;
-            tree.blendParameter = "Speed";
-            tree.useAutomaticThresholds = false;
-            if (idle != null) tree.AddChild(idle, 0f);
-            if (walk != null) tree.AddChild(walk, 2.4f);
-            AddCombatStates(controller, locomotion);
+            controller.AddParameter("Guard", AnimatorControllerParameterType.Bool);
+
+            AnimatorState guard;
+            if (calmIdle)
+            {
+                AnimatorState calm = controller.CreateBlendTreeInController("Calm", out BlendTree calmTree, 0); // default state
+                SpeedTree(calmTree, idle, walk);
+                guard = controller.CreateBlendTreeInController("Guard", out BlendTree guardTree, 0);
+                SpeedTree(guardTree, fightIdle, walk);
+                AnimatorStateTransition up = calm.AddTransition(guard);
+                up.AddCondition(AnimatorConditionMode.If, 0f, "Guard");
+                up.hasExitTime = false;
+                up.duration = 0.25f;
+                AnimatorStateTransition down = guard.AddTransition(calm);
+                down.AddCondition(AnimatorConditionMode.IfNot, 0f, "Guard");
+                down.hasExitTime = false;
+                down.duration = 0.35f;
+            }
+            else
+            {
+                guard = controller.CreateBlendTreeInController("Locomotion", out BlendTree tree, 0);
+                SpeedTree(tree, fightIdle, walk);
+            }
+            AddCombatStates(controller, guard);
+            EnableIKPass(controller);
+            EditorUtility.SetDirty(controller);
+            AssetDatabase.SaveAssets();
+            if (calmIdle)
+                Debug.Log($"CYBERTRACE: {name} built. Idle: {(idle != null ? idle.name : "MISSING")}, Walk: {(walk != null ? walk.name : "MISSING")}, " +
+                          $"Fight idle: {(fightIdle != null ? fightIdle.name : "MISSING")}, states: {controller.layers[0].stateMachine.states.Length}.");
             if (FindClip("punch") == null || FindClip("knocked") == null)
                 Debug.LogWarning("CYBERTRACE: fight animations missing in " + MixamoFolder + " (Punch, Block, Dodge, HitReaction, KnockedOut, FightIdle).");
             return controller;
         }
 
+        /// <summary>
+        /// An empty controller at this path, reusing the existing asset (cleared) instead of deleting it. Deleting and
+        /// re-creating it in the same step could leave prefabs pointing at a missing controller (T-pose).
+        /// </summary>
+        private static AnimatorController FreshController(string path)
+        {
+            AnimatorController c = AssetDatabase.LoadAssetAtPath<AnimatorController>(path);
+            if (c == null) return AnimatorController.CreateAnimatorControllerAtPath(path);
+            c.parameters = new AnimatorControllerParameter[0];
+            while (c.layers.Length > 1) c.RemoveLayer(c.layers.Length - 1);
+            AnimatorStateMachine sm = c.layers[0].stateMachine;
+            foreach (AnimatorStateTransition t in sm.anyStateTransitions) sm.RemoveAnyStateTransition(t);
+            foreach (ChildAnimatorState st in sm.states) sm.RemoveState(st.state);
+            foreach (Object sub in AssetDatabase.LoadAllAssetsAtPath(path))
+                if (sub is BlendTree) AssetDatabase.RemoveObjectFromAsset(sub); // old blend trees are separate sub-assets
+            EditorUtility.SetDirty(c);
+            return c;
+        }
+
+        private static void SpeedTree(BlendTree tree, AnimationClip idle, AnimationClip walk)
+        {
+            tree.blendType = BlendTreeType.Simple1D;
+            tree.blendParameter = "Speed";
+            tree.useAutomaticThresholds = false;
+            if (idle != null) tree.AddChild(idle, 0f);
+            if (walk != null) tree.AddChild(walk, 2.4f);
+        }
+
         /// <summary>Finds the first animation clip in the Mixamo folder whose FILE name contains any keyword.</summary>
-        private static AnimationClip FindClip(params string[] keywords)
+        /// <summary>
+        /// A standing idle that is safe to mix in (weight shift, thinking, bored, breathing idle...). Anything with
+        /// sitting, walking, drinking, typing, fighting or turning in it is NOT: those made people walk, sit down and drink.
+        /// </summary>
+        internal static bool IsStandingIdle(string file)
+        {
+            string[] never = { "sit", "seat", "walk", "run", "drink", "typing", "type", "fight", "box", "punch", "kick", "talk", "turn",
+                               "stand up", "standing up", "to stand", "dying", "death", "dead", "fall", "jump", "pick", "button", "reach",
+                               "dodge", "block", "hit", "knock", "crouch", "aim", "pistol", "gun", "dance", "wave", "clap" };
+            foreach (string w in never) if (file.Contains(w)) return false;
+            if (file == "idle") return false; // the base idle itself
+            return file.Contains("idle") || file.Contains("weight shift") || file.Contains("thinking") || file.Contains("bored") ||
+                   file.Contains("looking around");
+        }
+
+        /// <summary>
+        /// A seated, still "sitting idle" clip, chosen strictly. Clips like Sit To Stand, Sitting Drinking or Stand To Sit
+        /// move the whole body (they made Victoria and Marcus stand up, walk and drink in a loop). Null if none.
+        /// </summary>
+        internal static AnimationClip FindSittingIdle()
+        {
+            string[] best = { "sitting idle", "sitting", "sit idle", "seated idle", "sitting talking", "sitting thinking" };
+            string[] never = { "stand", "to sit", "sit to", "drink", "walk", "typing", "laugh", "clap", "point", "dying", "fall",
+                               "rubbing", "cross", "yell", "victory", "disbelief", "angry", "dance", "car", "transition" };
+            var candidates = new List<KeyValuePair<string, string>>();
+            foreach (string guid in AssetDatabase.FindAssets("t:Model", new[] { MixamoFolder }))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                string file = Path.GetFileNameWithoutExtension(path).ToLower();
+                if (!file.Contains("sit") && !file.Contains("seated")) continue;
+                bool bad = false;
+                foreach (string w in never) if (file.Contains(w)) bad = true;
+                if (!bad) candidates.Add(new KeyValuePair<string, string>(file, path));
+            }
+            foreach (string want in best)
+                foreach (KeyValuePair<string, string> c in candidates)
+                    if (c.Key == want || c.Key.StartsWith(want)) return FirstClip(c.Value);
+            return candidates.Count > 0 ? FirstClip(candidates[0].Value) : null;
+        }
+
+        /// <summary>Standing talking clip (never "Sitting Talking", which would sit a standing person in mid-air).</summary>
+        private static AnimationClip FindStandingTalk()
+        {
+            AnimationClip exact = null, any = null;
+            foreach (string guid in AssetDatabase.FindAssets("t:Model", new[] { MixamoFolder }))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                string file = Path.GetFileNameWithoutExtension(path).ToLower();
+                if (!file.Contains("talk") || file.Contains("sit") || file.Contains("phone") || file.Contains("walk")) continue;
+                if (file == "talking") exact = FirstClip(path);
+                else if (any == null) any = FirstClip(path);
+            }
+            return exact != null ? exact : any;
+        }
+
+        private static AnimationClip FirstClip(string path)
+        {
+            return AssetDatabase.LoadAllAssetsAtPath(path).OfType<AnimationClip>().FirstOrDefault(c => !c.name.StartsWith("__preview__"));
+        }
+
+        /// <summary>The Mixamo files in the project, for the report (helps find a wrong or missing clip quickly).</summary>
+        internal static string MixamoFileList()
+        {
+            var names = new List<string>();
+            foreach (string guid in AssetDatabase.FindAssets("t:Model", new[] { MixamoFolder }))
+                names.Add(Path.GetFileNameWithoutExtension(AssetDatabase.GUIDToAssetPath(guid)));
+            names.Sort();
+            return string.Join(", ", names);
+        }
+
+        internal static AnimationClip FindClip(params string[] keywords)
         {
             // Pass 1: exact file name ("idle" finds Idle.fbx, not FightIdle.fbx). Pass 2: name contains the keyword.
             for (int pass = 0; pass < 2; pass++)

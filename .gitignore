@@ -30,3 +30,6 @@ crashlytics-buildid.txt
 # Keystore (never commit)
 *.keystore
 *.jks
+
+# Android builds (CYBERTRACE > Android > Build APK)
+/[Bb]uilds/

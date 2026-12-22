@@ -100,3 +100,37 @@ Order (bottom to top): Objective, Prompt, Notifications, Inspect, Journal, Compu
 - **StoryDoor:** `Open()`, `CloseAndLock()`, `startOpen`.
 - **ChapterSequencer:** `nextSceneName` (Headquarters → ServerRoom). Play in a scene starts its first chapter.
 - **Chapter 3 flags:** `ch3_access_records_read`, `ch3_devices_seen`, `ch3_recovery_started`, `ch3_attacker_down`, `ch3_recording_heard`, `ch3_exit_reached`, `ch3_complete`. Save: chapter 4.
+
+## Chapter 4 + music systems (Step 5)
+- **MusicManager** (`Core/MusicManager.cs`, on GameSystems): one looping track per mood (Calm, Investigation, Tension, Combat,
+  Interrogation, Reveal), two AudioSources crossfading over 2 s (unscaled time, keeps playing in the pause menu).
+  - Base mood: set by the chapter scripts (`MusicManager.SetBase`).
+  - Overlays win while they last (`Push(owner, mood)` / `Pop(owner)`): PlayerCombat (Combat), FacilityAlarm (Tension),
+    Chapter 4 interviews (Interrogation), the Chapter 2 hacker message (Tension).
+  - Open menus that implement `IMusicMoodSource` are overlays automatically: puzzle screens = Tension, computers = Investigation.
+  - `UIFocus.OwnersChanged` tells the MusicManager when a menu opens or closes.
+- **Editor**: `MusicInstaller` (menu Install Music (All Scenes)); every scene builder adds the MusicManager too.
+- **ChapterFourDirector**: Ethan -> E09 -> Victoria (present E09) -> Olivia -> Marcus (present E08) -> archive -> E10 -> save chapter 5.
+- **ChapterDirector.sceneAfter**: the scene to load when a chapter ends (Chapter 2 -> ServerRoom, Chapter 3 -> Headquarters,
+  Chapter 4 -> AILab later). `ChapterSequencer` runs the scene's chapters in number order and follows `sceneAfter`.
+- **Editor**: `HeadquartersChapter4Builder` (menu Add Chapter 4 To Open Headquarters), Characters menus 8 to 10, Create Chapter 4 Story Data.
+
+## Polish systems (Step 6)
+- `DialogueLine.voice` (AudioClip) -> `DialogueUI.PlayVoice` (2D AudioSource, skipped lines stop their clip) -> `MusicManager.Duck(owner, on)`.
+- `VoiceLinker` (Editor): **CYBERTRACE > Link Voice Lines**; also run by every Create Story Data menu and by Apply Polish.
+  Clips: `Assets/Audio/Voice/VO_<Speaker>_<fnv1a8>.ogg`, made by `Tools/VoiceGen/generate_voices.py` (Piper TTS, cast in `voices.json`).
+- `PolishTool` (Editor): **Apply Polish (All Scenes)**. `ApplyPolishDressing` runs at the end of `ApplyDressing` (props, office workers,
+  seated Olivia/Victoria/Marcus by moving their NPC spot to a seat); `TuneOpenScene` (mood light intensities by light name, `DarkZones`
+  local volumes using `PP_DarkZone`, PlayerMovement speeds, TP camera damping, PerformanceGuard) runs from ApplyDressing and the ServerRoom builder.
+- HQ_Dressing profile: new slots `officeWorkers[]`, `oliviaSeated`, `victoriaSeated`, `marcusSeated`, `coffeeCup`, `teaSet`, `notepads`,
+  `stationery`, `binder`, `coffeeCart`, `wallClock`.
+- `PerformanceGuard` (GameSystems): mobile 60 fps cap; shadows off on un-baked point/spot lights (keeps 2).
+## Chapter 5 systems (Step 7)
+- `ChapterFiveDirector` (AILab): coroutine stages Intro > Evidence loop (E11 + E12 required, E13/E14 optional) > MarcusArrives >
+  Purge (timed `LogPuzzleUI`, 30 s, sets `ch5_purge_failed` on timeout) > Fight (`PlayerCombat` / `EnemyAI`, ends at 35% health) >
+  FinalCinematic (cinematic camera, black screen + gunshot) > Ending (flag `ending_case_closed` / `ending_incomplete` /
+  `ending_deadlock_failure`) > Epilogue cards > save chapter 6 > load Headquarters.
+- `EpilogueDirector` (HQ, chapter 6): needs `ch5_complete`; police lights (`FlashingLight`), scripted walk, phone message, THE END, `game_complete`.
+- `EnemyAI`: `HoldStill()` (stop and freeze for cutscenes), `KnockDown()` (to Down state), `PlayTrigger(name)`.
+- `LogPuzzleUI.Open(title, question, rows, correct, wrongHint, solved, buttonText, solvedText)` + `SetTitle` (live countdown).
+- Editor: `AILabBuilder` (Build AI Lab, Apply AI Lab Characters, Delete Save Game, `AddEpilogue` for HQ). HQ_Dressing slot `marcusFighter`.

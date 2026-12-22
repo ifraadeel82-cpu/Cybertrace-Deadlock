@@ -4,7 +4,7 @@
 |---|---|---|---|
 | TestScene (Scenes/Shared) | Test room: jump boxes, ramp, narrow corridor, desk | – | Built by menu tool |
 | MainMenu | Menu | – | Not started |
-| Headquarters | Plaza, reception, security checkpoint, executive corridor + 2 meeting rooms, CEO office, IT department, research office | 1, 2, 4 | Chapters 1-2 built by tool |
+| Headquarters | Plaza, reception, security checkpoint, executive corridor + 2 meeting rooms, CEO office, IT department, research office | 1, 2, 4 | Chapters 1, 2, 4 built by tool |
 | ServerRoom | Vestibule, server hall, maintenance room, emergency exit | 3 | Built by tool |
 | AILab | AI lab + ending | 5 | Not started |
 
@@ -39,3 +39,27 @@
 | Emergency exit | 3 x 5 | Opens after the fight; walking in ends the chapter |
 
 **Lighting:** hall lights Mixed (they flicker), rack glow baked, red spot beacons realtime. **Flow:** investigate → recover file → lockdown → fight (third person) → E08 + recording → exit → save (chapter 4).
+
+## Headquarters, Chapter 4 (executive floor, east of the corridor)
+Built by **CYBERTRACE > Add Chapter 4 To Open Headquarters** (or the full Build Headquarters).
+| Area | Where (metres) | Contents |
+|---|---|---|
+| Conference room (meeting room 1) | x[1.5,7] z[20,28], glass door z 25.6-27.0 | Victoria Hayes; opens after E09 |
+| Executive boardroom (meeting room 2) | x[1.5,7] z[28,36], glass door z 29.2-30.6 | Marcus Reed; opens after Olivia's interview |
+| Executive archive | x[7,11.5] z[28,36], metal door in the boardroom's east wall z 34.2-35.6 | Record shelves, records terminal (E10); opens with the contractor card after Marcus |
+| IT department (Chapter 2 room) | Olivia at (-7.4, 24.9) | Olivia Park |
+| Research office (Chapter 2 room) | research computer | New entry: deleted project files (E09) |
+Chapter 4 start point: corridor (0, 19.6), facing north.
+## AILab (Chapter 5, built by CYBERTRACE > Build AI Lab (Chapter 5))
+| Area | Where (metres) | Contents |
+|---|---|---|
+| Entry corridor | x[-1.5,1.5] z[-5,0] | Lab door (locked after Marcus enters); Marcus waits at (0, -3.6) |
+| AI laboratory | x[-9,9] z[0,18], 4.2 m high | AI core (centre), central terminal + 3 monitors (E12 puzzle, purge abort), north wall screen |
+| Server archive (west) | racks along x -8 | Server archive console at (-7.4, 9.25): E11 |
+| Adrian's corner (east) | cabinet + investigation archive at (7.4, 4.6) | E13 (cabinet), E14 (archive console) |
+| Purge console / locker | (-4.5, 16.2) / (5.5, 16.5) | Marcus starts the purge / goes for the locker in the final scene |
+Chapter 5 start point: (0, 1.4), facing north. Light: one Mixed main light + emissive glows, ambient 0.35, alarm beacons.
+
+## Headquarters, Epilogue (chapter 6)
+Added by Build AI Lab (or Build Headquarters). Start (0, 4) facing south, 3 police lights outside the entrance,
+EpilogueCamera at (3.4, 1.7, -13.5). Plays only after Chapter 5 is complete (`ch5_complete`).

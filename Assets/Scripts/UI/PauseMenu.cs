@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.UI;
 using Cybertrace.Controls;
 using Cybertrace.Core;
 
@@ -19,6 +20,25 @@ namespace Cybertrace.UI
         private void Start()
         {
             pausePanel.SetActive(false);
+            AddMainMenuButton();
+        }
+
+        /// <summary>Adds "Main Menu" between Resume and Quit when the game has a main menu scene.</summary>
+        private void AddMainMenuButton()
+        {
+            if (!Application.CanStreamedLevelBeLoaded(GameScenes.MainMenu) || pausePanel.transform.Find("MainMenuButton") != null) return;
+            Transform quit = pausePanel.transform.Find("QuitButton");
+            Button menu = UIFactory.CreateButton("MainMenuButton", pausePanel.transform, "Main Menu", 32, UITheme.NavyLight, UITheme.Text);
+            UIFactory.Place((RectTransform)menu.transform, new Vector2(0.5f, 0.5f), new Vector2(340f, 70f), new Vector2(0f, -80f));
+            if (quit != null) ((RectTransform)quit).anchoredPosition = new Vector2(0f, -180f);
+            menu.onClick.AddListener(GoToMainMenu);
+        }
+
+        /// <summary>Back to the main menu. Progress is kept up to the last finished chapter (Continue).</summary>
+        public void GoToMainMenu()
+        {
+            Resume();
+            LoadingScreen.Load(GameScenes.MainMenu, "RETURNING TO MAIN MENU");
         }
 
         private void Update()

@@ -56,8 +56,13 @@ namespace Cybertrace.Gameplay
             {
                 siren.clip = alarmClip != null ? alarmClip : ProceduralAudio.Alarm();
                 siren.Play();
+                MusicManager.Push(this, MusicMood.Tension);
             }
-            else siren.Stop();
+            else
+            {
+                siren.Stop();
+                MusicManager.Pop(this);
+            }
         }
 
         /// <summary>Quieter siren (e.g. during dialogue).</summary>

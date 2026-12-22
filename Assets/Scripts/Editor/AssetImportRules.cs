@@ -13,7 +13,8 @@ namespace Cybertrace.EditorTools
     ///   *_smoothness_*      data with alpha (made by Make Material from the roughness map)
     ///   HDRI/*.hdr          sky panorama (no mipmaps, wraps sideways)
     /// Audio (from the folder):
-    ///   Audio/Ambience/     long loops: streamed from disk, Vorbis (small, low memory)
+    ///   Audio/Ambience/, Audio/Music/  long loops: streamed from disk, Vorbis (small, low memory)
+    ///   Audio/Voice/  character lines: compressed in memory, Vorbis
     ///   Audio/UI, Audio/SFX short sounds: decompressed on load (no delay when they play)
     /// (Course concept: an AssetPostprocessor is an editor callback in the import pipeline.)
     /// </summary>
@@ -32,11 +33,19 @@ namespace Cybertrace.EditorTools
         public static void ApplyAudioSettings(AudioImporter importer, string path)
         {
             AudioImporterSampleSettings settings = importer.defaultSampleSettings;
-            if (path.StartsWith(AudioRoot + "Ambience/"))
+            if (path.StartsWith(AudioRoot + "Ambience/") || path.StartsWith(AudioRoot + "Music/"))
             {
                 settings.loadType = AudioClipLoadType.Streaming;
                 settings.compressionFormat = AudioCompressionFormat.Vorbis;
                 settings.quality = 0.6f;
+                importer.loadInBackground = true;
+            }
+            else if (path.StartsWith(AudioRoot + "Voice/"))
+            {
+                // Spoken lines: a few seconds each, kept compressed in memory (small on Android).
+                settings.loadType = AudioClipLoadType.CompressedInMemory;
+                settings.compressionFormat = AudioCompressionFormat.Vorbis;
+                settings.quality = 0.7f;
                 importer.loadInBackground = true;
             }
             else

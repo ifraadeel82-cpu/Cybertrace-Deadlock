@@ -73,6 +73,7 @@ namespace Cybertrace.EditorTools
             new GameObject("Dressing");
             ApplyCharacters(profile);
 
+            PolishTool.TuneOpenScene(); // darker mood lighting, dark zone, smooth movement
             EditorSceneManager.SaveScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene(), ScenePath);
             EditorUtil.AddSceneToBuild(ScenePath);
             Debug.Log("CYBERTRACE: ServerRoom built. Set up the attacker (Characters > 7), save, then Generate Lighting.");
@@ -179,7 +180,7 @@ namespace Cybertrace.EditorTools
         }
 
         /// <summary>Rack against a side wall. westWall = front faces +X.</summary>
-        private static void Rack(Transform parent, Vector3 c, bool westWall, int index)
+        internal static void Rack(Transform parent, Vector3 c, bool westWall, int index)
         {
             float front = westWall ? 1f : -1f;
             Box(parent, "Rack", new Vector3(c.x, 1.05f, c.z), new Vector3(0.9f, 2.1f, 0.6f), mMetal);
@@ -426,6 +427,7 @@ namespace Cybertrace.EditorTools
             EditorUtil.SetRef(director, "ambushDialogue", StoryDataCreator.LoadDialogue("DLG_Ch3_Ambush"));
             EditorUtil.SetRef(director, "recordingDialogue", StoryDataCreator.LoadDialogue("DLG_Ch3_Recording"));
             EditorUtil.SetRef(director, "endingDialogue", StoryDataCreator.LoadDialogue("DLG_Ch3_Ending"));
+            EditorUtil.SetString(director, "sceneAfter", "Headquarters"); // Chapter 4 continues at HQ
             if (profile.alarmSound != null) EditorUtil.SetRef(alarm, "alarmClip", profile.alarmSound);
 
             ChapterSequencer sequencer = new GameObject("ChapterSequencer").AddComponent<ChapterSequencer>();
@@ -438,7 +440,7 @@ namespace Cybertrace.EditorTools
         }
 
         /// <summary>Standing terminal console facing `yaw`. Returns the screen centre (for the terminal collider).</summary>
-        private static Vector3 Console(Transform parent, Vector3 floor, float yaw)
+        internal static Vector3 Console(Transform parent, Vector3 floor, float yaw)
         {
             Quaternion r = Quaternion.Euler(0f, yaw, 0f);
             Transform t = Group(parent, "Console");
@@ -450,7 +452,7 @@ namespace Cybertrace.EditorTools
         }
 
         /// <summary>Sliding security door (frosted glass with a teal strip) using StoryDoor.</summary>
-        private static StoryDoor Door(Transform parent, string name, string displayName, Vector3 centre, bool alongX, float width, bool startOpen)
+        internal static StoryDoor Door(Transform parent, string name, string displayName, Vector3 centre, bool alongX, float width, bool startOpen)
         {
             Vector3 panelSize = alongX ? new Vector3(width - 0.04f, DoorH - 0.02f, 0.06f) : new Vector3(0.06f, DoorH - 0.02f, width - 0.04f);
             Vector3 slide = alongX ? new Vector3(width, 0f, 0f) : new Vector3(0f, 0f, width);
@@ -503,18 +505,27 @@ namespace Cybertrace.EditorTools
             GameObject player = GameObject.FindWithTag("Player");
             if (player != null && p.alexModel != null) CharacterSetupTool.AttachAlex(player, p.alexModel);
 
-            PlaceCharacter("Enemy_Attacker", p.attacker);
+            // The attacker: his own calm/guard controller (normal stance on the walk-in and while talking, fists up only in
+            // the fight). The boxing idle everywhere made his feet shuffle while he stood still.
+            CharacterSetupTool.PrepareMixamo();
+            GameObject attackerPrefab = p.attacker; // read before saving assets (that can unload the profile object)
+            bool hasAttacker = attackerPrefab != null;
+            GameObject fighter = AILabBuilder.FighterVariant(attackerPrefab, "Attacker_Fighter", "AC_AttackerCalm");
+            PlaceCharacter("Enemy_Attacker", fighter != null ? fighter : attackerPrefab);
             GameObject enemy = GameObject.Find("Enemy_Attacker");
+            if (enemy != null && fighter != null)
+                EditorUtil.SetRef(enemy.GetComponent<EnemyAI>(), "fallbackController",
+                    AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>("Assets/Animations/Controllers/AC_AttackerCalm.controller"));
             if (enemy != null)
             {
                 Transform temp = enemy.transform.Find("TempBody (replaced by the attacker model)");
-                if (temp != null) temp.gameObject.SetActive(p.attacker == null);
+                if (temp != null) temp.gameObject.SetActive(!hasAttacker);
             }
         }
 
         // ================================================================== Helpers
 
-        private static Transform Point(Transform parent, string name, Vector3 position, float yaw)
+        internal static Transform Point(Transform parent, string name, Vector3 position, float yaw)
         {
             GameObject go = new GameObject(name);
             go.transform.SetParent(parent, false);

@@ -101,7 +101,7 @@ namespace Cybertrace.EditorTools
             follow.VerticalArmLength = 0.25f;
             follow.CameraSide = 1f;
             follow.CameraDistance = 2.6f;
-            follow.Damping = new Vector3(0.1f, 0.3f, 0.3f);
+            follow.Damping = new Vector3(0.05f, 0.15f, 0.15f); // light lag only: feels responsive
             CinemachineThirdPersonFollow.ObstacleSettings obstacles = follow.AvoidObstacles;
             obstacles.Enabled = true;
             obstacles.CollisionFilter = LayerMask.GetMask("Default");

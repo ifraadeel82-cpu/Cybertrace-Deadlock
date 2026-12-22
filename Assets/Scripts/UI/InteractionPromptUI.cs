@@ -36,7 +36,7 @@ namespace Cybertrace.UI
         {
             bool visible = !string.IsNullOrEmpty(prompt);
             if (box.activeSelf != visible) box.SetActive(visible);
-            if (visible) label.text = "<color=#00C7C7><b>[E]</b></color>  " + prompt;
+            if (visible) label.text = "<color=#00C7C7><b>" + (Cybertrace.Controls.TouchControls.Active ? "[USE]" : "[E]") + "</b></color>  " + prompt;
         }
     }
 }

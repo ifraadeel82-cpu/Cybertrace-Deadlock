@@ -40,6 +40,13 @@ namespace Cybertrace.Story
         [Tooltip("Skip the opening + arrival to test investigation faster.")]
         [SerializeField] private bool skipIntro = false;
 
+        // Objective marker: the security terminal on the way, then each clue in the office (skipped once collected).
+        private static readonly string[] OfficeTargets =
+        {
+            "SecurityTerminal (E03)|E03", "Evidence_E01_DeskDrawer|E01", "Evidence_E02_Note|E02",
+            "CEOComputer (E04)|E04", "Evidence_E05_BrokenGlass|E05"
+        };
+
         private void Reset()
         {
             chapterNumber = 1;
@@ -65,6 +72,7 @@ namespace Cybertrace.Story
         // ---------------------------------------------------------------- 1. Opening
         private IEnumerator OpeningMessage()
         {
+            MusicManager.SetBase(MusicMood.Tension); // the hacked message
             UIFocus.Open(this);
             ScreenFader.Instance.SetBlack(true);
             yield return new WaitForSecondsRealtime(1.2f);
@@ -88,6 +96,7 @@ namespace Cybertrace.Story
         // ---------------------------------------------------------------- 2. Arrival
         private IEnumerator Arrival()
         {
+            MusicManager.SetBase(MusicMood.Calm);
             UIFocus.Open(this);
             bool useShot = arrivalCamera != null;
 
@@ -122,7 +131,7 @@ namespace Cybertrace.Story
                 yield return DialogueUI.Instance.PlayAndWait(receptionistDialogue);
                 if (receptionist != null) receptionist.MarkTalked();
             }
-            Objectives.Set("Go to Adrian Cross's office. Check the security terminal on the way.");
+            Objectives.Set("Go to Adrian Cross's office. Check the security terminal on the way.", OfficeTargets);
         }
 
         // ---------------------------------------------------------------- 4. Investigation
@@ -130,18 +139,21 @@ namespace Cybertrace.Story
         {
             EvidenceManager evidence = EvidenceManager.Instance;
             int total = requiredEvidence.Length;
+            MusicManager.SetBase(MusicMood.Calm);
+            bool investigating = false;
 
             while (evidence.CountCollected(requiredEvidence) < total)
             {
                 int found = evidence.CountCollected(requiredEvidence);
+                if (found > 0 && !investigating) { investigating = true; MusicManager.SetBase(MusicMood.Investigation); } // first clue found
                 if (found > 0)
-                    Objectives.Set($"Investigate Adrian Cross's office  ({found}/{total} evidence)");
+                    Objectives.Set($"Investigate Adrian Cross's office  ({found}/{total} evidence)", OfficeTargets);
                 yield return new WaitForSeconds(0.25f);
             }
 
             if (!StoryFlags.Has(usbFlag))
             {
-                Objectives.Set("Connect the encrypted USB to Adrian's computer.");
+                Objectives.Set("Connect the encrypted USB to Adrian's computer.", "CEOComputer (E04)");
                 while (!StoryFlags.Has(usbFlag)) yield return new WaitForSeconds(0.25f);
             }
 
@@ -157,6 +169,7 @@ namespace Cybertrace.Story
             if (DialogueUI.Instance != null) yield return DialogueUI.Instance.PlayAndWait(endingDialogue);
 
             UIFocus.Open(this);
+            MusicManager.SetBase(MusicMood.Reveal);
             yield return ScreenFader.Instance.FadeOut(1.5f);
             CinematicTextUI.Instance.Show("CHAPTER 1 COMPLETE", "THE DEAD CEO", UITheme.Teal);
 

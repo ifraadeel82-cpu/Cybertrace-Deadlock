@@ -16,7 +16,7 @@ namespace Cybertrace.EditorTools
     /// - the IT department (workstations, server racks, network wall, Ethan's desk and terminal),
     /// - the research office (project board, research terminal with the hacker message),
     /// - lights + probes for both rooms, Ethan's spot, the Chapter 2 director,
-    /// - a ChapterSequencer that runs Chapter 1 then Chapter 2.
+    /// - a ChapterSequencer that runs the scene's chapters in order (Chapter 2 then loads ServerRoom).
     /// Safe to run again: it removes its own old objects first.
     /// Layout (metres, +Z north): IT x[-12,-1.5] z[18,30], research x[-9,-1.5] z[30,38].
     /// </summary>
@@ -28,7 +28,7 @@ namespace Cybertrace.EditorTools
         private const float ItDoorZ0 = 23.2f, ItDoorZ1 = 24.6f;
         private const float ReDoorZ0 = 33.0f, ReDoorZ1 = 34.4f;
 
-        private const string WingName = "Chapter2Wing";
+        public const string WingName = "Chapter2Wing";
         private const string GameplayName = "Chapter2";
 
         // Desk centres. Everyone sits on the south (-Z) side, facing north (+Z).
@@ -39,8 +39,8 @@ namespace Cybertrace.EditorTools
         };
         public static readonly Vector3 EthanDesk = new Vector3(-4.2f, 0f, 28.6f);
         public static readonly Vector3[] ResearchDesks = { new Vector3(-7.0f, 0f, 37.2f), new Vector3(-4.4f, 0f, 37.2f) };
-        public static readonly Vector3 EthanSpot = new Vector3(-5.5f, 0f, 27.6f);
-        public const float EthanYaw = 145f; // looking toward the IT door
+        public static readonly Vector3 EthanSpot = new Vector3(-7.6f, 0f, 28.8f);
+        public const float EthanYaw = 0f;   // watching the network operations wall (turns to Alex when he walks up)
 
         // Server racks along the IT west wall (front faces +X).
         public static List<Vector3> RackSpots()
@@ -62,6 +62,7 @@ namespace Cybertrace.EditorTools
             HQDressingProfile profile = GetOrCreateProfile();
             AddRooms(profile);
             WireAudio(profile);
+            if (GameObject.Find("Chapter4Wing") != null) HeadquartersChapter4Builder.AddRooms(profile); // keep E09 + Ethan links
             ApplyDressing(profile);
             EditorSceneManager.MarkSceneDirty(UnityEngine.SceneManagement.SceneManager.GetActiveScene());
             Debug.Log("CYBERTRACE: Chapter 2 rooms added. Save the scene, then Generate Lighting again.");
@@ -92,7 +93,7 @@ namespace Cybertrace.EditorTools
 
             Transform gameplay = Group(gameplayRoot, GameplayName);
             ChapterTwoDirector director = BuildGameplay(gameplay);
-            BuildSequencer(gameplayRoot, director);
+            HeadquartersChapter4Builder.RebuildSequencer(gameplayRoot);
         }
 
         // ================================================================== Architecture
@@ -417,6 +418,7 @@ namespace Cybertrace.EditorTools
 
             SerializedObject so = new SerializedObject(director);
             so.FindProperty("chapterNumber").intValue = 2;
+            so.FindProperty("sceneAfter").stringValue = "ServerRoom"; // Chapter 3 (build it with Build Server Room)
             SetStrings(so.FindProperty("earlierEvidence"), "E01", "E02", "E03", "E04", "E05");
             SetStrings(so.FindProperty("earlierFlags"), "ch1_usb_email_read", "ch1_complete");
             so.ApplyModifiedPropertiesWithoutUndo();
@@ -433,23 +435,6 @@ namespace Cybertrace.EditorTools
             EditorUtil.SetRef(director, "ethanNervous", StoryDataCreator.LoadDialogue("DLG_Ch2_EthanNervous"));
             EditorUtil.SetRef(director, "endingDialogue", StoryDataCreator.LoadDialogue("DLG_Ch2_Ending"));
             return director;
-        }
-
-        /// <summary>One ChapterSequencer runs Chapter 1, then Chapter 2 (and later chapters).</summary>
-        private static void BuildSequencer(Transform gameplayRoot, ChapterTwoDirector chapterTwo)
-        {
-            ChapterSequencer sequencer = Object.FindAnyObjectByType<ChapterSequencer>();
-            if (sequencer == null)
-            {
-                GameObject go = new GameObject("ChapterSequencer");
-                go.transform.SetParent(gameplayRoot, false);
-                sequencer = go.AddComponent<ChapterSequencer>();
-            }
-            ChapterOneDirector chapterOne = Object.FindAnyObjectByType<ChapterOneDirector>();
-            EditorUtil.SetRefArray(sequencer, "chapters", new Object[] { chapterOne, chapterTwo });
-            PlayerMovement player = Object.FindAnyObjectByType<PlayerMovement>();
-            if (player != null) EditorUtil.SetRef(sequencer, "player", player.transform);
-            EditorUtil.SetString(sequencer, "nextSceneName", "ServerRoom"); // Chapter 3 (build it with Build Server Room)
         }
 
         // ================================================================== Dressing (called by Apply HQ Dressing)

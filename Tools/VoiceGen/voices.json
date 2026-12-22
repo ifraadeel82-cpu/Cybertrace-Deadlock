@@ -1,0 +1,12 @@
+{
+  "_note": "Piper voice en_US-libritts_r-medium (904 speakers). speaker = LibriTTS-R speaker index, speed = length_scale (1 = normal, bigger = slower), radio = phone/radio filter.",
+  "Alex":             { "speaker": 318, "speed": 1.00 },
+  "Ethan Cole":       { "speaker": 156, "speed": 1.00 },
+  "Marcus Reed":      { "speaker": 438, "speed": 1.08 },
+  "Victoria Hayes":   { "speaker": 192, "speed": 1.00 },
+  "Olivia Park":      { "speaker": 408, "speed": 0.97 },
+  "Receptionist":     { "speaker": 18,  "speed": 1.00 },
+  "Security Guard":   { "speaker": 48,  "speed": 1.00 },
+  "Attacker":         { "speaker": 426, "speed": 1.05 },
+  "Recorded message": { "speaker": 540, "speed": 1.00, "radio": true }
+}

@@ -23,9 +23,29 @@ namespace Cybertrace.Core
 
         public static bool HasSave => File.Exists(FilePath);
 
+        /// <summary>Furthest chapter ever reached (kept even after New Investigation). Unlocks Chapter Select.</summary>
+        public static int MaxChapterReached => Mathf.Max(1, PlayerPrefs.GetInt("ct_max_chapter", 1));
+
+        /// <summary>Every evidence id ever collected (kept after New Investigation). Shown in the Evidence Archive.</summary>
+        public static HashSet<string> ArchiveIds
+        {
+            get
+            {
+                var ids = new HashSet<string>(PlayerPrefs.GetString("ct_archive", "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries));
+                SaveData save = Load();
+                if (save != null && save.evidenceIds != null) ids.UnionWith(save.evidenceIds);
+                return ids;
+            }
+        }
+
         public static void Save(SaveData data)
         {
             File.WriteAllText(FilePath, JsonUtility.ToJson(data, true));
+            PlayerPrefs.SetInt("ct_max_chapter", Mathf.Max(MaxChapterReached, data.chapter));
+            var archive = new HashSet<string>(PlayerPrefs.GetString("ct_archive", "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries));
+            if (data.evidenceIds != null) archive.UnionWith(data.evidenceIds);
+            PlayerPrefs.SetString("ct_archive", string.Join(",", archive));
+            PlayerPrefs.Save();
             Debug.Log("CYBERTRACE: game saved to " + FilePath);
         }
 

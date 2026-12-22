@@ -32,7 +32,7 @@ namespace Cybertrace.EditorTools
         internal static Material mPlaza, mMarble, mCarpet, mWoodFloor, mWall, mAccent, mCeiling, mWood,
                                 mMetal, mWhiteSolid, mGlass, mPanel, mTeal, mRed, mScreen, mPaper, mTape, mMarker;
 
-        [MenuItem("CYBERTRACE/Build Headquarters (Chapters 1-2)", priority = 20)]
+        [MenuItem("CYBERTRACE/Build Headquarters (Chapters 1, 2, 4)", priority = 20)]
         public static void Build()
         {
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
@@ -71,6 +71,8 @@ namespace Cybertrace.EditorTools
             DialogueTrigger receptionist = BuildGameplay(gameplay, profile);
             BuildDirector(gameplay, rig, receptionist, profile);
             HeadquartersChapter2Builder.AddRooms(profile); // IT department, research office, Chapter 2 + sequencer
+            HeadquartersChapter4Builder.AddRooms(profile); // conference room, boardroom, executive archive, Chapter 4
+            AILabBuilder.AddEpilogue(profile);               // the ending outside HQ (after Chapter 5 in the AI lab)
             WireAudio(profile);
 
             new GameObject("Dressing");
@@ -425,7 +427,7 @@ namespace Cybertrace.EditorTools
                 balance.temperature.Override(-6f); // slightly cool, tech look
 
                 Vignette vignette = profile.Add<Vignette>(true);
-                vignette.intensity.Override(0.18f);
+                vignette.intensity.Override(0.28f);
                 vignette.smoothness.Override(0.4f);
 
                 foreach (VolumeComponent component in profile.components)
@@ -709,7 +711,7 @@ namespace Cybertrace.EditorTools
         public static void ApplyDressingMenu()
         {
             HQDressingProfile profile = GetOrCreateProfile();
-            if (GameObject.Find("Dressing") == null)
+            if (!HeadquartersIsOpen())
             {
                 EditorUtility.DisplayDialog("CYBERTRACE", "Open the Headquarters scene first.", "OK");
                 return;
@@ -719,8 +721,22 @@ namespace Cybertrace.EditorTools
             Debug.Log("CYBERTRACE: dressing applied. Save the scene, then Generate Lighting.");
         }
 
+        /// <summary>True when the open scene is Headquarters (or a new, unsaved build of it).</summary>
+        internal static bool HeadquartersIsOpen()
+        {
+            string path = UnityEngine.SceneManagement.SceneManager.GetActiveScene().path;
+            return GameObject.Find("Dressing") != null && (string.IsNullOrEmpty(path) || path == ScenePath);
+        }
+
         public static void ApplyDressing(HQDressingProfile p)
         {
+            // The office furniture and people belong to Headquarters only. Other scenes (AILab, ServerRoom)
+            // also have a "Dressing" group, so never dress them by accident.
+            if (!HeadquartersIsOpen())
+            {
+                Debug.Log("CYBERTRACE: saved to the HQ_Dressing profile. Open Headquarters and run Apply HQ Dressing to see it there.");
+                return;
+            }
             // Alex: re-attach the model saved by Characters > 2, so a rebuilt player is never a capsule.
             GameObject player = GameObject.FindWithTag("Player");
             if (player != null && p.alexModel != null) CharacterSetupTool.AttachAlex(player, p.alexModel);
@@ -736,9 +752,7 @@ namespace Cybertrace.EditorTools
 
             // Reception
             Place(root, p.receptionDesk, new Vector3(-4f, 0f, 8f), 0f);
-            Place(root, p.sofa, new Vector3(5.2f, 0f, 3.6f), -90f);
-            Place(root, p.sofa, new Vector3(5.2f, 0f, 7.2f), -90f);
-            Place(root, p.coffeeTable, new Vector3(3.9f, 0f, 5.4f), 0f);
+            // (Waiting sofa + table: PolishTool.DressReception, against the east wall, checked to face the lobby.)
             Place(root, p.plant, new Vector3(6.3f, 0f, 0.8f), 0f);
             Place(root, p.plant, new Vector3(-6.3f, 0f, 0.8f), 0f);
             Place(root, p.plant, new Vector3(6.3f, 0f, 11.2f), 0f);
@@ -768,17 +782,34 @@ namespace Cybertrace.EditorTools
             Place(root, p.plant, new Vector3(-1.1f, 0f, 37.4f), 0f);
 
             // CEO office (desk faces the door; Adrian sat on the window side)
-            Place(root, p.executiveDesk, new Vector3(0f, 0f, 43.2f), 0f);
-            Place(root, p.executiveChair, new Vector3(0.4f, 0f, 44.4f), 150f); // pushed back, turned
-            Place(root, p.monitor, new Vector3(0f, 0.76f, 43.45f), 0f);
-            Place(root, p.keyboard, new Vector3(0f, 0.76f, 43.75f), 0f);
-            Place(root, p.deskLamp, new Vector3(0.7f, 0.76f, 43.3f), 200f);
-            Place(root, p.paperStack, new Vector3(-0.75f, 0.76f, 43.3f), 15f);
-            Place(root, p.bookshelf, new Vector3(-4.65f, 0f, 41f), 90f);
-            Place(root, p.bookshelf, new Vector3(-4.65f, 0f, 43f), 90f);
-            Place(root, p.cabinet, new Vector3(-4.6f, 0f, 45.2f), 90f);
-            Place(root, p.sofa, new Vector3(4.5f, 0f, 40.6f), -90f);
-            Place(root, p.coffeeTable, new Vector3(3.3f, 0f, 40.6f), 0f);
+            // Empty slots here get free Poly Haven models (the crime scene must never be a bare room).
+            var ceoReport = new System.Text.StringBuilder();
+            GameObject deskPrefab = p.executiveDesk != null ? p.executiveDesk : PolishTool.CeoFallback("Desk", ceoReport);
+            GameObject ceoSofa = p.sofa != null ? p.sofa : PolishTool.CeoFallback("Sofa", ceoReport);
+            GameObject ceoTable = p.coffeeTable != null ? p.coffeeTable : PolishTool.CeoFallback("CoffeeTable", ceoReport);
+            GameObject ceoShelf = p.bookshelf != null ? p.bookshelf : PolishTool.CeoFallback("Bookshelf", ceoReport);
+            GameObject ceoCabinet = p.cabinet != null ? p.cabinet : PolishTool.CeoFallback("Cabinet", ceoReport);
+            GameObject ceoChair = p.executiveChair != null ? p.executiveChair : p.officeChair;
+            if (ceoReport.Length > 0) Debug.Log("CYBERTRACE: CEO office furniture made from Poly Haven (CC0):\n" + ceoReport);
+
+            GameObject ceoDesk = Place(root, deskPrefab, new Vector3(0f, 0f, 43.2f), 0f);
+            Place(root, ceoChair, new Vector3(0.4f, 0f, 44.4f), 150f); // pushed back, turned
+            // Things on the desk sit on its real top. No desk = leave them out (they would float over Adrian's body).
+            float deskTop = TopOf(ceoDesk);
+            if (deskTop > 0.3f)
+            {
+                Place(root, p.monitor, new Vector3(0f, deskTop, 43.45f), 0f);
+                Place(root, p.keyboard, new Vector3(0f, deskTop, 43.75f), 0f);
+                Place(root, p.deskLamp, new Vector3(0.7f, deskTop, 43.3f), 200f);
+                Place(root, p.paperStack, new Vector3(-0.75f, deskTop, 43.3f), 15f);
+                LiftNoteOntoDesk(deskTop);
+            }
+            Place(root, ceoShelf, new Vector3(-4.65f, 0f, 41f), 90f);
+            Place(root, ceoShelf, new Vector3(-4.65f, 0f, 43f), 90f);
+            Place(root, ceoCabinet, new Vector3(-4.6f, 0f, 45.2f), 90f);
+            // Sofa against the east wall, facing into the office (checked from the model: back to the wall).
+            PolishTool.TurnBackTo(Place(root, ceoSofa, new Vector3(4.5f, 0f, 40.6f), -90f), Vector3.right);
+            Place(root, ceoTable, new Vector3(3.3f, 0f, 40.6f), p.coffeeTable != null ? 0f : 90f); // ours: long side along the sofa
             Place(root, p.drinksCart, new Vector3(4.4f, 0f, 44.6f), -90f);
             Place(root, p.plant, new Vector3(4.5f, 0f, 38.5f), 0f);
             Place(root, p.plant, new Vector3(-4.5f, 0f, 38.5f), 0f);
@@ -794,8 +825,44 @@ namespace Cybertrace.EditorTools
             PlaceCharacter("NPC_SecurityGuard", p.securityGuard);
             PlaceCharacter("AdrianCross_BodySpot", p.adrianBody);
 
-            // Chapter 2 wing (only if it has been added)
+            // Chapter 2 and 4 rooms (only if they have been added)
             HeadquartersChapter2Builder.ApplyChapter2Dressing(root, p);
+            HeadquartersChapter4Builder.ApplyChapter4Dressing(root, p);
+
+            // Polish: seated staff, cups/tea/notepads on tables, darker mood lighting (needs the rooms above)
+            PolishTool.ApplyPolishDressing(root, p);
+            PolishTool.TuneOpenScene();
+        }
+
+        /// <summary>
+        /// E02 (handwritten note) lies ON the desk whatever its height: a taller desk used to swallow the paper and its
+        /// pick-up box. The box is also made a bit bigger so it's easy to aim at.
+        /// </summary>
+        private static void LiftNoteOntoDesk(float deskTop)
+        {
+            foreach (EvidenceItem item in Object.FindObjectsByType<EvidenceItem>(FindObjectsInactive.Include))
+            {
+                if (item.name != "Evidence_E02_Note") continue;
+                Vector3 pos = item.transform.position;
+                item.transform.position = new Vector3(pos.x, deskTop + 0.03f, pos.z);
+                BoxCollider box = item.GetComponent<BoxCollider>();
+                if (box != null) { box.size = new Vector3(0.4f, 0.14f, 0.35f); box.center = new Vector3(0f, 0.03f, 0f); }
+                Transform paper = item.transform.Find("Paper");
+                if (paper != null)
+                {
+                    paper.localPosition = new Vector3(0f, -0.022f, 0f); // 8 mm above the desk top: never z-fights or hides
+                    paper.localScale = new Vector3(0.21f, 0.297f, 1f);  // A4 sheet, easy to spot
+                }
+            }
+        }
+
+        /// <summary>Highest point of an object's meshes (e.g. a desk top), or -1 if there is none.</summary>
+        private static float TopOf(GameObject go)
+        {
+            if (go == null) return -1f;
+            float top = -1f;
+            foreach (Renderer r in go.GetComponentsInChildren<Renderer>()) top = Mathf.Max(top, r.bounds.max.y);
+            return top;
         }
 
         internal static GameObject Place(Transform root, GameObject prefab, Vector3 position, float yaw)
